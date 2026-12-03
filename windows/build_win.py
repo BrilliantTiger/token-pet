@@ -293,9 +293,15 @@ def sign(path, env=None):
         raise SystemExit("❌ signtool.exe 를 찾지 못했습니다 (Windows SDK 'Signing Tools for Desktop Apps' 또는 CLAUDE_PET_WIN_SIGNTOOL)")
     argv = signtool_argv(mode, path, env, tool)
     print("🔏 " + " ".join(redact_argv(argv)))
+    # semgrep(dangerous-subprocess-use-tainted-env-args)이 아래 두 호출을 명령 주입으로 보지만 오탐으로 확인했다(TOK-2).
+    # argv 는 리스트라 셸을 거치지 않는다(shell=False). 값은 빌드하는 사람이 자기 PC 에 둔 서명 설정(CLAUDE_PET_WIN_*)과
+    # 그 PC 의 signtool 경로다. 그 환경을 바꿀 수 있는 사람은 이미 그 PC 에서 무엇이든 실행할 수 있어 넘는 신뢰 경계가 없다.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     r = subprocess.run(argv, capture_output=False)
     if r.returncode != 0:
         raise SystemExit(f"❌ 서명 실패 (signtool rc={r.returncode}): {os.path.basename(path)}")
+    # 위 호출과 같은 이유(tool 은 find_signtool() 이 CLAUDE_PET_WIN_SIGNTOOL · PATH · Windows Kits 에서 찾은 signtool).
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     v = subprocess.run([tool, "verify", "/pa", "/v", str(path)])
     if v.returncode != 0:
         raise SystemExit(f"❌ 서명 검증 실패 (signtool verify rc={v.returncode}): {os.path.basename(path)}")

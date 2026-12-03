@@ -1,0 +1,384 @@
+name: security
+
+# 보안 검사(TOK-2). 연규님(2026-11-12) 「일반 ci, 보안 ci 두개 통과만 되면 되는거지 moshim과 관리방식은 동일해」 —
+# 일반 검사(tests.yml)와 따로 도는 워크플로이고, 둘 다 초록이어야 PR 을 만들고 머지한다. 하나라도 걸리면 빨강이다.
+# - secrets: gitleaks — 비밀값(키 · 토큰 · 비밀번호)이 들어갔나. 보는 범위는 이 실행이 맡은 커밋뿐이다(TOK-76):
+#   pull_request 는 그 PR 의 커밋(base..head), push · schedule · 수동 실행은 체크아웃한 브랜치(HEAD)의 이력.
+#   다른 브랜치의 커밋은 보지 않는다 — 전에는 모든 브랜치를 훑어, 한 브랜치의 한 줄이 상관없는 PR 까지 빨갛게 만들었다.
+# - deps: trivy fs — 의존성 목록(지금은 windows/requirements.txt)의 라이브러리 취약점. HIGH · CRITICAL 중 고친 판이 있는
+#   것이면 실패. 읽은 라이브러리가 0개면 검사가 헛돈 것이라 실패.
+# - sast: semgrep — 코드 보안 규칙. ERROR 면 실패, WARNING 은 기록만. 시험 코드(tests/ · windows/tests/)는 뺀다(moshim 과 같이).
+#   워크플로의 Bash 단계를 끝까지 읽지 못한 경우도 실패다 — 못 읽은 줄은 규칙이 보지 못한다. Bash 가 아닌 단계
+#   (Windows 러너의 PowerShell · shell: cmd)는 이 규칙들이 읽는 대상이 아니라 기록만 한다.
+# - workflows: zizmor — 워크플로 자체(TOK-83). 위험한 트리거 · run 에 끼운 이벤트 값 · 넓은 권한 · 커밋으로 고정하지 않은 액션 ·
+#   체크아웃이 남기는 토큰. medium 이상이면 실패, 그 아래는 기록만. GitHub API 는 부르지 않는다(--offline).
+# 자가 시험(TOK-83): 실패할 수 없는 검사는 검사가 아니다. 네 job 모두 진짜 검사와 같은 도구 · 같은 옵션으로 일부러 나쁜 견본
+# (임시 폴더에만 만든다 — 가짜 키 한 줄, 취약한 옛 판, 나쁜 코드, 나쁜 워크플로)을 먼저 본다. 그것을 잡지 못하면 그 job 은 실패한다.
+# 이 단계들의 모양은 tests/test_security_workflow.py 가 실제로 돌려 확인한다.
+# 러너: 저장소 변수 CI_RUNNER_MACOS 가 있으면 우리 PC 러너(Mac mini), 없으면 GitHub 의 ubuntu-latest(공개 저장소
+# BrilliantTiger/token-pet). **포크의 PR 은 그 변수가 있어도 언제나 ubuntu-latest 다** — 남의 코드가 우리 PC 에서 돌면 안 된다.
+# 포크는 워크플로 파일도 고칠 수 있으므로 이 조건만으로는 부족하고, 저장소 설정(외부 기여자의 워크플로는 전부 승인 필요)과
+# 러너 그룹의 저장소 제한이 함께 막는다. Mac mini 에는 docker 가 없어 moshim 처럼 이미지로 돌리지 않는다. 판을 고정한 공식 배포 파일을
+# 받아 아래 env 의 sha256 과 맞춘 뒤 이 job 의 RUNNER_TEMP(job 이 끝나면 비워진다)에서만 쓴다 — brew 로 깔면 Mac mini 의
+# 전역 상태가 바뀌고 판도 고정되지 않는다. semgrep 은 같은 자리의 venv 에 pip 로 고정 판을 깐다.
+# 판을 올릴 때는 판과 sha256 을 함께 바꾼다(sha256 은 각 배포의 *_checksums.txt 에 있다).
+# 예외는 확인한 오탐만, 이유와 함께 적는다: .gitleaks.toml(gitleaks) · .trivyignore(trivy) · 그 코드 줄의 nosemgrep 주석(semgrep) ·
+# 그 워크플로 줄의 "zizmor: ignore[규칙]" 주석(zizmor).
+on:
+  push:
+    branches: [main, qa, dev, "tok-*"]
+  pull_request:
+  schedule:
+    - cron: "17 0 * * 1" # 매주 월요일 09:17 KST — 그 사이 새로 알려진 취약점(기본 브랜치에서 돈다)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256_DARWIN_ARM64: b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
+  GITLEAKS_SHA256_LINUX_X64: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  # 0.76.2: eMudhra 중간 인증서 불신(0.76.1, Go 1.27.3)과 의존성 보안 수정이 든 판. 이 검사는 취약점 DB 를 TLS 로 받는다.
+  TRIVY_VERSION: "0.76.2"
+  TRIVY_SHA256_DARWIN_ARM64: ae7ea358326960406b703c77b2ac490190797d80b306b5b50c2a27221da0a5b8
+  TRIVY_SHA256_LINUX_X64: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+  SEMGREP_VERSION: "1.181.1"
+  ZIZMOR_VERSION: "1.33.1"
+  ZIZMOR_SHA256_DARWIN_ARM64: 68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011
+  ZIZMOR_SHA256_LINUX_X64: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+
+jobs:
+  secrets:
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # 설치 단계의 메시지는 영어로 둔다. semgrep 의 Bash 파서가 run 스크립트 속 한글을 깨뜨려 읽다 멈추면 curl 관련
+      # github-actions 규칙(curl-eval · gha-curl-pipe-shell)이 바로 이 단계를 보지 못한다. 이 파일이 actions 를 커밋으로
+      # 고정하는 것도 같은 까닭이다 — 여기 job 들은 우리 PC 에서 돈다.
+      - name: gitleaks 설치(판 고정 · sha256 확인)
+        run: |
+          case "$(uname -s)-$(uname -m)" in
+            Darwin-arm64) asset="gitleaks_${GITLEAKS_VERSION}_darwin_arm64.tar.gz"; want="$GITLEAKS_SHA256_DARWIN_ARM64" ;;
+            Linux-x86_64) asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"; want="$GITLEAKS_SHA256_LINUX_X64" ;;
+            *) echo "::error::no pinned gitleaks build for $(uname -s)-$(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/$asset" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}"
+          if command -v sha256sum >/dev/null; then got=$(sha256sum "$dir/$asset" | cut -d' ' -f1); else got=$(shasum -a 256 "$dir/$asset" | cut -d' ' -f1); fi
+          if [ "$got" != "$want" ]; then echo "::error::sha256 mismatch for $asset: $got"; exit 1; fi
+          tar -xzf "$dir/$asset" -C "$dir" gitleaks
+          echo "$dir" >> "$GITHUB_PATH"
+      # 자가 시험. 임시 저장소에 가짜 키 한 줄을 커밋하고 아래 단계와 같은 방식(gitleaks git · --log-opts · --exit-code 1)으로
+      # 훑는다. 가짜 키는 실행 때 두 조각을 이어 만든다 — 이 파일에는 그 모양이 통째로 있지 않다. 이 저장소의 .gitleaks.toml 도
+      # 함께 준다: 예외가 너무 넓어 무엇이든 통과시키게 되면 여기서 드러난다.
+      - name: gitleaks 자가 시험(심어 둔 가짜 키를 잡아야 한다)
+        run: |
+          planted="$RUNNER_TEMP/gitleaks-planted"
+          rm -rf "$planted"
+          mkdir -p "$planted"
+          git -C "$planted" init -q
+          printf 'aws_access_key_id = %s%s\n' "AKIA" "Z7QK2M5NB3X4PLYW" > "$planted/settings.ini"
+          git -C "$planted" add settings.ini
+          git -C "$planted" -c user.name=planted -c user.email=planted@example.invalid commit -q -m planted
+          scope="$(git -C "$planted" rev-parse --verify 'HEAD^{commit}')"
+          config=()
+          [ -f .gitleaks.toml ] && config=(--config "$PWD/.gitleaks.toml")
+          code=0
+          gitleaks git --redact --no-banner --log-opts "$scope" "${config[@]}" --report-format json --report-path "$RUNNER_TEMP/gitleaks-planted.json" --exit-code 1 "$planted" || code=$?
+          found="$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))))' "$RUNNER_TEMP/gitleaks-planted.json" || echo 0)"
+          if [ "$code" -ne 1 ] || [ "$found" -lt 1 ]; then
+            echo "::error::gitleaks did not catch a planted secret (exit $code, findings $found) - this check cannot fail"
+            exit 1
+          fi
+          echo "gitleaks caught the planted secret, as it must"
+      # 범위(TOK-76). gitleaks 는 --log-opts 가 없으면 `git log --all` 로 모든 브랜치를 훑는다. 그래서 항상 --log-opts 를 준다.
+      # - pull_request: base..head — 그 PR 이 더한 커밋만. --no-merges 로 머지 커밋은 빼서, PR 브랜치에 base 를 머지해 넣은
+      #   커밋이 base 쪽 변경을 다시 내놓지 않게 한다(base 쪽 커밋은 base 의 push 실행이 본다).
+      # - 그 밖(push · schedule · workflow_dispatch): HEAD 의 이력. push 이벤트의 before 를 쓰지 않으므로 새 브랜치의
+      #   첫 push(before 가 0000…)나 강제 push 도 같은 길이다.
+      # 이벤트 값은 env 로만 받는다(run 본문에 ${{ }} 를 넣지 않는다). fetch-depth: 0 은 그대로 둔다 — 범위의 양 끝이 있어야 한다.
+      # -v: 걸린 곳(파일 · 커밋 · 규칙)을 로그에 남긴다. --redact 라 값은 REDACTED 로 가려진다. 저장소의 .gitleaks.toml 은 저절로 읽는다.
+      # 이 단계의 모양은 tests/test_security_gitleaks_scope.py 가 실제로 돌려 확인한다.
+      - name: gitleaks (PR 은 그 PR 의 커밋 · 그 밖은 이 브랜치의 이력)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gitleaks version
+          case "$EVENT_NAME" in
+            pull_request)
+              for sha in "$PR_BASE_SHA" "$PR_HEAD_SHA"; do
+                if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+                  echo "::error::pull request commit is not in this checkout: ${sha:-empty}"; exit 1
+                fi
+              done
+              scope="--no-merges ${PR_BASE_SHA}..${PR_HEAD_SHA}"
+              ;;
+            *)
+              scope="$(git rev-parse --verify 'HEAD^{commit}')"
+              ;;
+          esac
+          count="$(git rev-list --count $scope)"
+          echo "gitleaks scope for ${EVENT_NAME}: ${scope} (${count} commits)"
+          if [ "$EVENT_NAME" != "pull_request" ] && [ "$count" -eq 0 ]; then
+            echo "::error::gitleaks scope is empty - nothing would be scanned"; exit 1
+          fi
+          gitleaks git --redact --no-banner -v --log-opts "$scope" --report-format json --report-path "$RUNNER_TEMP/gitleaks-report.json" --exit-code 1 .
+      - name: gitleaks 결과 올리기(값은 가림)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  deps:
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: trivy 설치(판 고정 · sha256 확인)
+        run: |
+          case "$(uname -s)-$(uname -m)" in
+            Darwin-arm64) asset="trivy_${TRIVY_VERSION}_macOS-ARM64.tar.gz"; want="$TRIVY_SHA256_DARWIN_ARM64" ;;
+            Linux-x86_64) asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"; want="$TRIVY_SHA256_LINUX_X64" ;;
+            *) echo "::error::no pinned trivy build for $(uname -s)-$(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/trivy"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/$asset" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${asset}"
+          if command -v sha256sum >/dev/null; then got=$(sha256sum "$dir/$asset" | cut -d' ' -f1); else got=$(shasum -a 256 "$dir/$asset" | cut -d' ' -f1); fi
+          if [ "$got" != "$want" ]; then echo "::error::sha256 mismatch for $asset: $got"; exit 1; fi
+          tar -xzf "$dir/$asset" -C "$dir" trivy
+          echo "$dir" >> "$GITHUB_PATH"
+      # 먼저 읽은 라이브러리 전부를 JSON 으로 남기고 몇 개를 읽었는지 센다 — 하나도 못 읽었으면 검사가 헛돈 것이라 실패.
+      # 취약점 DB 는 RUNNER_TOOL_CACHE 에 두어 우리 PC 러너에서는 다음 실행이 다시 받지 않게 한다(오래되면 trivy 가 새로 받는다).
+      - name: trivy (의존성 목록 · 읽은 라이브러리 수)
+        run: |
+          trivy --version
+          cache="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/trivy-cache"
+          mkdir -p "$cache"
+          trivy fs --cache-dir "$cache" --scanners vuln --list-all-pkgs --format json --output "$RUNNER_TEMP/trivy.json" --no-progress .
+          python3 - "$RUNNER_TEMP/trivy.json" <<'EOF'
+          import collections, json, os, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          results = report.get("Results") or []
+          pkgs = [(r.get("Target"), p.get("Name"), p.get("Version")) for r in results for p in (r.get("Packages") or [])]
+          sev = collections.Counter(v.get("Severity", "UNKNOWN") for r in results for v in (r.get("Vulnerabilities") or []))
+          lines = [f"trivy 가 읽은 의존성 목록 {len(results)}개 · 라이브러리 {len(pkgs)}개 · 취약점 "
+                   f"{', '.join(f'{k} {n}' for k, n in sorted(sev.items())) or '없음'} (고친 판이 없는 것 포함, 판정은 다음 단계)"]
+          lines += [f"- {t}: {n} {v}" for t, n, v in pkgs]
+          print("\n".join(lines))
+          if os.environ.get("GITHUB_STEP_SUMMARY"):
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("### trivy\n\n" + "\n".join(lines) + "\n\n")
+          if not pkgs:
+              print("::error::trivy 가 라이브러리를 하나도 읽지 못했어요 — 검사가 헛돈 것이라 실패예요")
+              sys.exit(1)
+          EOF
+      # 자가 시험. 고친 판이 있는 CRITICAL 취약점이 알려진 옛 판 한 줄을 임시 폴더에 두고, 아래 판정 단계와 같은 명령으로 본다.
+      # 그 명령이 실패하지 않으면 이 검사는 실패할 수 없는 검사다(취약점 DB 를 못 읽었거나 옵션이 바뀐 것).
+      - name: trivy 자가 시험(취약한 견본에서 실패해야 한다)
+        run: |
+          cache="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/trivy-cache"
+          planted="$RUNNER_TEMP/trivy-planted"
+          rm -rf "$planted"
+          mkdir -p "$planted"
+          printf 'PyYAML==5.3\n' > "$planted/requirements.txt"
+          code=0
+          trivy fs --cache-dir "$cache" --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress "$planted" > "$RUNNER_TEMP/trivy-planted.log" 2>&1 || code=$?
+          if [ "$code" -ne 1 ] || ! grep -q "PyYAML" "$RUNNER_TEMP/trivy-planted.log"; then
+            cat "$RUNNER_TEMP/trivy-planted.log"
+            echo "::error::trivy did not fail on a planted vulnerable dependency (exit $code) - this check cannot fail"
+            exit 1
+          fi
+          echo "trivy failed on the planted vulnerable dependency, as it must"
+      - name: trivy (HIGH · CRITICAL 중 고친 판이 있는 것이면 실패)
+        run: |
+          cache="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/trivy-cache"
+          ignore=()
+          [ -f .trivyignore ] && ignore=(--ignorefile .trivyignore)
+          trivy fs --cache-dir "$cache" --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress "${ignore[@]}" .
+      - name: trivy 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-report
+          path: ${{ runner.temp }}/trivy.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  sast:
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: semgrep 설치(판 고정 · 이 job 의 venv)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/python" -m pip install --disable-pip-version-check --quiet "semgrep==${SEMGREP_VERSION}"
+          echo "$RUNNER_TEMP/semgrep/bin" >> "$GITHUB_PATH"
+      # 한 번 돌려 ERROR · WARNING 을 함께 JSON 으로 받고, WARNING 은 로그 · 요약에 적기만, ERROR 가 하나라도 있으면 실패.
+      # 규칙 묶음: python(코드) · security-audit · secrets · github-actions(우리 PC 에서 도는 워크플로 자체의 주입 위험).
+      # semgrep 은 ~/.semgrep 에 설정 · 기록 파일을 쓴다. 우리 PC 러너에서 그 홈은 연규님 홈이라 job 임시 폴더를 HOME 으로 준다.
+      # 자가 시험. 같은 실행에 일부러 나쁜 견본 둘(임시 폴더의 planted.py · planted.yml)을 함께 넣는다. 그 둘이 ERROR 로 잡히지
+      # 않으면 이 검사는 실패할 수 없는 검사다. 견본의 결과는 판정과 요약에서 뺀다. planted.yml 의 "$" 는 실행 때 붙인다 —
+      # 이 파일에 그 모양이 그대로 있으면 GitHub 이 식으로 읽는다.
+      - name: semgrep (ERROR 면 실패 · WARNING 은 기록)
+        run: |
+          export HOME="$RUNNER_TEMP/semgrep-home"
+          mkdir -p "$HOME"
+          planted="$RUNNER_TEMP/semgrep-planted"
+          rm -rf "$planted"
+          mkdir -p "$planted/.github/workflows"
+          printf '%s\n' 'import subprocess' 'import sys' '' 'subprocess.run(sys.argv[1], shell=True)' > "$planted/planted.py"
+          {
+            printf '%s\n' 'on: issues' 'jobs:' '  planted:' '    runs-on: ubuntu-latest' '    steps:'
+            printf '      - run: echo "%s{{ github.event.issue.title }}"\n' '$'
+          } > "$planted/.github/workflows/planted.yml"
+          semgrep --version
+          semgrep scan --metrics=off --disable-version-check \
+            --config p/python --config p/security-audit --config p/secrets --config p/github-actions \
+            --exclude tests --exclude windows/tests \
+            --severity ERROR --severity WARNING --json --output "$RUNNER_TEMP/semgrep.json" . "$planted"
+          python3 - "$RUNNER_TEMP/semgrep.json" "$planted" <<'EOF'
+          import collections, json, os, re, sys
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
+          planted = os.path.realpath(sys.argv[2]) + os.sep
+          def is_planted(path):
+              return os.path.realpath(path).startswith(planted)
+          def shell_of(path, line):
+              # The shell of the step that holds this line: its own, else the job's or the workflow's default, else by the runner.
+              src = open(path, encoding="utf-8").read().splitlines()
+              at = max(0, min(line, len(src)) - 1)
+              top = max((i for i in range(at + 1) if src[i].startswith("      - ")), default=at)
+              end = next((i for i in range(top + 1, len(src)) if src[i].strip() and not src[i].startswith("       ")), len(src))
+              job_top = max((i for i in range(top + 1) if re.match(r"  [\w-]+:\s*$", src[i])), default=0)
+              job_end = next((i for i in range(job_top + 1, len(src)) if re.match(r"  [\w-]+:\s*$", src[i])), len(src))
+              job = "\n".join(src[job_top:job_end])
+              for text, pattern in (("\n".join(src[top:end]), r"(?m)^        shell:\s*(\w+)"),
+                                    (job, r"(?m)^    defaults:\n      run:\n        shell:\s*(\w+)"),
+                                    ("\n".join(src), r"(?m)^defaults:\n  run:\n    shell:\s*(\w+)")):
+                  found = re.search(pattern, text)
+                  if found:
+                      return found.group(1)
+              runner = re.search(r"(?m)^    runs-on:(.*)$", job)
+              return "pwsh" if runner and "windows" in runner.group(1).lower() else "bash"
+          caught = {os.path.basename(r["path"]) for r in d.get("results") or []
+                    if is_planted(r["path"]) and r["extra"]["severity"] == "ERROR"}
+          missed = sorted({"planted.py", "planted.yml"} - caught)
+          unread, not_bash = set(), set()
+          for e in d.get("errors") or []:
+              path = e.get("path") or ""
+              if "/.github/workflows/" not in "/" + path or is_planted(path):
+                  continue
+              line = ((e.get("spans") or [{}])[0].get("start") or {}).get("line") or 1
+              try:
+                  shell = shell_of(path, line)
+              except OSError:
+                  shell = "bash"
+              (unread if shell in ("bash", "sh") else not_bash).add((path, line, shell))
+          results = [r for r in d.get("results") or [] if not is_planted(r["path"])]
+          scanned = len([p for p in (d.get("paths") or {}).get("scanned") or [] if not is_planted(p)])
+          by = collections.defaultdict(list)
+          for r in results:
+              by[r["extra"]["severity"]].append(r)
+          lines = [f"semgrep 이 본 파일 {scanned}개 · ERROR {len(by['ERROR'])}건 · WARNING {len(by['WARNING'])}건 · "
+                   f"semgrep 오류 {len(d.get('errors') or [])}건"]
+          for sev in ("ERROR", "WARNING"):
+              for r in by[sev]:
+                  msg = " ".join(r["extra"]["message"].split())[:200]
+                  lines.append(f"- {sev} {r['path']}:{r['start']['line']} {r['check_id']} — {msg}")
+          for path, line, shell in sorted(not_bash):
+              lines.append(f"- NOT READ {path}:{line} ({shell} step - the shell rules read Bash only)")
+          print("\n".join(lines))
+          if os.environ.get("GITHUB_STEP_SUMMARY"):
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("### semgrep\n\n" + "\n".join(lines) + "\n\n")
+          for r in by["ERROR"]:
+              print(f"::error file={r['path']},line={r['start']['line']}::{r['check_id']}")
+          if scanned == 0:
+              print("::error::semgrep 이 파일을 하나도 보지 못했어요 — 검사가 헛돈 것이라 실패예요")
+              sys.exit(1)
+          if missed:
+              print(f"::error::semgrep did not flag the planted bad code ({', '.join(missed)}) - this check cannot fail")
+              sys.exit(1)
+          for path, line, shell in sorted(unread):
+              print(f"::error file={path},line={line}::semgrep could not read this {shell} step to the end - its rules do not see the rest")
+          sys.exit(1 if by["ERROR"] or unread else 0)
+          EOF
+
+  workflows:
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: zizmor 설치(판 고정 · sha256 확인)
+        run: |
+          case "$(uname -s)-$(uname -m)" in
+            Darwin-arm64) asset="zizmor-aarch64-apple-darwin.tar.gz"; want="$ZIZMOR_SHA256_DARWIN_ARM64" ;;
+            Linux-x86_64) asset="zizmor-x86_64-unknown-linux-gnu.tar.gz"; want="$ZIZMOR_SHA256_LINUX_X64" ;;
+            *) echo "::error::no pinned zizmor build for $(uname -s)-$(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/zizmor"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/$asset" "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/${asset}"
+          if command -v sha256sum >/dev/null; then got=$(sha256sum "$dir/$asset" | cut -d' ' -f1); else got=$(shasum -a 256 "$dir/$asset" | cut -d' ' -f1); fi
+          if [ "$got" != "$want" ]; then echo "::error::sha256 mismatch for $asset: $got"; exit 1; fi
+          tar -xzf "$dir/$asset" -C "$dir" zizmor
+          echo "$dir" >> "$GITHUB_PATH"
+      # 자가 시험. 임시 폴더에 나쁜 워크플로 하나(태그로만 가리킨 액션 + run 에 끼운 이벤트 값)를 만들고 아래 단계와 같은 명령으로
+      # 본다. 그 둘을 잡지 못하면 이 검사는 실패할 수 없는 검사다. "$" 는 실행 때 붙인다(sast job 의 주석과 같은 까닭).
+      - name: zizmor 자가 시험(심어 둔 나쁜 워크플로를 잡아야 한다)
+        run: |
+          planted="$RUNNER_TEMP/zizmor-planted"
+          rm -rf "$planted"
+          mkdir -p "$planted/.github/workflows"
+          {
+            printf '%s\n' 'on: issues' 'jobs:' '  planted:' '    runs-on: ubuntu-latest' '    steps:'
+            printf '      - uses: %s@%s\n' 'actions/checkout' 'v4'
+            printf '      - run: echo "%s{{ github.event.issue.title }}"\n' '$'
+          } > "$planted/.github/workflows/planted.yml"
+          code=0
+          zizmor --offline --no-progress "$planted" > "$RUNNER_TEMP/zizmor-planted.log" 2>&1 || code=$?
+          caught=1
+          grep -q "unpinned-uses" "$RUNNER_TEMP/zizmor-planted.log" || caught=0
+          grep -q "template-injection" "$RUNNER_TEMP/zizmor-planted.log" || caught=0
+          if [ "$code" -ne 14 ] || [ "$caught" -ne 1 ]; then
+            cat "$RUNNER_TEMP/zizmor-planted.log"
+            echo "::error::zizmor did not flag a planted bad workflow (exit $code) - this check cannot fail"
+            exit 1
+          fi
+          echo "zizmor flagged the planted bad workflow, as it must"
+      # zizmor 의 종료 코드: 0 없음 · 10~12 낮은 등급뿐 · 13 medium · 14 high · 그 밖은 도구 자체의 오류.
+      # 찾은 것은 전부 로그에 남고, medium 이상이면 실패한다.
+      - name: zizmor (medium 이상이면 실패 · 그 아래는 기록)
+        run: |
+          zizmor --version
+          code=0
+          zizmor --offline --no-progress . || code=$?
+          case "$code" in
+            0|10|11|12) echo "zizmor: nothing at medium or above (exit $code)" ;;
+            13|14) echo "::error::zizmor found a medium or high problem in the workflows (exit $code)"; exit 1 ;;
+            *) echo "::error::zizmor itself failed (exit $code)"; exit 1 ;;
+          esac
