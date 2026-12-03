@@ -439,7 +439,7 @@ find_py() {
 # 자리마다 ❌ 를 찍고 즉시 멈춘다.
 sign_app() {
   local id; local -a opts
-  local ENT="$(cd "$(dirname "$0")" && pwd)/entitlements.plist"
+  local ENT="$(cd "$(dirname "$0")" && pwd)/entitlements-local.plist"   # 로컬 빌드 전용 — 배포 서명은 release.sh 의 entitlements.plist
   local pybin="$APP/Contents/MacOS/ClaudePet_py"
   local devid=0
   id=$(security find-identity -v -p codesigning 2>/dev/null \
