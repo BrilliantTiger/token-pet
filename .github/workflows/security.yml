@@ -1,6 +1,6 @@
 name: security
 
-# 보안 검사(TOK-2). 양연규님(2026-11-12) 「일반 ci, 보안 ci 두개 통과만 되면 되는거지 moshim과 관리방식은 동일해」 —
+# 보안 검사(TOK-2). 연규님(2026-11-12) 「일반 ci, 보안 ci 두개 통과만 되면 되는거지 moshim과 관리방식은 동일해」 —
 # 일반 검사(tests.yml)와 따로 도는 워크플로이고, 둘 다 초록이어야 PR 을 만들고 머지한다. 하나라도 걸리면 빨강이다.
 # - secrets: gitleaks — 비밀값(키 · 토큰 · 비밀번호)이 들어갔나. 보는 범위는 이 실행이 맡은 커밋뿐이다(TOK-76):
 #   pull_request 는 그 PR 의 커밋(base..head), push · schedule · 수동 실행은 체크아웃한 브랜치(HEAD)의 이력.
@@ -239,7 +239,7 @@ jobs:
           echo "$RUNNER_TEMP/semgrep/bin" >> "$GITHUB_PATH"
       # 한 번 돌려 ERROR · WARNING 을 함께 JSON 으로 받고, WARNING 은 로그 · 요약에 적기만, ERROR 가 하나라도 있으면 실패.
       # 규칙 묶음: python(코드) · security-audit · secrets · github-actions(우리 PC 에서 도는 워크플로 자체의 주입 위험).
-      # semgrep 은 ~/.semgrep 에 설정 · 기록 파일을 쓴다. 우리 PC 러너에서 그 홈은 대표님 홈이라 job 임시 폴더를 HOME 으로 준다.
+      # semgrep 은 ~/.semgrep 에 설정 · 기록 파일을 쓴다. 우리 PC 러너에서 그 홈은 연규님 홈이라 job 임시 폴더를 HOME 으로 준다.
       # 자가 시험. 같은 실행에 일부러 나쁜 견본 둘(임시 폴더의 planted.py · planted.yml)을 함께 넣는다. 그 둘이 ERROR 로 잡히지
       # 않으면 이 검사는 실패할 수 없는 검사다. 견본의 결과는 판정과 요약에서 뺀다. planted.yml 의 "$" 는 실행 때 붙인다 —
       # 이 파일에 그 모양이 그대로 있으면 GitHub 이 식으로 읽는다.
