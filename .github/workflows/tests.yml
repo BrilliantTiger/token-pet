@@ -95,6 +95,9 @@ jobs:
         run: python -m unittest discover -s tests -v -p "test_codex_usage.py"
       - name: Run gating contract — server-only usage
         run: python -m unittest discover -s tests -v -p "test_server_only_usage.py"
+      # 인증 헤더가 든 요청은 다른 주소로 가는 리디렉션을 따르지 않는다(TOK-86). 코어의 오프너를 Windows 포트도 그대로 쓴다.
+      - name: Run gating contract — credentials stay on their origin
+        run: python -m unittest discover -s tests -v -p "test_auth_redirect.py"
       # Windows 의 Gemini(agy) 읽기 — 찾기 순서·자격 증명 프로브·가짜 rundll32·taskkill. 맥에서는
       # sys.platform 을 바꿔 돌 뿐이라, 진짜 Windows 에서 갈리는 곳은 여기 하나다.
       - name: Run gating contract — Gemini on Windows
