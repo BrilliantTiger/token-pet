@@ -51,18 +51,47 @@ from decimal import Decimal, InvalidOperation
 # universal2 빌드는 CA 번들이 없어) 정확 모드(OAuth)·업데이트 확인 등 모든 HTTPS가
 # CERTIFICATE_VERIFY_FAILED로 죽는다. certifi 번들을 명시적으로 써서 어떤 빌드에서도
 # 검증되도록 전역 오프너를 설치한다(urlopen/urlretrieve 모두 이 컨텍스트를 사용).
+#
+# 리디렉션도 이 오프너가 정한다(TOK-86). urllib 의 기본 처리는 요청 헤더를 리디렉션 대상에게 그대로 다시
+# 보낸다 — Authorization·x-api-key 가 든 요청을 서버가 다른 주소로 돌리면 AI 로그인 토큰·Admin 키가 그
+# 주소로 나간다. 그래서 인증 헤더가 든 요청은 같은 출처(스킴·호스트·포트)로 가는 리디렉션만 따르고, 그 밖은
+# 따르지 않는다(호출한 쪽은 그 3xx 를 HTTPError 로 받아 실패로 처리한다). 인증 헤더가 없는 요청은 예전처럼
+# 따른다 — 릴리스 자산 내려받기는 다른 호스트로 넘어가야 끝난다.
+_CREDENTIAL_HEADERS = ("authorization", "x-api-key", "cookie", "proxy-authorization")
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _same_origin(a, b):
+    """두 주소의 스킴·호스트·포트가 같은가. http·https 가 아니거나 읽을 수 없는 주소는 같지 않다."""
+    try:
+        x, y = urllib.parse.urlsplit(a), urllib.parse.urlsplit(b)
+        origins = [(u.scheme.lower(), (u.hostname or "").lower(), u.port or _DEFAULT_PORTS[u.scheme.lower()])
+                   for u in (x, y)]
+    except (ValueError, KeyError):
+        return False
+    return bool(origins[0][1]) and origins[0] == origins[1]
+
+
+class _CredentialRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if any(k.lower() in _CREDENTIAL_HEADERS for k in req.headers) \
+                and not _same_origin(req.full_url, newurl):
+            return None                 # 따르지 않는다 → urllib 이 이 3xx 를 HTTPError 로 올린다
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _install_https_opener():
-    ctx = None
+    handlers = [_CredentialRedirectHandler()]      # TLS 컨텍스트를 못 만들어도 이것은 항상 건다
     try:
         import certifi
-        ctx = ssl.create_default_context(cafile=certifi.where())
+        handlers.append(urllib.request.HTTPSHandler(
+            context=ssl.create_default_context(cafile=certifi.where())))
     except Exception:
         try:
-            ctx = ssl.create_default_context()
+            handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         except Exception:
-            return
-    urllib.request.install_opener(
-        urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx)))
+            pass
+    urllib.request.install_opener(urllib.request.build_opener(*handlers))
 
 _install_https_opener()
 
@@ -3394,7 +3423,8 @@ def _run_in_terminal(cmd):
 
 def start_claude_install():
     """Claude Code 설치 → 이어서 로그인까지 Terminal 에서 진행."""
-    q = lambda x: json.dumps(x, ensure_ascii=False)  # bash 안전 인용(한글 유지)
+    import shlex
+    q = shlex.quote     # bash 가 글자 그대로 읽게 — 큰따옴표 인용(json.dumps)은 $( )·백틱·$VAR 를 실행·치환한다(TOK-86)
     cmd = (
         f"echo {q(t('term_installing'))}\n"
         f"curl -fsSL {CLAUDE_INSTALL_URL} | bash\n"
@@ -3410,7 +3440,8 @@ def start_claude_install():
 def start_claude_login():
     """설치돼 있으나 로그인만 필요한 경우."""
     binp = _find_claude_cli() or os.path.expanduser("~/.local/bin/claude")
-    q = lambda x: json.dumps(x, ensure_ascii=False)
+    import shlex
+    q = shlex.quote
     cmd = (
         f"echo {q(t('term_login'))}\n"
         f"{q(binp)} auth login\n"
@@ -3464,7 +3495,8 @@ def compute_codex_onboard_state(show_codex, codex_mode, has_token, cli_present,
 
 def start_codex_install():
     """Codex 설치(npm) → 이어서 로그인까지 Terminal 에서 진행. start_claude_install 과 같은 방식."""
-    q = lambda x: json.dumps(x, ensure_ascii=False)  # bash 안전 인용(한글 유지)
+    import shlex
+    q = shlex.quote
     cmd = (
         f"echo {q(t('term_installing_codex'))}\n"
         f"command -v npm >/dev/null 2>&1 || echo {q(t('term_need_npm'))}\n"
@@ -3481,7 +3513,8 @@ def start_codex_install():
 def start_codex_login():
     """설치돼 있으나 로그인만 필요한 경우. 찾은 CLI 의 폴더를 PATH 앞에 두고 `codex login`."""
     binp = _find_codex_cli()
-    q = lambda x: json.dumps(x, ensure_ascii=False)
+    import shlex
+    q = shlex.quote
     path_line = f'export PATH={q(os.path.dirname(binp))}:"$PATH"\n' if binp else ""
     cmd = (
         f"echo {q(t('term_login'))}\n"
