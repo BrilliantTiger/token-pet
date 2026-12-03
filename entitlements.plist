@@ -2,10 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- 번들 python이 외부/자체서명 framework를 로드할 수 있게 (하드닝 런타임 하에서) -->
-    <key>com.apple.security.cs.disable-library-validation</key><true/>
+    <!-- 배포하는 앱(release.sh)의 서명 권한. 여기 적는 키 하나하나가 하드닝 런타임의 보호를 하나씩 끈다.
+         번들 python 이 자기 코드를 돌리는 데 필요한 둘만 둔다. 남의 코드를 들이는 권한
+         (disable-library-validation, allow-dyld-environment-variables, get-task-allow)은 두지 않는다 — 번들 안의
+         실행 파일은 전부 같은 Developer ID 로 서명하므로 필요 없다(TOK-85). 허용 목록은
+         tests/test_macos_entitlements.py 가 고정하고, 서명된 산출물은 ci/release_mac_hardening_check.py 가 본다. -->
     <key>com.apple.security.cs.allow-jit</key><true/>
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
-    <key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
 </dict>
 </plist>
