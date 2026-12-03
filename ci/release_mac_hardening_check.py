@@ -14,6 +14,11 @@ ClaudePet.app 을 본다:
        ① 종료 코드 0 이고 보고 파일이 생긴다 — 권한을 줄인 서명본이 자기 프레임워크와 확장 모듈을 읽고 뜬다.
        ② dyld 가 아무것도 찍지 않는다 — 이 프로세스는 DYLD_* 환경 변수를 받지 않는다.
 
+3-② 는 이 기기의 dyld 가 보호된 프로세스에게 DYLD_* 를 주지 않을 때만 뜻이 있다. System Integrity Protection 을 끈
+기기(GitHub 의 macOS 러너가 그렇다)는 하드닝 런타임으로 서명한 것에도 그 변수를 준다. 그래서 zip 을 보기 전에 시스템
+실행 파일 하나(CONTROL)에게 먼저 묻고, 이 기기가 그 변수를 주는 기기면 **확인하지 못한 것으로 보고 실패한다** —
+확인하지 못한 것을 내보내지 않는다.
+
 보고 파일에는 러너의 환경 값이 들어 있다. 임시 폴더에만 쓰게 하고, 읽지도 찍지도 않고 지운다. 띄울 때의 HOME 도
 임시 폴더다. 하나라도 어긋나면 종료 코드 1.
 """
@@ -29,6 +34,8 @@ DITTO = "/usr/bin/ditto"
 APP_NAME = "ClaudePet.app"
 MAIN_EXECUTABLE = "ClaudePet"
 PROBE_FLAG = "--cli-env-probe"
+# Apple 이 서명한 시스템 실행 파일. 보호를 지키는 기기의 dyld 는 이것에게 DYLD_* 를 주지 않는다.
+CONTROL = "/usr/bin/true"
 # 남의 코드를 서명된 프로세스 안으로 들이는 권한. entitlements.plist 에 다시 적혀도 여기서 막힌다.
 REFUSED = (
     "com.apple.security.cs.disable-library-validation",        # 다른 팀이 서명했거나 서명이 없는 라이브러리를 읽는다
@@ -95,6 +102,18 @@ def run_with_dyld_print(argv, home, timeout=120):
     return r.returncode, r.stderr.decode("utf-8", "replace")
 
 
+def machine_restricts_dyld(home):
+    """이 기기의 dyld 가 보호된 프로세스에게 DYLD_* 를 주지 않는가 — CONTROL 에게 묻는다.
+
+    False 면(System Integrity Protection 을 끈 기기) 서명된 앱이 그 변수를 따르는지는 여기서 알 수 없다.
+    """
+    try:
+        rc, err = run_with_dyld_print([CONTROL], home, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return rc == 0 and not dyld_obeyed(err)
+
+
 def check_app(app, declared, work):
     """풀어 놓은 ClaudePet.app 하나 → 문제 목록."""
     problems = []
@@ -142,6 +161,11 @@ def main(argv):
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, os.pardir, "entitlements.plist"), "rb") as f:
         declared = plistlib.load(f)
+    with tempfile.TemporaryDirectory() as control_home:
+        if not machine_restricts_dyld(control_home):
+            print("FAIL  this machine hands DYLD_* variables to protected programs (is System Integrity Protection off?)"
+                  " - whether the signed app ignores them cannot be checked here")
+            return 1
     failed = 0
     for z in zips:
         name = os.path.basename(z)
