@@ -395,9 +395,8 @@ class AutoTagWorkflowShape(unittest.TestCase):
         """PR 로도 도는 tests.yml 에는 쓰기 권한도 태그·릴리스 명령도 없다."""
         code = _code(TESTS_YML.read_text(encoding="utf-8"))
         self.assertNotRegex(code, r":\s*write\b")
-        # 권한은 맨 위의 읽기 하나뿐이다(TOK-83 — 저장소 기본값에 기대지 않고 글자로 못박는다). 잡마다 넓히지 않는다.
+        # 맨 위에 읽기 권한을 글자로 못박는다(TOK-83 — 저장소 기본값에 기대지 않는다). 쓰기는 위 줄이 어디에서든 막는다.
         self.assertRegex(code.split("\njobs:\n")[0], r"(?m)^permissions:\n  contents: read$")
-        self.assertEqual(code.count("permissions"), 1)
         for word in ("git tag", "git push", "gh release", "gh api", "release_ci.py"):
             self.assertNotIn(word, code)
 

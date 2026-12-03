@@ -370,13 +370,70 @@ class SemgrepStep(_StepCase):
             with self.subTest(kept=[r["path"] for r in kept]):
                 self.assertCannotFail(self.run_with(kept))
 
-    def test_a_workflow_that_was_not_read_to_the_end_fails(self):
-        unread = {"path": ".github/workflows/release.yml", "level": "warn", "type": ["PartialParsing", []], "message": "m"}
-        done = self.run_with(self.PLANTED, errors=[unread])
+    WORKFLOW = """name: fixture
+on: push
+%(defaults)sjobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000
+      - name: a bash step
+        run: |
+          echo one
+          echo two
+      - name: a cmd step on linux
+        shell: cmd
+        run: echo three
+  windows:
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_WINDOWS || '"windows-latest"') }}
+    steps:
+      - name: a powershell step
+        run: python -m pip install (Select-String -Path requirements.txt -Pattern '^Pillow==').Line
+      - name: a bash step on windows
+        shell: bash
+        run: echo four
+"""
+
+    def unread(self, line, defaults=""):
+        """.github/workflows/fixture.yml 의 그 줄을 semgrep 이 못 읽었다고 할 때의 결과."""
+        folder = self.work / ".github" / "workflows"
+        folder.mkdir(parents=True, exist_ok=True)
+        text = self.WORKFLOW % {"defaults": defaults}
+        (folder / "fixture.yml").write_text(text, encoding="utf-8")
+        number = next(i for i, l in enumerate(text.splitlines(), 1) if line in l)
+        error = {"path": ".github/workflows/fixture.yml", "level": "warn", "type": ["PartialParsing", []], "message": "m",
+                 "spans": [{"start": {"line": number}, "end": {"line": number}}]}
+        return number, self.run_with(self.PLANTED, errors=[error])
+
+    def test_a_bash_step_that_was_not_read_to_the_end_fails(self):
+        for line in ("echo two", "run: |", "echo four"):
+            with self.subTest(line=line):
+                number, done = self.unread(line)
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("::error file=.github/workflows/fixture.yml,line=%d::" % number, done.stdout)
+
+    def test_a_step_that_is_not_bash_is_written_down_and_does_not_fail(self):
+        """semgrep 의 셸 규칙은 run 본문을 Bash 로만 읽는다. PowerShell · cmd 단계는 그 규칙이 읽는 대상이 아니다."""
+        for line, shell in (("Select-String", "pwsh"), ("echo three", "cmd")):
+            with self.subTest(line=line):
+                number, done = self.unread(line)
+                self.assertPasses(done)
+                self.assertIn("- NOT READ .github/workflows/fixture.yml:%d (%s step" % (number, shell), done.stdout)
+
+    def test_a_default_shell_decides_for_steps_that_name_none(self):
+        workflow = "defaults:\n  run:\n    shell: bash\n"
+        number, done = self.unread("Select-String", defaults=workflow)
+        self.assertNotEqual(done.returncode, 0, "기본 셸이 bash 인 워크플로의 단계인데 통과했다")
+        number, done = self.unread("echo three", defaults=workflow)
+        self.assertPasses(done)
+
+    def test_an_unread_workflow_that_cannot_be_looked_up_fails(self):
+        gone = {"path": ".github/workflows/gone.yml", "level": "warn", "type": ["PartialParsing", []], "message": "m"}
+        done = self.run_with(self.PLANTED, errors=[gone])
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn("::error file=.github/workflows/release.yml::", done.stdout)
+        self.assertIn("::error file=.github/workflows/gone.yml,line=1::", done.stdout)
         # 견본 워크플로를 못 읽은 것은 우리 워크플로의 문제가 아니다(그 경우는 위의 "잡지 못했다"로 드러난다).
-        planted = dict(unread, path="{PLANTED}/.github/workflows/planted.yml")
+        planted = dict(gone, path="{PLANTED}/.github/workflows/planted.yml")
         self.assertPasses(self.run_with(self.PLANTED, errors=[planted]))
 
     def test_seeing_none_of_our_files_fails(self):
