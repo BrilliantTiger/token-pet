@@ -49,8 +49,9 @@ jobs:
       name: ${{ steps.gate.outputs.name }}
       title: ${{ steps.gate.outputs.title }}
     steps:
-      - uses: actions/checkout@v4
-        with:
+      # 체크아웃이 남기는 토큰은 바로 아래의 git fetch 가 쓴다. 이 잡은 산출물을 올리지 않는다(zizmor 예외, TOK-83).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: # zizmor: ignore[artipacked]
           fetch-depth: 0
       - name: Fetch main
         run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
@@ -58,9 +59,16 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          # 태그 이름(github.ref)은 push 하는 사람이 정하는 글자다. run 에 그대로 끼워 넣지 않고 환경 변수로 넘긴다
+          # (semgrep run-shell-injection).
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
         run: >-
-          python3 ci/release_ci.py gate --event "${{ github.event_name }}" --ref "${{ github.ref }}"
-          --sha "${{ github.sha }}" --repo "${{ github.repository }}" --run-id "${{ github.run_id }}"
+          python3 ci/release_ci.py gate --event "$EVENT" --ref "$REF"
+          --sha "$SHA" --repo "$REPO" --run-id "$RUN_ID"
 
   mac:
     name: macOS — build, sign, notarize
@@ -70,7 +78,9 @@ jobs:
     outputs:
       sums: ${{ steps.sums.outputs.sums }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       # release.sh 는 한 단계에 하나씩 부른다. all·ship 은 쓰지 않는다 — 어느 단계가 실패했는지가 잡 화면에
       # 그대로 남고, 실패한 단계 뒤는 돌지 않는다.
       - name: Build (arm64)
@@ -98,7 +108,7 @@ jobs:
         run: >-
           python3 ci/release_ci.py sums release/ClaudePet.zip release/ClaudePet-universal.zip
           release/ClaudePet.dmg release/ClaudePet-universal.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-mac
           retention-days: 1
@@ -121,7 +131,9 @@ jobs:
     outputs:
       sums: ${{ steps.sums.outputs.sums }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       # 한 단계에 명령 하나 — cmd 는 중간 줄의 실패를 다음 줄로 넘긴다.
       - name: Show environment
         shell: cmd
@@ -140,7 +152,7 @@ jobs:
         id: sums
         shell: cmd
         run: python ci\release_ci.py sums release\claude-pet-win.zip release\claude-pet-win-setup.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-win
           retention-days: 1
@@ -157,8 +169,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: release-*
           merge-multiple: true
@@ -173,7 +187,9 @@ jobs:
           TITLE: ${{ needs.gate.outputs.title }}
           MAC_SUMS: ${{ needs.mac.outputs.sums }}
           WIN_SUMS: ${{ needs.win.outputs.sums }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: >-
-          python3 ci/release_ci.py publish --mode "$MODE" --repo "${{ github.repository }}"
-          --sha "${{ github.sha }}" --name "$NAME" --title "$TITLE"
+          python3 ci/release_ci.py publish --mode "$MODE" --repo "$REPO"
+          --sha "$SHA" --name "$NAME" --title "$TITLE"
           --notes upload/release-notes.md --dir upload --expect "$MAC_SUMS" --expect "$WIN_SUMS"

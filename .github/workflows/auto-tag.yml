@@ -16,8 +16,10 @@ name: auto-tag
 # 맞는다. 그래서 잡 조건이 넷을 모두 본다: push 실행 · main · success · 이 저장소. 이 워크플로 파일은 언제나
 # 기본 브랜치(main)의 것이 쓰이므로 PR 이 고칠 수 없다. self-hosted 잡은 없다 — 서명 러너는 release.yml 의
 # mac·win 잡에서만 돈다.
+# zizmor 예외 둘(TOK-83, 확인한 것만): workflow_run 트리거는 위 조건 넷으로 좁혔고 이 잡은 PR 의 코드를 받지 않는다(체크아웃하는
+# 것은 main 에 push 된 커밋이다). 체크아웃이 남기는 토큰은 바로 아래의 git fetch 가 쓴다 — 이 잡은 산출물을 올리지 않는다.
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["tests"]
     types: [completed]
     branches: [main]
@@ -41,8 +43,8 @@ jobs:
       actions: write
     steps:
       # 시험한 그 커밋. 기본 체크아웃은 그때의 main 끝이라 다른 커밋일 수 있다.
-      - uses: actions/checkout@v4
-        with:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: # zizmor: ignore[artipacked]
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       - name: Fetch main
