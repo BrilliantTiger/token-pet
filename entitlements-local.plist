@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 빠른 로컬 빌드(build_app.sh) 전용. 배포하는 앱은 entitlements.plist 로 서명한다 — 이 파일을 릴리스에 쓰지 않는다.
+         로컬 빌드의 python 은 번들 밖의 Python.framework 와 pip 로 깐 확장 모듈을 읽는다(서명한 팀이 다르거나
+         서명이 없다). 그래서 하드닝 런타임 아래에서 라이브러리 검증을 꺼야 뜬다. 내용은 TOK-85 전의
+         entitlements.plist 그대로다. -->
+    <key>com.apple.security.cs.disable-library-validation</key><true/>
+    <key>com.apple.security.cs.allow-jit</key><true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
+</dict>
+</plist>

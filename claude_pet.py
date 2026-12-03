@@ -844,7 +844,11 @@ PET_LAYOUTS = {2: PET_LAYOUT_V2}
 
 def _pet_layout(meta):
     ver = meta.get("spriteVersionNumber") or meta.get("spriteVersion") or 2
-    return PET_LAYOUTS.get(int(ver), PET_LAYOUT_V2)
+    try:
+        ver = int(ver)
+    except (TypeError, ValueError, OverflowError):
+        ver = 2                 # 숫자가 아닌 규약 버전은 기본 규약으로 그린다 — 펫 하나가 로드를 예외로 끝내지 않게
+    return PET_LAYOUTS.get(ver, PET_LAYOUT_V2)
 
 
 def _pet_json_path(d):
@@ -854,9 +858,41 @@ def _pet_json_path(d):
 def _read_pet_json(d):
     try:
         with open(_pet_json_path(d), encoding="utf-8") as f:   # pet.json 은 UTF-8 (Windows 기본은 cp949)
-            return json.load(f)
+            meta = json.load(f)
     except Exception:
         return None
+    # 객체가 아닌 pet.json(목록·문자열·숫자)은 읽지 못한 것과 같이 다룬다. 펫 폴더는 사용자가 넣는 입력이라,
+    # 그 한 파일 때문에 meta.get 이 예외로 끝나 펫 목록(discover_pets)과 앱 시작이 막히면 안 된다(TOK-84).
+    return meta if isinstance(meta, dict) else None
+
+
+_DRIVE_PREFIX = re.compile(r"^[A-Za-z]:")
+
+
+def _pet_sheet_path(pet_dir, meta):
+    """pet.json 의 spritesheetPath → 펫 폴더 안에 있는 시트 파일의 경로. 폴더 밖을 가리키면 None.
+
+    펫 폴더는 사용자가 넣는 입력이다(내려받은 zip 을 그대로 푼 경우가 많다). 그 안의 pet.json 이 고르는
+    시트는 그 폴더 안의 파일이어야 한다 — 절대 경로, 드라이브·네트워크 경로, '..', 폴더 밖으로 나가는 링크는
+    받지 않는다. 같은 pet.json 이 macOS 와 Windows 에서 같은 판정을 받도록 '/' 와 '\\' 를 둘 다 구분자로 본다.
+    macOS·Windows 로더가 시트 경로를 얻는 곳은 여기 하나다(TOK-84).
+    """
+    name = meta.get("spritesheetPath") or BUNDLED_PET_SHEET
+    if not isinstance(name, str) or "\x00" in name:
+        return None
+    if name[0] in "/\\" or _DRIVE_PREFIX.match(name) or os.path.isabs(name):
+        return None
+    if ".." in name.replace("\\", "/").split("/"):
+        return None
+    path = os.path.join(pet_dir, name)
+    try:
+        root = os.path.realpath(pet_dir)
+        inside = os.path.commonpath([root, os.path.realpath(path)])
+    except (OSError, ValueError):       # ValueError: Windows 에서 서로 다른 드라이브
+        return None
+    if os.path.normcase(inside) != os.path.normcase(root):
+        return None
+    return path
 
 
 def _is_pet_dir(d):
@@ -11506,8 +11542,9 @@ def run_gui():
 
     def _load_sheet_pet(pet_dir, meta):
         """pet.json + spritesheet.webp (고정 v2 격자 규약) → 상태별 프레임."""
-        sp = os.path.join(pet_dir,
-                          meta.get("spritesheetPath") or "spritesheet.webp")
+        sp = _pet_sheet_path(pet_dir, meta)
+        if sp is None:
+            return None
         sheet = NSImage.alloc().initWithContentsOfFile_(sp)
         if sheet is None:
             return None

@@ -1,0 +1,8 @@
+# gitleaks 예외 — 확인한 오탐만, 이유와 함께(security.yml 머리 주석).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "tests/test_cli_install_login.py 의 SECRET_QUERY — 서명된 쿼리가 로그에 남지 않는지 보려고 손으로 쓴 대역 값이다(공개판 3376ef9)"
+regexTarget = "line"
+regexes = ['''X-Synthetic-Signature=SECRETSECRETSECRET''']

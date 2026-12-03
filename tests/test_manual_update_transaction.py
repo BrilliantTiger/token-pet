@@ -40,10 +40,10 @@ REPO = Path(__file__).resolve().parents[1]
 BUILD_SCRIPT = REPO / "build_app.sh"
 APP_SOURCE = REPO / "claude_pet.py"
 REVIEWED_BUILD_APP_SHA256 = (
-    "f9066ec5017fc8d1f1b236012aa1500c28f03830fc8547902db7152c8e6696c6"
+    "ebb2d0a659cb0b72994a10da42b56138294676ab4341cbee413ff3c65ccbe7d0"
 )
 REVIEWED_APP_SOURCE_SHA256 = (
-    "85db9d104b7808a0668435dd9262a6e790b5ad84d9abfa98925d3d9ef598f683"
+    "4f9c0cb745db2b45de8c3dfc7c97ffb7fa53c215237d8781bb418932c98cffcd"
 )
 
 
