@@ -109,9 +109,12 @@ def _pil_to_pixmap(im):
 
 def _load_sheet_pet(pet_dir, meta):
     """pet.json + spritesheet.webp (고정 v2 격자 규약) → 상태별 프레임. macOS 판 _load_sheet_pet 과 같은 규칙."""
-    sp = os.path.join(pet_dir, meta.get("spritesheetPath") or cp.BUNDLED_PET_SHEET)
+    sp = cp._pet_sheet_path(pet_dir, meta)      # 펫 폴더 안의 파일만 — 규칙은 코어 한 곳에 있다(TOK-84)
+    if sp is None:
+        return None
     try:
-        sheet = Image.open(sp)
+        # Pillow 는 확장자가 아니라 내용으로 형식을 고른다 — 이름만 .webp 인 TIFF 가 TIFF 파서로 가지 않게 WebP 만 연다.
+        sheet = Image.open(sp, formats=["WEBP"])
         sheet.load()
     except Exception:
         return None
@@ -141,7 +144,7 @@ def _load_folder_pet(pet_dir):
         imgs = []
         for p in sorted(glob.glob(os.path.join(sd, "*.png"))):
             try:
-                imgs.append(_pil_to_pixmap(Image.open(p)))
+                imgs.append(_pil_to_pixmap(Image.open(p, formats=["PNG"])))   # 이름만 .png 인 다른 형식은 열지 않는다
             except Exception:
                 continue
         if imgs:
