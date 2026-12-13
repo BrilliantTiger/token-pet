@@ -42,6 +42,14 @@ def pace(pct, remaining, now=NOW):
 
 
 class PaceTests(unittest.TestCase):
+    def test_pace_combines_with_reset_marks(self):
+        """리셋 강조(TOK-92)가 붙은 구간에 페이스가 더해져도 둘 다 남는다. Rival: 나중 것이 앞의 것을 덮음."""
+        seg = ("exact", [("주간", 80.0, None, None)])
+        seg = cp.attach_reset_marks(seg, {"label": {"주간"}, "reset": set()})
+        seg = cp.attach_reset_marks(seg, {"label": set(), "reset": set(), "pace": {"주간": "빠름"}})
+        self.assertEqual(seg[2]["label"], {"주간"})
+        self.assertEqual(seg[2]["pace"], {"주간": "빠름"})
+
     def test_fast_early_in_the_week(self):
         # 리셋까지 5일 → 지난 비율 2/7. 40 % 면 p = 40 / 28.57 = 1.40 → 빠름 (뒤집은 e 면 0.56 → 여유).
         self.assertEqual(pace(40.0, 5 * DAY), "fast")

@@ -1100,6 +1100,8 @@ RUNTIME = {
     # Claude Code 세션 알림(TOK-95) — 둘 다 기본 꺼짐. 하나라도 켜면 ~/.claude/settings.json 에 훅 줄을 넣는다.
     "wait_alert": False,
     "done_alert": False,
+    # 주간·모델별 주간·Gemini 게이지의 리셋에도 반응한다(TOK-92) — 점프와 강조색. 세션 점프는 이 키와 무관하다.
+    "reset_react": True,
     # 주간 페이스(TOK-94) — 필 둘째 줄의 주간 리셋 뒤에 "여유"·"빠름" 단어 하나. 숫자는 만들지 않는다.
     "weekly_pace": True,
 }
@@ -1109,7 +1111,7 @@ _RUNTIME_CONFIG_KEYS = ("mode", "spike_mult", "greet", "roam", "admin_key", "api
                         "auto_recover", "credit_display", "show_claude", "claude_gauges",
                         "show_codex", "codex_mode", "codex_gauges", "openai_admin_key",
                         "codex_budget", "show_gemini", "gemini_gauges", "lang",
-                        "wait_alert", "done_alert", "weekly_pace")
+                        "wait_alert", "done_alert", "reset_react", "weekly_pace")
 
 
 def apply_config(cfg):
@@ -1207,7 +1209,7 @@ TR = {
     "s_mode_sub": "Subscription", "s_mode_api": "API (Admin API cost)",
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
-    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_weekly_pace": "Show the weekly pace as a word (easy · fast)", "pace_slow": "easy", "pace_fast": "fast", "s_admin_key": "Admin API key",
+    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_weekly_pace": "Show the weekly pace as a word (easy · fast)", "pace_slow": "easy", "pace_fast": "fast", "s_admin_key": "Admin API key",
     "s_wait_sec": "Claude Code session alerts", "s_wait_alert": "Alert when a session waits for approval",
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
@@ -1332,7 +1334,7 @@ TR = {
     "s_mode_sub": "구독 (로그인 계정)", "s_mode_api": "API (Admin API 비용)",
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
-    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_weekly_pace": "주간 페이스를 단어로 보이기(여유 · 빠름)", "pace_slow": "여유", "pace_fast": "빠름", "s_admin_key": "Admin API 키",
+    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_weekly_pace": "주간 페이스를 단어로 보이기(여유 · 빠름)", "pace_slow": "여유", "pace_fast": "빠름", "s_admin_key": "Admin API 키",
     "s_wait_sec": "Claude Code 세션 알림", "s_wait_alert": "승인 대기 알림",
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
@@ -1455,7 +1457,7 @@ TR = {
     "s_mode_sub": "サブスク (ログイン中)", "s_mode_api": "API (Admin API コスト)",
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
-    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_weekly_pace": "週間ペースを言葉で表示(余裕 · 速め)", "pace_slow": "余裕", "pace_fast": "速め", "s_admin_key": "Admin API キー",
+    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_weekly_pace": "週間ペースを言葉で表示(余裕 · 速め)", "pace_slow": "余裕", "pace_fast": "速め", "s_admin_key": "Admin API キー",
     "s_wait_sec": "Claude Code セッション通知", "s_wait_alert": "承認待ちを知らせる",
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
@@ -1580,7 +1582,7 @@ TR = {
     "s_mode_sub": "Suscripción", "s_mode_api": "API (coste de Admin API)",
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
-    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_weekly_pace": "Mostrar el ritmo semanal en palabras (holgado · rápido)", "pace_slow": "holgado", "pace_fast": "rápido", "s_admin_key": "Clave de Admin API",
+    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_weekly_pace": "Mostrar el ritmo semanal en palabras (holgado · rápido)", "pace_slow": "holgado", "pace_fast": "rápido", "s_admin_key": "Clave de Admin API",
     "s_wait_sec": "Avisos de sesión de Claude Code", "s_wait_alert": "Avisar cuando espera aprobación",
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
@@ -1766,7 +1768,7 @@ SETTINGS_OWNED_KEYS = ("pet", "lang", "mode", "admin_key", "api_budget",
                        "show_claude", "claude_gauges", "show_codex", "codex_mode",
                        "codex_gauges", "openai_admin_key", "codex_budget",
                        "show_gemini", "gemini_gauges", "wait_alert", "done_alert",
-                       "weekly_pace")
+                       "reset_react", "weekly_pace")
 
 
 def _config_lock_path():
@@ -1900,7 +1902,7 @@ def _gemini_gauge_list(value):
 # 시험할 수가 없어서, 검증과 반영을 이렇게 떼어 놓는다.
 # 폼 키: pet, lang, mode, admin_key, api_budget, spike_mult, greet,
 #        show_claude, claude_gauges, show_codex, codex_mode, codex_gauges,
-#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, weekly_pace
+#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, reset_react, weekly_pace
 def plan_settings_save(base_cfg, form):
     """폼 → (plan, error). 전부 통과해야 plan 이 나온다(부분 적용은 존재 불가).
 
@@ -1929,7 +1931,7 @@ def plan_settings_save(base_cfg, form):
         if key in form:
             draft[key] = "api" if form[key] == "api" else "sub"
     for key in ("greet", "show_claude", "show_codex", "show_gemini", "wait_alert", "done_alert",
-                "weekly_pace"):
+                "reset_react", "weekly_pace"):
         if key in form:
             draft[key] = bool(form[key])
     if "claude_gauges" in form:
@@ -11425,6 +11427,161 @@ def session_reset_jump(prev_claude, claude, prev_codex, codex):
     return False
 
 
+# ── 리셋 감지(TOK-92) — 주간·모델별 주간·Gemini 게이지, 리셋 시각 바뀜 ─────────────────────────
+# 세션 점프(session_reset_jump)는 그대로 두고, 그 밖의 보이는 게이지에 같은 규칙(직전 > 5 %, 이번 < 1 %)을
+# 넓힌다. 숫자는 서버 값만 쓴다 — 새 숫자를 화면에 내지 않고, 점프와 강조색으로만 알린다.
+RESET_HIGH_PCT = 5.0          # 직전 사용률이 이것을 넘고
+RESET_LOW_PCT = 1.0           # 이번 사용률이 이것보다 낮으면 리셋
+RESET_SURPRISE_SEC = 600      # 직전에 받은 리셋 시각보다 이만큼 넘게 일찍이면 "깜짝 리셋"(초깃값)
+RESET_MOVED_SEC = 3600        # 리셋 시각이 직전과 이만큼 넘게 다르면 "리셋 시각 바뀜"(초깃값)
+RESET_MARK_SEC = 600          # 강조색이 남는 시간(초깃값)
+_RESET_WATCH_LOCK = threading.Lock()
+
+
+def _aware_dt(value):
+    return value if isinstance(value, datetime) and value.tzinfo is not None else None
+
+
+def reset_watch_readings(oauth, codex, gemini, runtime=None, buckets=None):
+    """보이는 게이지의 서버 값 → {(제공자, 행 라벨): (pct, reset_dt 또는 None, 세션인가)}.
+
+    '보이는'은 필과 같은 거르기다: 제공자 표시·API 모드가 아님·고른 게이지. 크레딧은 게이지가 아니라 뺀다.
+    세션인가(세 번째 값)는 '사용률 리셋은 session_reset_jump 가 맡는다'는 뜻이다 — Claude 의 세션 행과
+    codex_session. Gemini 는 세션 창도 이 감지가 맡는다(지금 세션 점프에 Gemini 는 없다).
+    못 쓰는 사용률의 행은 빠진다. 리셋 시각은 tz 가 있는 datetime 만 쓴다(글자로 온 것은 None).
+    """
+    rt = RUNTIME if runtime is None else runtime
+    out = {}
+
+    def put(provider, rows, own_session):
+        for row in rows or ():
+            try:
+                label, pct = row[0], row[1]
+            except (TypeError, IndexError):
+                continue
+            if not _roam_valid_pct(pct):
+                continue
+            reset = _aware_dt(row[2]) if len(row) > 2 else None
+            out[(provider, label)] = (float(pct), reset, bool(own_session(label)))
+
+    if provider_shown(rt, "claude") and rt.get("mode") != "api" and isinstance(oauth, list):
+        rows = filter_claude_rows(oauth, provider_gauges(rt, "claude")) or []
+        put("claude", [r for r in rows if _label_order(str(r[0])) < 9],
+            lambda lb: _label_order(str(lb)) == 0)
+    if provider_shown(rt, "codex") and rt.get("codex_mode") != "api" and isinstance(codex, list):
+        put("codex", filter_codex_rows(codex, provider_gauges(rt, "codex")),
+            lambda lb: lb == "codex_session")
+    if provider_shown(rt, "gemini") and isinstance(gemini, list):
+        put("gemini", filter_gemini_rows(gemini, provider_gauges(rt, "gemini"), buckets),
+            lambda lb: False)
+    return out
+
+
+def reset_watch(memory, readings, now, react=True):
+    """직전 기억과 이번 값을 견준다 → (새 기억, 사건). 순수 함수 — memory 를 고치지 않는다.
+
+    사건 = {"resets": {key: "surprise" | "scheduled"}, "moved": {key, ...}}
+      리셋   세션이 아닌 게이지에서 직전 > RESET_HIGH_PCT, 이번 < RESET_LOW_PCT. 직전에 받은 리셋 시각이
+             now 보다 RESET_SURPRISE_SEC 넘게 뒤였으면 깜짝, 아니면(시각을 몰랐어도) 예정.
+      바뀜   직전 리셋 시각이 아직 지나지 않았는데 이번 시각이 그와 RESET_MOVED_SEC 넘게 다르다(세션 포함).
+             지난 시각을 넘겨 다음 주기로 넘어간 것은 바뀜이 아니다 — 매 주기마다 울리게 된다.
+    이번에 오지 않은 게이지(실패한 회차)는 기억을 그대로 둔다 — 다음에 온 값은 마지막으로 받은 값과 견준다.
+    react 가 거짓이면 사건은 비지만 기억은 고친다: 켜는 순간 꺼져 있던 동안의 낡은 값과 견주지 않게.
+    """
+    mem = dict(memory or {})
+    resets, moved = {}, set()
+    for key, (pct, reset, own_session) in (readings or {}).items():
+        prev = mem.get(key)
+        mem[key] = (pct, reset)
+        if not react or prev is None:
+            continue
+        prev_pct, prev_reset = prev
+        if not own_session and prev_pct > RESET_HIGH_PCT and pct < RESET_LOW_PCT:
+            early = prev_reset is not None and (prev_reset - now).total_seconds() > RESET_SURPRISE_SEC
+            resets[key] = "surprise" if early else "scheduled"
+        if (prev_reset is not None and reset is not None and prev_reset > now
+                and abs((reset - prev_reset).total_seconds()) > RESET_MOVED_SEC):
+            moved.add(key)
+    return mem, {"resets": resets, "moved": moved}
+
+
+def reset_jump_count(session_jump, events):
+    """이번 회차의 점프 수 — 0, 1(예정 리셋·세션 리셋), 2(깜짝 리셋이 하나라도). 여러 게이지는 한 묶음."""
+    resets = (events or {}).get("resets") or {}
+    if any(v == "surprise" for v in resets.values()):
+        return 2
+    return 1 if (session_jump or resets) else 0
+
+
+def reset_watch_tick(store, oauth, codex, gemini, session_jump, now=None, runtime=None, buckets=None):
+    """두 플랫폼의 새로고침이 부르는 한 자리 → 점프 수(reset_jump_count).
+
+    store(state)에 기억(reset_memory)과 강조(reset_marks: {key: {"label": 끝, "reset": 끝}}, epoch 초)를
+    남기고, 강조가 바뀌면 reset_marks_rev 를 올린다(필 메모 키). 설정 reset_react 가 꺼져 있으면 세션
+    점프만 남는다. Claude·Codex 새로고침과 Gemini 스레드가 따로 돌므로 잠금 안에서 고친다.
+    """
+    rt = RUNTIME if runtime is None else runtime
+    now = now or datetime.now(timezone.utc)
+    react = config_bool(rt.get("reset_react"), True)
+    readings = reset_watch_readings(oauth, codex, gemini, rt,
+                                    GEMINI_BUCKETS if buckets is None else buckets)
+    with _RESET_WATCH_LOCK:
+        mem, events = reset_watch(store.get("reset_memory"), readings, now, react=react)
+        store["reset_memory"] = mem
+        until = now.timestamp() + RESET_MARK_SEC
+        marks = {k: dict(v) for k, v in (store.get("reset_marks") or {}).items()
+                 if max(v.values() or [0]) > now.timestamp()}
+        for key, kind in events["resets"].items():
+            if kind == "surprise":
+                marks.setdefault(key, {})["label"] = until
+        for key in events["moved"]:
+            marks.setdefault(key, {})["reset"] = until
+        if marks != (store.get("reset_marks") or {}):
+            store["reset_marks"] = marks
+            store["reset_marks_rev"] = store.get("reset_marks_rev", 0) + 1
+    return reset_jump_count(session_jump, events)
+
+
+def reset_segment_marks(store, provider, now=None, buckets=None):
+    """이 제공자 구간에서 강조할 화면 라벨 → {"label": {...}, "reset": {...}}, 없으면 None.
+
+    키는 서버 행 라벨이고 화면 라벨은 구간을 만드는 함수와 같게 만든다: Claude 는 라벨 그대로,
+    Codex 는 t(label)(roam_summary_codex), Gemini 는 gemini_row_label. 끝난 강조는 뺀다.
+    """
+    if isinstance(now, datetime):
+        now = now.timestamp()
+    now = time.time() if now is None else now
+    shown = {"claude": lambda lb: lb, "codex": lambda lb: t(lb),
+             "gemini": lambda lb: gemini_row_label(lb, buckets)}[provider]
+    out = {"label": set(), "reset": set()}
+    for (prov, label), v in (store.get("reset_marks") or {}).items():
+        if prov != provider:
+            continue
+        for part in ("label", "reset"):
+            if v.get(part, 0) > now:
+                out[part].add(shown(label))
+    return out if (out["label"] or out["reset"]) else None
+
+
+def attach_reset_marks(segment, marks):
+    """("exact", rows) 구간에 강조 표시를 세 번째 원소로 붙인다. 다른 구간이나 강조가 없으면 그대로.
+
+    이미 붙은 강조가 있으면 합친다 — 리셋 강조(TOK-92)·남는 한도(TOK-93)·페이스(TOK-94)가 한 구간에 함께 붙는다.
+    label·reset 은 합집합, pace 는 사전을 합친다(나중 것이 이긴다)."""
+    if not marks or not segment or segment[0] != "exact":
+        return segment
+    prev = segment[2] if len(segment) > 2 and segment[2] else None
+    if prev:
+        merged = {"label": set(prev.get("label") or ()) | set(marks.get("label") or ()),
+                  "reset": set(prev.get("reset") or ()) | set(marks.get("reset") or ())}
+        pace = dict(prev.get("pace") or {})
+        pace.update(marks.get("pace") or {})
+        if pace:
+            merged["pace"] = pace
+        marks = merged
+    return (segment[0], segment[1], marks)
+
+
 def codex_summary_segment(runtime, rows, spiking=False, cost_today=None, cost_month=None,
                           api_error=False, api_stale=False, auth_error=False):
     """Codex 구간 하나(표시 설정·게이지 선택·API 모드 반영). 보일 게 없으면 None.
@@ -11585,12 +11742,6 @@ def pace_segment_marks(oauth, codex, gemini, provider, now, runtime=None, bucket
             words[shown(row[0])] = t("pace_" + kind)
     return {"label": set(), "reset": set(), "pace": words} if words else None
 
-
-def attach_reset_marks(segment, marks):
-    """("exact", rows) 구간에 강조 표시를 세 번째 원소로 붙인다. 다른 구간이나 강조가 없으면 그대로."""
-    if not marks or not segment or segment[0] != "exact":
-        return segment
-    return (segment[0], segment[1], marks)
 
 
 def settings_cache_resets(prev, new):
@@ -12458,6 +12609,8 @@ def run_gui():
     GREET_COOLDOWN = 30.0
 
     def set_override(name, sticky_flag=False):
+        if name != "jumping":
+            state["jump_more"] = 0       # 다른 동작이 끼어들면 남은 리셋 점프는 버린다
         if state["override"] != name:
             state["frame"] = 0
             state["elapsed"] = 0.0
@@ -13104,6 +13257,7 @@ def run_gui():
                id(state.get("gemini")), show_gemini, tuple(RUNTIME.get("gemini_gauges") or ()),
                bool(GEMINI_STATUS.get("auth_error")), GEMINI_STATUS.get("last_error"),
                state.get("wait_counts"),
+               state.get("reset_marks_rev", 0),
                RUNTIME.get("weekly_pace"),
                int(_time.time() / 5))
         if _summary_memo["key"] == key:
@@ -13138,6 +13292,13 @@ def run_gui():
         codex_seg = codex_hook() if codex_hook else None
         gemini_hook = state.get("gemini_summary")
         gemini_seg = gemini_hook() if gemini_hook else None
+        # 리셋 강조(TOK-92) — 깜짝 리셋된 게이지의 라벨, 리셋 시각이 바뀐 게이지의 남은시간.
+        if state.get("reset_marks"):
+            _now_m = _time.time()
+            segment = attach_reset_marks(segment, reset_segment_marks(state, "claude", _now_m))
+            codex_seg = attach_reset_marks(codex_seg, reset_segment_marks(state, "codex", _now_m))
+            gemini_seg = attach_reset_marks(gemini_seg, reset_segment_marks(
+                state, "gemini", _now_m, buckets=GEMINI_BUCKETS))
         # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나. 서버 값 두 개(사용률·리셋 시각)만 견준다.
         # 시각은 위의 now_utc 와 같은 곳(datetime.now)에서 읽는다 — 창 없는 시험이 시계를 바꿔 끼운다.
         _now_p = datetime.now(timezone.utc)
@@ -13897,6 +14058,8 @@ def run_gui():
         nx = ALERTS_COL_X
         alerts_head = label(t("s_sec_alerts"), nx, PHT - 40, 300)
         alerts_head.setFont_(NSFont.boldSystemFontOfSize_(13))
+        reset_react = check(t("s_reset_react"), nx, PHT - 78, ALERTS_COL_W,
+                            config_bool(RUNTIME.get("reset_react"), True))
         # 주간 페이스(TOK-94)
         weekly_pace = check(t("s_weekly_pace"), nx, PHT - 198, ALERTS_COL_W,
                             config_bool(RUNTIME.get("weekly_pace"), True))
@@ -13919,6 +14082,7 @@ def run_gui():
                    "okey": f_okey, "cbud": f_cbud,
                    "show_gemini": show_gemini, "gemini_g": gemini_g,
                    "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                   "reset_react": reset_react,
                    "weekly_pace": weekly_pace,
                    "pet": pet_pop, "pet_ids": pet_ids})
         ai_rows_refresh()
@@ -13978,6 +14142,8 @@ def run_gui():
         for key in ("wait_alert", "done_alert"):
             if ui.get(key) is not None:
                 form[key] = bool(ui[key].state())
+        if ui.get("reset_react") is not None:
+            form["reset_react"] = bool(ui["reset_react"].state())
         if ui.get("weekly_pace") is not None:
             form["weekly_pace"] = bool(ui["weekly_pace"].state())
         plan, err = plan_settings_save(cfg, form)
@@ -14349,7 +14515,10 @@ def run_gui():
                     nxt = state["frame"] + 1
                     if nxt >= seq_len:
                         state["frame"] = 0
-                        if not loop and not sticky["on"]:
+                        if (not loop and not sticky["on"] and state["override"] == "jumping"
+                                and state.get("jump_more", 0) > 0):
+                            state["jump_more"] -= 1          # 깜짝 리셋의 두 번째 점프(TOK-92)
+                        elif not loop and not sticky["on"]:
                             state["override"] = None
                         elif rest > 0 and not sticky["on"]:
                             state["resting"] = True
@@ -14507,8 +14676,13 @@ def run_gui():
                     if not commit_refresh_result(state, gen, values):
                         return                             # 더 새 요청이 있다 → 버림
                     # 세션 리셋 점프 — 서버 세션 행이 >5% 에서 <1% 로(제공자별, 사양 §4).
-                    if session_reset_jump(prev_oauth, oauth, prev_codex, codex):
+                    # 주간·모델별 주간·Gemini 의 리셋(TOK-92)도 같은 자리에서 — 점프는 한 묶음, 깜짝 리셋이면 두 번.
+                    jumps = reset_watch_tick(
+                        state, oauth, codex, state.get("gemini"),
+                        session_reset_jump(prev_oauth, oauth, prev_codex, codex))
+                    if jumps:
                         set_override("jumping")
+                        state["jump_more"] = jumps - 1
                     # 주기적 새 버전 확인 — 마지막 확인(또는 앱 시작)에서 UPDATE_CHECK_SEC 가 지났을 때만.
                     # 30초 새로고침에 얹혀 있으므로 실제 확인은 주기가 찬 뒤 첫 새로고침에서 일어난다.
                     if not state.get("update") and time.time() - _upd_cache["t"] > UPDATE_CHECK_SEC:
