@@ -1097,6 +1097,9 @@ RUNTIME = {
     # "group"(Claude·GPT 묶음의 세션·주간). 1.2.1 까지의 "gemini"·"limits" 는 세션 + 주간으로 읽는다.
     "show_gemini": True,
     "gemini_gauges": ["session", "weekly"],
+    # Claude Code 세션 알림(TOK-95) — 둘 다 기본 꺼짐. 하나라도 켜면 ~/.claude/settings.json 에 훅 줄을 넣는다.
+    "wait_alert": False,
+    "done_alert": False,
     # 주간·모델별 주간·Gemini 게이지의 리셋에도 반응한다(TOK-92) — 점프와 강조색. 세션 점프는 이 키와 무관하다.
     "reset_react": True,
 }
@@ -1105,7 +1108,8 @@ RUNTIME = {
 _RUNTIME_CONFIG_KEYS = ("mode", "spike_mult", "greet", "roam", "admin_key", "api_budget",
                         "auto_recover", "credit_display", "show_claude", "claude_gauges",
                         "show_codex", "codex_mode", "codex_gauges", "openai_admin_key",
-                        "codex_budget", "show_gemini", "gemini_gauges", "reset_react", "lang")
+                        "codex_budget", "show_gemini", "gemini_gauges", "lang",
+                        "wait_alert", "done_alert", "reset_react")
 
 
 def apply_config(cfg):
@@ -1204,6 +1208,11 @@ TR = {
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
     "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_admin_key": "Admin API key",
+    "s_wait_sec": "Claude Code session alerts", "s_wait_alert": "Alert when a session waits for approval",
+    "s_done_alert": "Alert when a task finishes",
+    "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
+    "wait_n": "Waiting {n}", "done_n": "Done {n}",
+    "s_err_hooks": "Couldn't update ~/.claude/settings.json (it may not be valid JSON), so nothing was saved.",
     "s_budget": "API monthly budget ($)", "s_save": "Save", "s_language": "Language",
     "s_pet": "Pet",
     "s_err_title": "Settings were not saved",
@@ -1324,6 +1333,11 @@ TR = {
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
     "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_admin_key": "Admin API 키",
+    "s_wait_sec": "Claude Code 세션 알림", "s_wait_alert": "승인 대기 알림",
+    "s_done_alert": "작업 끝 알림",
+    "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
+    "wait_n": "승인 대기 {n}", "done_n": "끝남 {n}",
+    "s_err_hooks": "~/.claude/settings.json 을 고칠 수 없어 저장하지 않았습니다(JSON 형식이 아닐 수 있습니다).",
     "s_budget": "API 월 예산 ($)", "s_save": "저장", "s_language": "언어",
     "s_pet": "펫",
     "s_err_title": "설정을 저장하지 못했습니다",
@@ -1442,6 +1456,11 @@ TR = {
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
     "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_admin_key": "Admin API キー",
+    "s_wait_sec": "Claude Code セッション通知", "s_wait_alert": "承認待ちを知らせる",
+    "s_done_alert": "作業の完了を知らせる",
+    "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
+    "wait_n": "承認待ち {n}", "done_n": "完了 {n}",
+    "s_err_hooks": "~/.claude/settings.json を変更できなかったため保存しませんでした（JSON 形式でない可能性があります）。",
     "s_budget": "API 月次予算 ($)", "s_save": "保存", "s_language": "言語",
     "s_pet": "ペット",
     "s_err_title": "設定を保存できませんでした",
@@ -1562,6 +1581,11 @@ TR = {
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
     "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_admin_key": "Clave de Admin API",
+    "s_wait_sec": "Avisos de sesión de Claude Code", "s_wait_alert": "Avisar cuando espera aprobación",
+    "s_done_alert": "Avisar cuando termina una tarea",
+    "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
+    "wait_n": "Esperando {n}", "done_n": "Terminado {n}",
+    "s_err_hooks": "No se pudo modificar ~/.claude/settings.json (puede que no sea JSON válido); no se guardó nada.",
     "s_budget": "Presupuesto API ($)", "s_save": "Guardar", "s_language": "Idioma",
     "s_pet": "Mascota",
     "s_err_title": "No se guardó la configuración",
@@ -1741,7 +1765,8 @@ SETTINGS_OWNED_KEYS = ("pet", "lang", "mode", "admin_key", "api_budget",
                        "spike_mult", "greet", "auto_recover", "credit_display",
                        "show_claude", "claude_gauges", "show_codex", "codex_mode",
                        "codex_gauges", "openai_admin_key", "codex_budget",
-                       "show_gemini", "gemini_gauges", "reset_react")
+                       "show_gemini", "gemini_gauges", "wait_alert", "done_alert",
+                       "reset_react")
 
 
 def _config_lock_path():
@@ -1903,7 +1928,8 @@ def plan_settings_save(base_cfg, form):
     for key in ("mode", "codex_mode"):
         if key in form:
             draft[key] = "api" if form[key] == "api" else "sub"
-    for key in ("greet", "show_claude", "show_codex", "show_gemini", "reset_react"):
+    for key in ("greet", "show_claude", "show_codex", "show_gemini", "wait_alert", "done_alert",
+                "reset_react"):
         if key in form:
             draft[key] = bool(form[key])
     if "claude_gauges" in form:
@@ -1938,6 +1964,566 @@ def apply_settings_plan(plan, cfg, apply_fn=None, set_pet_fn=None, prev_pet=None
     if pet and pet != prev_pet and set_pet_fn is not None:
         set_pet_fn(pet)             # 라이브 교체는 바뀐 경우에만
     return True, merged
+
+# ─────────────────────── Claude Code 세션 알림 (TOK-95) ───────────────────────
+# 설정에서 켤 때만 ~/.claude/settings.json 의 "hooks" 에 Token Pet 줄을 넣고, 끄거나 완전 삭제할 때
+# 그 줄만 뺀다. 다른 훅·설정은 바이트 단위로 그대로 둔다 — 파일을 다시 직렬화하지 않고, 넣은
+# 글자만 넣고 그 글자만 지운다(_wait_hooks_edit). 훅 명령은 앱 경로를 담지 않는다(sh·nc 또는
+# PowerShell 뿐) — 앱이 지워지고 줄이 남아도 없는 명령을 부르지 않고, 받는 쪽이 없는 UDP 하나로 끝난다.
+#
+# 훅 → 앱 통로: 127.0.0.1 UDP 한 줄 "tokenpet1 <종류> <세션 id>". 받는 값은 이 둘뿐이다 —
+# 프롬프트·명령·폴더·대화는 훅 안에서 버리고 보내지 않는다. 앱은 세션 id 를 메모리에서만 세고
+# 파일에 남기지 않는다(WaitBoard). 모든 훅은 "async": true(Claude Code 가 기다리지 않는다)이고
+# 명령은 언제나 exit 0 이라, 앱이 꺼져 있거나 통로가 막혀도 Claude Code 를 막거나 늦추지 않는다.
+#
+# 이벤트(Claude Code 2.1.346 의 문서와 동작으로 확인, 2026-12-13):
+#   PermissionRequest            권한 대화가 뜨는 순간 → wait
+#   Notification(permission_prompt|elicitation_dialog|elicitation_url_dialog)
+#                                승인·입력을 6초쯤 기다렸다(샌드박스 네트워크 요청 포함) → wait
+#   PostToolBatch                도구 묶음이 끝났다(허용·거부 모두) → resume
+#   UserPromptSubmit / Interrupt / StopFailure   다시 움직이거나 턴이 끝났다 → resume
+#   Stop                         Claude 가 응답을 끝냈다 → done
+#   SessionEnd                   세션이 끝났다 → end
+WAIT_HOOK_PORT = 47615
+WAIT_HOOK_MAGIC = "tokenpet1"
+WAIT_HOOK_MARK = "token-pet-hook"      # 우리가 넣은 명령마다 들어 있는 표식 — 뺄 때 이것으로 찾는다
+WAIT_HOOK_TIMEOUT = 5                  # 초. async 라 Claude Code 가 기다리지는 않는다
+WAIT_KINDS = ("wait", "resume", "done", "end")
+WAIT_HOOK_EVENTS = (
+    ("PermissionRequest", None, "wait"),
+    ("Notification", "permission_prompt|elicitation_dialog|elicitation_url_dialog", "wait"),
+    ("PostToolBatch", None, "resume"),
+    ("UserPromptSubmit", None, "resume"),
+    ("Interrupt", None, "resume"),
+    ("StopFailure", None, "resume"),
+    ("Stop", None, "done"),
+    ("SessionEnd", None, "end"),
+)
+WAIT_GRACE_SEC = 10        # 이 안에 풀리면 보이지 않는다(터미널 앞에서 바로 누른 경우)
+WAIT_REWAVE_SEC = 180      # 대기가 풀릴 때까지 이 간격으로 다시 손을 흔든다
+WAIT_PEEK_SEC = 8          # 접힌 필을 잠시 펼쳐 보이는 시간
+DONE_SHOW_SEC = 180        # "끝남 N" 을 두는 시간
+WAIT_MAX_SESSIONS = 64     # 기억하는 세션 수 상한(메모리만)
+_WAIT_SID_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+_WAIT_MSG_RE = re.compile(r"tokenpet1 (wait|resume|done|end) ([A-Za-z0-9_-]{1,128})")
+
+
+def claude_settings_path(home=None):
+    """사용자 범위 Claude Code 설정 파일. 시험은 home= 으로 임시 폴더를 넘긴다."""
+    return os.path.join(home or os.path.expanduser("~"), ".claude", "settings.json")
+
+
+def wait_hook_command(kind, platform=None, port=WAIT_HOOK_PORT):
+    """훅 하나의 명령 문자열. stdin(JSON)에서 session_id 만 뽑아 UDP 한 줄로 보내고 언제나 0 으로 끝난다.
+
+    macOS: sh + /usr/bin 의 grep·head·sed·nc. Windows: PowerShell("shell": "powershell").
+    session_id 는 Claude Code 가 넘기는 JSON 의 최상위 첫 키다 — 첫 일치만 쓴다(도구 입력 안의 같은
+    이름은 그 뒤에 온다). 문자열 안의 따옴표는 \" 로 이스케이프돼 있어 키로 잘못 읽히지 않는다.
+    """
+    if kind not in WAIT_KINDS:
+        raise ValueError(kind)
+    platform = platform or sys.platform
+    port = int(port)
+    if platform == "win32":
+        return ("$ErrorActionPreference='SilentlyContinue'; $t=[Console]::In.ReadToEnd(); "
+                "if($t -match '\"session_id\"\\s*:\\s*\"([A-Za-z0-9_-]{1,128})\"'){ "
+                "$u=New-Object System.Net.Sockets.UdpClient; "
+                "$b=[Text.Encoding]::ASCII.GetBytes('%s %s '+$Matches[1]); "
+                "[void]$u.Send($b,$b.Length,'127.0.0.1',%d); $u.Close() }; exit 0 # %s"
+                % (WAIT_HOOK_MAGIC, kind, port, WAIT_HOOK_MARK))
+    return ("s=$(LC_ALL=C /usr/bin/grep -o '\"session_id\"[[:space:]]*:[[:space:]]*\"[A-Za-z0-9_-]*\"' "
+            "| /usr/bin/head -n 1 | LC_ALL=C /usr/bin/sed 's/.*\"\\([A-Za-z0-9_-]\\{1,128\\}\\)\"$/\\1/'); "
+            "[ -n \"$s\" ] && printf '%s %s %%s' \"$s\" | /usr/bin/nc -u -w 1 127.0.0.1 %d >/dev/null 2>&1; "
+            "exit 0 # %s" % (WAIT_HOOK_MAGIC, kind, port, WAIT_HOOK_MARK))
+
+
+def wait_hook_handler(kind, platform=None, port=WAIT_HOOK_PORT):
+    """settings.json 에 들어가는 훅 처리기 하나(dict)."""
+    platform = platform or sys.platform
+    h = {"type": "command", "command": wait_hook_command(kind, platform, port),
+         "async": True, "timeout": WAIT_HOOK_TIMEOUT}
+    if platform == "win32":
+        h["shell"] = "powershell"
+    return h
+
+
+def wait_hook_groups(platform=None, port=WAIT_HOOK_PORT):
+    """[(이벤트 이름, matcher 그룹 dict)] — 넣을 줄 전부, 순서대로."""
+    out = []
+    for event, matcher, kind in WAIT_HOOK_EVENTS:
+        grp = {}
+        if matcher:
+            grp["matcher"] = matcher
+        grp["hooks"] = [wait_hook_handler(kind, platform, port)]
+        out.append((event, grp))
+    return out
+
+
+def wait_hook_preview(platform=None):
+    """설정 창에 보여 줄 '넣을 내용' — 이벤트와 명령 그대로."""
+    lines = ["~/.claude/settings.json › \"hooks\"  (async, timeout %ds)" % WAIT_HOOK_TIMEOUT]
+    by_kind = {}
+    for event, matcher, kind in WAIT_HOOK_EVENTS:
+        by_kind.setdefault(kind, []).append(event + ("(%s)" % matcher if matcher else ""))
+    for kind in WAIT_KINDS:
+        lines.append("%s → %s" % (", ".join(by_kind.get(kind, ())), kind))
+    lines.append(wait_hook_command("wait", platform).replace(" wait ", " <kind> "))
+    return "\n".join(lines)
+
+
+def _is_wait_handler(h):
+    return (isinstance(h, dict) and h.get("type") == "command"
+            and isinstance(h.get("command"), str) and WAIT_HOOK_MARK in h["command"])
+
+
+def _is_wait_group(g):
+    """우리가 넣은 matcher 그룹인가 — 처리기가 모두 우리 것일 때만(사용자 처리기가 섞이면 건드리지 않는다)."""
+    hs = g.get("hooks") if isinstance(g, dict) else None
+    return isinstance(hs, list) and bool(hs) and all(_is_wait_handler(h) for h in hs)
+
+
+class _JNode:
+    __slots__ = ("kind", "start", "end", "items", "value")
+
+    def __init__(self, kind, start):
+        self.kind, self.start, self.end, self.items, self.value = kind, start, start, [], None
+
+
+_JNUM_RE = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?")
+
+
+def _jparse(text):
+    """엄격한 JSON → 위치를 기억하는 트리. 객체 items = [(키, 키 시작, 값 노드)], 배열 items = [노드].
+
+    다시 직렬화하지 않고 글자 자리만 고치기 위해서다. 중복 키는 거절한다(어느 쪽이 쓰이는지 애매하다).
+    """
+    from json.decoder import scanstring
+    n = len(text)
+
+    def ws(i):
+        while i < n and text[i] in " \t\r\n":
+            i += 1
+        return i
+
+    def value(i):
+        i = ws(i)
+        if i >= n:
+            raise ValueError("eof")
+        c = text[i]
+        if c == "{":
+            node = _JNode("obj", i)
+            i = ws(i + 1)
+            keys = set()
+            if i < n and text[i] == "}":
+                node.end = i + 1
+                return node
+            while True:
+                i = ws(i)
+                if i >= n or text[i] != '"':
+                    raise ValueError("key")
+                kstart = i
+                key, i = scanstring(text, i + 1, True)
+                if key in keys:
+                    raise ValueError("dup")
+                keys.add(key)
+                i = ws(i)
+                if i >= n or text[i] != ":":
+                    raise ValueError("colon")
+                v = value(i + 1)
+                node.items.append((key, kstart, v))
+                i = ws(v.end)
+                if i < n and text[i] == ",":
+                    i += 1
+                    continue
+                if i < n and text[i] == "}":
+                    node.end = i + 1
+                    return node
+                raise ValueError("obj")
+        if c == "[":
+            node = _JNode("arr", i)
+            i = ws(i + 1)
+            if i < n and text[i] == "]":
+                node.end = i + 1
+                return node
+            while True:
+                v = value(i)
+                node.items.append(v)
+                i = ws(v.end)
+                if i < n and text[i] == ",":
+                    i += 1
+                    continue
+                if i < n and text[i] == "]":
+                    node.end = i + 1
+                    return node
+                raise ValueError("arr")
+        node = _JNode("val", i)
+        if c == '"':
+            node.value, node.end = scanstring(text, i + 1, True)
+            return node
+        for lit, val in (("true", True), ("false", False), ("null", None)):
+            if text.startswith(lit, i):
+                node.value, node.end = val, i + len(lit)
+                return node
+        m = _JNUM_RE.match(text, i)
+        if not m:
+            raise ValueError("value")
+        node.value, node.end = m.group(0), m.end()
+        return node
+
+    root = value(0)
+    if ws(root.end) != n:
+        raise ValueError("trailing")
+    return root
+
+
+def _jmember(obj, key):
+    for k, _ks, v in obj.items:
+        if k == key:
+            return v
+    return None
+
+
+def _jdelete_ranges(container, doomed, start_of, end_of):
+    """container.items 에서 doomed(인덱스 집합)를 지울 글자 범위들. 끼워 넣을 때 쓴 모양의 정확한 역이다:
+    앞 항목 뒤에 ", X" 로 붙였으면 [앞 끝, X 끝) 을, 맨 앞이면 [X 시작, 다음 남는 항목 시작) 을 지운다."""
+    items = container.items
+    ranges = []
+    lead = 0
+    while lead < len(items) and lead in doomed:
+        lead += 1
+    if lead:
+        end = start_of(items[lead]) if lead < len(items) else end_of(items[lead - 1])
+        ranges.append((start_of(items[0]), end))
+    for k in sorted(doomed):
+        if k >= lead:
+            ranges.append((end_of(items[k - 1]), end_of(items[k])))
+    return ranges
+
+
+def _wait_hooks_strip(text):
+    """우리 줄을 뺀 글자 → (새 글자, 뺀 그룹 수). 틀린 모양이면 ValueError."""
+    root = _jparse(text)
+    if root.kind != "obj":
+        raise ValueError("root")
+    hooks = _jmember(root, "hooks")
+    if hooks is None:
+        return text, 0
+    if hooks.kind != "obj":
+        raise ValueError("hooks")
+    m_start = lambda it: it[1]
+    m_end = lambda it: it[2].end
+    ranges, removed, dead_members = [], 0, set()
+    for idx, (event, _ks, arr) in enumerate(hooks.items):
+        if arr.kind != "arr":
+            continue
+        ours = set()
+        for j, el in enumerate(arr.items):
+            if el.kind == "obj":
+                try:
+                    obj = json.loads(text[el.start:el.end])
+                except ValueError:
+                    continue
+                if _is_wait_group(obj):
+                    ours.add(j)
+        if not ours:
+            continue
+        removed += len(ours)
+        if len(ours) == len(arr.items):
+            dead_members.add(idx)
+        else:
+            ranges += _jdelete_ranges(arr, ours, lambda n: n.start, lambda n: n.end)
+    if dead_members:
+        if len(dead_members) == len(hooks.items):
+            # hooks 가 통째로 우리 것만 남았다 — hooks 키를 지운다(넣을 때 새로 만든 모양의 역).
+            hk = [i for i, it in enumerate(root.items) if it[0] == "hooks"]
+            ranges += _jdelete_ranges(root, set(hk), m_start, m_end)
+        else:
+            ranges += _jdelete_ranges(hooks, dead_members, m_start, m_end)
+    for a, b in sorted(ranges, reverse=True):
+        text = text[:a] + text[b:]
+    return text, removed
+
+
+def _wait_hooks_insert(text, groups):
+    """우리 줄을 붙인 글자. 같은 이벤트 배열이 있으면 끝에 ", 그룹" 을, 없으면 hooks 끝에 새 키를,
+    hooks 가 없으면 최상위 끝에 "hooks" 를 붙인다. 다른 글자는 한 자도 바꾸지 않는다."""
+    root = _jparse(text)
+    if root.kind != "obj":
+        raise ValueError("root")
+    dump = lambda o: json.dumps(o, ensure_ascii=False)
+    by_event = {}
+    for event, grp in groups:
+        by_event.setdefault(event, []).append(dump(grp))
+    edits = []
+
+    def append(node, piece):
+        if node.items:
+            last = node.items[-1]
+            edits.append(((last[2].end if node.kind == "obj" else last.end), ", " + piece))
+        else:
+            edits.append((node.start + 1, piece))
+
+    hooks = _jmember(root, "hooks")
+    if hooks is None:
+        body = ", ".join("%s: [%s]" % (dump(ev), ", ".join(gs)) for ev, gs in by_event.items())
+        append(root, '"hooks": {%s}' % body)
+    else:
+        if hooks.kind != "obj":
+            raise ValueError("hooks")
+        for ev, gs in by_event.items():
+            arr = _jmember(hooks, ev)
+            if arr is None:
+                append(hooks, "%s: [%s]" % (dump(ev), ", ".join(gs)))
+            elif arr.kind != "arr":
+                raise ValueError("event")
+            else:
+                for g in gs:
+                    append(arr, g)
+    for pos, piece in sorted(edits, key=lambda e: e[0], reverse=True):
+        text = text[:pos] + piece + text[pos:]
+    return text
+
+
+def _settings_read(path):
+    """(실제 경로, 글자, BOM, 원래 바이트). 파일이 없으면 글자 None."""
+    real = os.path.realpath(path)
+    try:
+        with open(real, "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return real, None, b"", None
+    bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+    return real, raw[len(bom):].decode("utf-8"), bom, raw
+
+
+def _settings_write(real, data, expect_raw):
+    """같은 폴더의 임시 파일 → os.replace. 읽은 뒤 누가 고쳤으면 쓰지 않는다(Claude Code 와 겹침)."""
+    d = os.path.dirname(real)
+    os.makedirs(d, exist_ok=True)
+    try:
+        with open(real, "rb") as f:
+            now_raw = f.read()
+        mode = os.stat(real).st_mode & 0o7777
+    except FileNotFoundError:
+        now_raw, mode = None, 0o600
+    if now_raw != expect_raw:
+        raise OSError("changed")
+    fd, tmp = tempfile.mkstemp(prefix=".settings.json.tokenpet-", dir=d)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, real)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def install_wait_hooks(path=None, platform=None, port=WAIT_HOOK_PORT):
+    """우리 줄을 넣는다 → (ok, None | "invalid" | "io"). 이미 같은 줄이 있으면 아무것도 쓰지 않는다.
+    옛 판이 넣은 줄(표식이 같은 줄)은 먼저 빼고 새로 넣는다."""
+    path = path or claude_settings_path()
+    groups = wait_hook_groups(platform, port)
+    try:
+        real, text, bom, raw = _settings_read(path)
+        if text is None:
+            new = json.dumps({"hooks": {ev: [g for e, g in groups if e == ev]
+                                        for ev in dict.fromkeys(e for e, _g in groups)}},
+                             ensure_ascii=False, indent=2) + "\n"
+            _settings_write(real, new.encode("utf-8"), None)
+            return True, None
+        try:
+            stripped, _n = _wait_hooks_strip(text)
+            new = _wait_hooks_insert(stripped, groups)
+        except ValueError:
+            return False, "invalid"
+        if new != text:
+            _settings_write(real, bom + new.encode("utf-8"), raw)
+        return True, None
+    except (OSError, UnicodeDecodeError) as e:
+        _dbg("wait hooks: install failed", type(e).__name__)
+        return False, "io"
+
+
+def remove_wait_hooks(path=None):
+    """우리 줄만 뺀다 → (ok, None | "invalid" | "io"). 파일이 없거나 우리 줄이 없으면 쓰지 않는다."""
+    path = path or claude_settings_path()
+    try:
+        real, text, bom, raw = _settings_read(path)
+        if text is None:
+            return True, None
+        try:
+            new, n = _wait_hooks_strip(text)
+        except ValueError:
+            return False, "invalid"
+        if n:
+            _settings_write(real, bom + new.encode("utf-8"), raw)
+        return True, None
+    except (OSError, UnicodeDecodeError) as e:
+        _dbg("wait hooks: remove failed", type(e).__name__)
+        return False, "io"
+
+
+def wait_hooks_installed(path=None):
+    """우리 줄이 하나라도 있는가. 읽을 수 없으면 False."""
+    try:
+        _real, text, _bom, _raw = _settings_read(path or claude_settings_path())
+        return bool(text) and _wait_hooks_strip(text)[1] > 0
+    except (OSError, ValueError, UnicodeDecodeError):
+        return False
+
+
+def wait_hooks_wanted(runtime):
+    """설정상 훅이 있어야 하는가 — 승인 대기·작업 끝 알림 중 하나라도 켜져 있으면."""
+    return (config_bool(runtime.get("wait_alert"), False)
+            or config_bool(runtime.get("done_alert"), False))
+
+
+def sync_wait_hooks(want, path=None, platform=None):
+    """저장할 때: 켜면 넣고 끄면 뺀다 → None(성공) 또는 오류 TR 키 "s_err_hooks"."""
+    ok, _err = (install_wait_hooks(path, platform) if want else remove_wait_hooks(path))
+    return None if ok else "s_err_hooks"
+
+
+def wait_hooks_save(prev_runtime, updates, path=None, platform=None, tr=None):
+    """설정 저장 때 훅을 맞춘다 → None(됐다 / 할 일 없음) 또는 보여 줄 오류 문장.
+
+    앞뒤 모두 꺼져 있으면 settings.json 을 열지도 않는다. 오류는 저장 전체를 거절한다(호출자가 그대로 보인다)."""
+    if not (wait_hooks_wanted(prev_runtime) or wait_hooks_wanted(updates)):
+        return None
+    key = sync_wait_hooks(wait_hooks_wanted(updates), path, platform)
+    return (tr or t)(key) if key else None
+
+
+def parse_wait_message(data):
+    """UDP 한 줄 → (종류, 세션 id) 또는 None. 모양이 정확히 맞을 때만 받는다."""
+    if not isinstance(data, (bytes, bytearray)) or len(data) > 256:
+        return None
+    try:
+        s = bytes(data).decode("ascii").strip()
+    except UnicodeDecodeError:
+        return None
+    m = _WAIT_MSG_RE.fullmatch(s)
+    return (m.group(1), m.group(2)) if m else None
+
+
+class WaitBoard:
+    """세션별 마지막 신호 → 보일 개수와 펫 동작. 메모리에만 있다(파일에 쓰지 않는다). 앱을 다시 켜면 빈다.
+
+    note() 는 받는 스레드가, step() 은 화면 쪽이 부른다 — 잠금 하나로 둘을 가른다.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._s = {}                 # sid → [상태("wait"|"run"|"done"), 그 상태가 된 시각]
+        self._last_wave = None
+        self._waved = set()          # 이미 손을 흔든 (sid, since)
+        self._jumped = set()         # 이미 뛴 (sid, since)
+
+    def note(self, kind, sid, now):
+        with self._lock:
+            if kind == "end":
+                self._s.pop(sid, None)
+                return
+            cur = self._s.get(sid)
+            state = {"wait": "wait", "resume": "run", "done": "done"}.get(kind)
+            if state is None:
+                return
+            if cur is not None and cur[0] == state == "wait":
+                return               # 같은 대기의 두 번째 신호(알림) — 시작 시각은 그대로
+            self._s[sid] = [state, now]
+            if len(self._s) > WAIT_MAX_SESSIONS:
+                oldest = min(self._s, key=lambda k: self._s[k][1])
+                self._s.pop(oldest, None)
+
+    def clear(self):
+        with self._lock:
+            self._s.clear()
+            self._last_wave = None
+            self._waved.clear()
+            self._jumped.clear()
+
+    def counts(self, now, done_on=False, wait_on=True):
+        """(보일 승인 대기 수, 보일 끝남 수)."""
+        with self._lock:
+            w = sum(1 for st, t0 in self._s.values()
+                    if wait_on and st == "wait" and now - t0 >= WAIT_GRACE_SEC)
+            d = sum(1 for st, t0 in self._s.values()
+                    if done_on and st == "done" and 0 <= now - t0 < DONE_SHOW_SEC)
+            return w, d
+
+    def step(self, now, done_on=False, wait_on=True):
+        """→ {"wait": n, "done": n, "wave": bool, "jump": bool}. wave 는 새 대기가 보이기 시작할 때와
+        대기가 남아 있는 동안 WAIT_REWAVE_SEC 마다, jump 는 끝남 하나에 한 번."""
+        with self._lock:
+            visible = [(sid, t0) for sid, (st, t0) in self._s.items()
+                       if wait_on and st == "wait" and now - t0 >= WAIT_GRACE_SEC]
+            fresh_done = [(sid, t0) for sid, (st, t0) in self._s.items()
+                          if done_on and st == "done" and 0 <= now - t0 < DONE_SHOW_SEC]
+            wave = False
+            if visible:
+                new = [v for v in visible if v not in self._waved]
+                if new or self._last_wave is None or now - self._last_wave >= WAIT_REWAVE_SEC:
+                    wave = True
+                    self._last_wave = now
+                    self._waved.update(visible)
+            else:
+                self._last_wave = None
+            jump = False
+            for v in fresh_done:
+                if v not in self._jumped:
+                    jump = True
+                    self._jumped.add(v)
+            live = {(sid, t0) for sid, (_st, t0) in self._s.items()}
+            self._waved &= live
+            self._jumped &= live
+            return {"wait": len(visible), "done": len(fresh_done), "wave": wave, "jump": jump}
+
+
+def wait_summary_segment(n_wait, n_done):
+    """필 첫 줄 맨 앞에 붙는 구간 ("notice", [(TR 키, n), ...]) 또는 None(보일 게 없음)."""
+    items = [(k, n) for k, n in (("wait_n", n_wait), ("done_n", n_done)) if n and n > 0]
+    return ("notice", items) if items else None
+
+
+def start_wait_listener(board, port=WAIT_HOOK_PORT, clock=None):
+    """127.0.0.1 UDP 에서 훅 신호를 받아 board 에 적는 데몬 스레드 → 소켓(닫으면 멈춘다) 또는 None.
+
+    포트를 못 열면(다른 프로그램이 쓰는 중) None — 기능만 조용히 쉬고 앱은 그대로다.
+    """
+    import socket
+    clock = clock or time.monotonic
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(("127.0.0.1", int(port)))
+    except OSError as e:
+        _dbg("wait listener: bind failed", type(e).__name__)
+        try:
+            sock.close()
+        except Exception:
+            pass
+        return None
+
+    def loop():
+        while True:
+            try:
+                data, addr = sock.recvfrom(512)
+            except OSError:
+                return               # 닫혔다
+            if not addr or addr[0] != "127.0.0.1":
+                continue
+            msg = parse_wait_message(data)
+            if msg:
+                board.note(msg[0], msg[1], clock())
+
+    threading.Thread(target=loop, daemon=True, name="wait-listener").start()
+    return sock
+
 
 LOG_DIRS = [
     os.path.expanduser("~/.claude/projects"),
@@ -5936,6 +6522,10 @@ def start_gemini_refresh(state, runtime=None):
 #   6. 로그(_dbg)에는 종류·상태·종료 코드만 — 주소(서명된 쿼리가 붙는다)·경로·토큰은 남기지 않는다.
 
 CLI_PROVIDERS = ("claude", "codex", "gemini")
+# 설정 창의 셋째 칸 "알림"(TOK-92·93·94) — 왼쪽 칸은 높이 예산(656)을 다 썼고 오른쪽 칸 아래는 세션 알림(TOK-95)이 쓴다.
+# 높이는 늘릴 수 없어 폭을 늘렸다: 820 → 1200(최소 화면 1366 안). 두 플랫폼이 같은 좌표를 쓴다.
+ALERTS_COL_X = 840
+ALERTS_COL_W = 340
 AI_ROW_PITCH = 100          # 설정 "AI 연결" 한 줄의 높이(pt) — 이름·상태·안내(세 줄까지)가 들어가는 최소에 가깝게
 AI_PROVIDER_NAMES = {"claude": "Claude Code", "codex": "Codex (ChatGPT)", "gemini": "Gemini (Antigravity)"}
 _CLI_EXE = {"claude": "claude", "codex": "codex", "gemini": "agy"}
@@ -9751,6 +10341,11 @@ def do_uninstall():
     try:
         # 잠금을 들고 있는 동안에는 잠금 폴더를 지우지 않는다. 지우면 그 순간
         # 직렬화가 풀린다 — 분리된 셸이 앱을 지운 뒤에 같이 지운다.
+        # Claude Code 훅 줄(TOK-95)을 뺀다 — 우리 줄만, 다른 훅·설정은 그대로. 실패해도 삭제를 막지 않는다:
+        # 그 줄은 앱 경로를 담지 않아(sh·nc 뿐) 남아도 없는 명령을 부르지 않고, 받는 쪽 없는 UDP 하나로 끝난다.
+        hooks_ok, _hooks_err = remove_wait_hooks()
+        if not hooks_ok:
+            _dbg("uninstall: wait hooks not removed", _hooks_err)
         keep = os.path.expanduser(UPDATE_LOCK_DIR)
         if app:
             # 신원은 잠금을 잡은 '뒤에' 읽는다. 잠금 밖에서 읽은 값은 그 사이
@@ -11104,6 +11699,7 @@ SUMMARY_COLORS = {
     "bad": COL_BAD,           # 라벨: 85% 이상 또는 급증
     "sub": TXT_SUB,           # 둘째 줄(리셋 시각)
     "status": TXT_MAIN,
+    "notice": "#64D2FF",      # 승인 대기·끝남(TOK-95) — 사용량 숫자와 섞이지 않는 강조색, 첫 줄 맨 앞
     # 리셋 강조(TOK-92) — 깜짝 리셋된 게이지의 라벨, 리셋 시각이 바뀐 게이지의 남은시간. 잔여량 색(경고·위험)과
     # 헷갈리지 않게 그 계열이 아닌 하늘색. sub_hi 는 리셋 줄 안의 run 이라 리셋 줄 글꼴을 따른다(summary_sub_line).
     "accent": "#64D2FF",
@@ -11194,6 +11790,14 @@ def _summary_segment_runs(kind, payload, tr, reset_prefix=True, marks=None):
             runs += [(SUMMARY_SEP, "status"), (f"{tr('this_month')} ", month_kind), (f"${month:.2f}", "cost")]
             if budget:
                 runs.append((f" / ${budget:.0f}", "cost"))
+        return runs, []
+    if kind == "notice":
+        # 승인 대기·끝남 개수(wait_summary_segment). 둘째 줄은 없다 — 리셋 시각과 무관하다.
+        runs = []
+        for key, n in payload:
+            if runs:
+                runs.append((SUMMARY_SEP, "status"))
+            runs.append((tr(key).format(n=n), "notice"))
         return runs, []
     return [(tr(payload), "status")], []
 
@@ -12563,6 +13167,7 @@ def run_gui():
                bool(CODEX_STATUS.get("auth_error")),
                id(state.get("gemini")), show_gemini, tuple(RUNTIME.get("gemini_gauges") or ()),
                bool(GEMINI_STATUS.get("auth_error")), GEMINI_STATUS.get("last_error"),
+               state.get("wait_counts"),
                state.get("reset_marks_rev", 0),
                int(_time.time() / 5))
         if _summary_memo["key"] == key:
@@ -12680,6 +13285,12 @@ def run_gui():
                     # 제공자 블록이 아니라 전역 줄이다 — 마크 없이 필 전체 폭을 쓴다.
                     # (Codex 가 실제로 뜬 상태의 온보딩 안내는 위에서 이미 걸러졌다.)
                     groups.insert(0, (None, [seg]))
+        # 승인 대기·끝남(TOK-95)은 첫 줄 맨 앞, 어느 제공자의 줄도 아니다 — 사용량 숫자와 섞지 않는다.
+        # state 훅으로 받는다(codex_summary 와 같은 이유: 창 없는 시험은 훅이 없으면 범위가 그대로다).
+        wait_hook = state.get("wait_summary")
+        wait_seg = wait_hook() if wait_hook else None
+        if wait_seg:
+            groups.insert(0, (None, [wait_seg]))
         # 폭을 **접기 전** 내용에서 정한다. 접은 뒤의 폭으로 정하면 영원히 안 커진다:
         # 접힘은 지금 예산에 맞춰 줄을 나누므로 결과는 언제나 예산 안이고, 그러면
         # "더 필요하다"는 신호가 나올 자리가 없다. 그래서 펼친 상태의 폭으로 창을 먼저
@@ -12884,6 +13495,10 @@ def run_gui():
         if disp is None:
             return False
         mode = disp.mode(phase, state["show_panel"])
+        # 승인 대기·끝남이 새로 보이면 접어 둔 필도 잠시 펼친다(도착 요약과 같은 모양, WAIT_PEEK_SEC).
+        if (mode == DISPLAY_FOLDED and phase not in ("out", "jump", "follow")
+                and state.get("wait_peek_until", 0.0) > _time.monotonic()):
+            mode = DISPLAY_SUMMARY
         text_w, text_h = (roam_summary_text()[1:] if mode != DISPLAY_FOLDED else (0.0, SUMMARY_H))
         w_, h_ = roam_env()
         lay = roam_frame(roamer.pos, mode, view.petOnRight(), view.petOnBottom(),
@@ -12956,8 +13571,9 @@ def run_gui():
             state["reduce_motion"] = _reduce_motion()
         enabled = bool(RUNTIME.get("roam")) and not state["reduce_motion"]
         # 남의 override(인사·점프·드래그 달리기)가 재생 중이면 출발하지 않고, 이동 중이면 선다
-        blocked = bool(state["hover"]) or (state["override"] is not None
-                                           and state["override"] != state["roam_anim"])
+        blocked = (bool(state["hover"]) or (state["override"] is not None
+                                            and state["override"] != state["roam_anim"])
+                   or bool((state.get("wait_counts") or (0, 0))[0]))   # 승인 대기 중엔 돌아다니지 않는다
         busy = (bool(ui.get("panel")) or bool(state["menu_open"])
                 or bool(state["roam_hold"]) or bool(spike_info(state["stats"])))
         state["roam_hold"] = False
@@ -12991,6 +13607,39 @@ def run_gui():
             elif state["override"] == state["roam_anim"]:
                 clear_sticky()                       # 우리가 켠 것만 끈다
             state["roam_anim"] = out.anim
+            dirty = True
+        return dirty
+
+    # ── Claude Code 세션 알림(TOK-95) — 훅이 보낸 신호를 메모리 판(WaitBoard)에 받고, 0.5초마다 읽는다 ──
+    wait_board = WaitBoard()
+    state["wait_counts"] = (0, 0)
+    state["wait_summary"] = lambda: wait_summary_segment(*(state.get("wait_counts") or (0, 0)))
+
+    def wait_tick():
+        """판 → 필 개수·손 흔들기·점프·잠시 펼치기. 켜져 있을 때만 받는다 → 다시 그릴지."""
+        on_wait = config_bool(RUNTIME.get("wait_alert"), False)
+        on_done = config_bool(RUNTIME.get("done_alert"), False)
+        now = _time.monotonic()
+        if on_wait or on_done:
+            if state.get("wait_sock") is None and now >= state.get("wait_retry_at", 0.0):
+                state["wait_sock"] = start_wait_listener(wait_board)
+                if state["wait_sock"] is None:
+                    state["wait_retry_at"] = now + 60.0     # 포트가 바쁘다 — 1분 뒤 다시
+        elif state.get("wait_sock") is not None:
+            try:
+                state["wait_sock"].close()
+            except OSError:
+                pass
+            state["wait_sock"] = None
+            wait_board.clear()                              # 끄면 센 것도 버린다(메모리뿐이다)
+        st = wait_board.step(now, done_on=on_done, wait_on=on_wait)
+        counts = (st["wait"], st["done"])
+        dirty = counts != state.get("wait_counts")
+        state["wait_counts"] = counts
+        if st["wave"] or st["jump"]:
+            state["wait_peek_until"] = now + WAIT_PEEK_SEC
+            if state["override"] is None or state["override"] == state.get("roam_anim"):
+                set_override("jumping" if st["jump"] and not st["wave"] else "waving")
             dirty = True
         return dirty
 
@@ -13125,7 +13774,7 @@ def run_gui():
         # 들어가고(Gemini 는 표시와 게이지만), 보정·한도·고급 창은 2026-10-05 에 없어졌다.
         # 폭: 왼쪽 420 은 예전 그대로(제공자 구역·공통), 오른쪽 400 이 "AI 연결" 구역이다 — 높이 예산을
         # 다 썼기 때문에 아래가 아니라 옆에 둔다.
-        PWID, PHT = 820, 652   # 맨 아래 체크(인사)가 y=72 — 저장 버튼(12..42) 위
+        PWID, PHT = 1200, 652   # 맨 아래 체크(인사)가 y=72 — 저장 버튼(12..42) 위. 폭은 셋째 칸(알림)까지
         panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, PWID, PHT),
             NSWindowStyleMaskTitled | NSWindowStyleMaskClosable,
@@ -13273,7 +13922,7 @@ def run_gui():
             name = label(AI_PROVIDER_NAMES[p], ax, top, 230)
             name.setFont_(NSFont.boldSystemFontOfSize_(12))
             status_l = label("", ax, top - 24, 240)
-            btn = NSButton.alloc().initWithFrame_(NSMakeRect(PWID - 130, top - 16, 110, 30))
+            btn = NSButton.alloc().initWithFrame_(NSMakeRect(820 - 130, top - 16, 110, 30))   # AI 칸의 오른쪽 끝(셋째 칸 앞)
             btn.setBezelStyle_(1)
             btn.setTag_(n)
             btn.setTarget_(handler)
@@ -13288,11 +13937,29 @@ def run_gui():
                 hint_l.setLineBreakStrategy_(0xFFFF)      # NSLineBreakStrategyStandard — 한글 낱말 우선 포함
             ai_rows[p] = {"status": status_l, "button": btn, "hint": hint_l}
 
-        # ── 알림 (오른쪽 칸, AI 연결 아래 — 왼쪽 칸은 높이 예산을 다 썼다) ──
-        ny = PHT - 78 - len(CLI_PROVIDERS) * AI_ROW_PITCH - 8
-        alerts_head = label(t("s_sec_alerts"), ax, ny, 300)
+        # ── Claude Code 세션 알림 (오른쪽 칸, AI 연결 아래 — TOK-95) — 켤 때만 훅을 넣는다. 넣을 내용을 그대로 보인다 ──
+        wy = PHT - 78 - len(CLI_PROVIDERS) * AI_ROW_PITCH - 20
+        whead = label(t("s_wait_sec"), ax, wy, 360)
+        whead.setFont_(NSFont.boldSystemFontOfSize_(13))
+        wait_cb = check(t("s_wait_alert"), ax, wy - 28, 360, config_bool(RUNTIME.get("wait_alert"), False))
+        done_cb = check(t("s_done_alert"), ax, wy - 52, 360, config_bool(RUNTIME.get("done_alert"), False))
+        wnote = label(t("s_wait_note"), ax, wy - 108, 360, 52)
+        wnote.setFont_(NSFont.systemFontOfSize_(10))
+        wnote.setTextColor_(NSColor.secondaryLabelColor())
+        wnote.cell().setWraps_(True)
+        if wnote.respondsToSelector_("setLineBreakStrategy:"):
+            wnote.setLineBreakStrategy_(0xFFFF)
+        wprev = label(wait_hook_preview(), ax, 12, 360, wy - 116)
+        wprev.setFont_(NSFont.monospacedSystemFontOfSize_weight_(8.5, 0.0))
+        wprev.setTextColor_(NSColor.secondaryLabelColor())
+        wprev.cell().setWraps_(True)
+        wprev.setSelectable_(True)
+
+        # ── 알림 (셋째 칸 — TOK-92·93·94. 오른쪽 칸은 AI 연결과 세션 알림이 다 쓴다) ──
+        nx = ALERTS_COL_X
+        alerts_head = label(t("s_sec_alerts"), nx, PHT - 40, 300)
         alerts_head.setFont_(NSFont.boldSystemFontOfSize_(13))
-        reset_react = check(t("s_reset_react"), ax, ny - 30, 360,
+        reset_react = check(t("s_reset_react"), nx, PHT - 78, ALERTS_COL_W,
                             config_bool(RUNTIME.get("reset_react"), True))
 
         vl = label(f"Token Pet v{APP_VERSION}", 20, 18, 200)
@@ -13312,7 +13979,8 @@ def run_gui():
                    "show_codex": show_codex, "codex_mode": codex_mode, "codex_g": codex_g,
                    "okey": f_okey, "cbud": f_cbud,
                    "show_gemini": show_gemini, "gemini_g": gemini_g,
-                   "ai_rows": ai_rows, "reset_react": reset_react,
+                   "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                   "reset_react": reset_react,
                    "pet": pet_pop, "pet_ids": pet_ids})
         ai_rows_refresh()
         panel.makeKeyAndOrderFront_(None)
@@ -13368,9 +14036,15 @@ def run_gui():
             form["show_gemini"] = bool(ui["show_gemini"].state())
         if ui.get("gemini_g"):
             form["gemini_gauges"] = [g for g, b in ui["gemini_g"].items() if b.state()]
+        for key in ("wait_alert", "done_alert"):
+            if ui.get(key) is not None:
+                form[key] = bool(ui[key].state())
         if ui.get("reset_react") is not None:
             form["reset_react"] = bool(ui["reset_react"].state())
         plan, err = plan_settings_save(cfg, form)
+        # Claude Code 훅(TOK-95): 설정 파일보다 먼저 고친다. 못 고치면 아무것도 저장하지 않는다 — 같은 거절 경로다.
+        # 둘 다 꺼져 있었고 계속 꺼져 있으면 ~/.claude/settings.json 은 열지도 않는다.
+        err = err or wait_hooks_save(RUNTIME, plan["updates"])
         if err:
             settings_error(err)     # 창은 열어 둔 채, 아무것도 바뀌지 않았다
             return
@@ -13378,6 +14052,8 @@ def run_gui():
         ok, _merged = apply_settings_plan(plan, cfg, apply_fn=apply_config,
                                           set_pet_fn=set_pet, prev_pet=prev_pet)
         if not ok:
+            if wait_hooks_wanted(RUNTIME) != wait_hooks_wanted((plan or {}).get("updates") or {}):
+                sync_wait_hooks(wait_hooks_wanted(RUNTIME))  # 설정 저장이 실패했으면 훅도 저장된 설정대로 되돌린다
             settings_error(t("s_err_save"))
             return
 
@@ -13769,6 +14445,11 @@ def run_gui():
                         set_override("waving")
                         state["greet_cool"] = now + GREET_COOLDOWN
                         dirty = True
+
+            # Claude Code 세션 알림(TOK-95) — 0.5초에 한 번 판을 읽는다
+            state["wait_tick_n"] = state.get("wait_tick_n", 0) + 1
+            if state["wait_tick_n"] % 10 == 0 and wait_tick():
+                dirty = True
 
             # 조용한 동행 — 스스로 돌아다니기 (인사 판정 뒤, 같은 틱 안에서)
             if roam_tick():
