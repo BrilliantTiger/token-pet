@@ -1443,6 +1443,20 @@ before, including once in v0.24's own draft.
    Claude's `_label_order` 0 row and Codex's `codex_session` row, each on its own — and the
    pet jumps once when either crosses from above 5 % to below 1 %. No log percentage is
    involved, and it has no mode guard: it fires in API mode too whenever server rows exist.
+   **Since TOK-92 the other visible gauges are watched too** (`reset_watch_tick()`, called by
+   both refresh paths right after `session_reset_jump`): Claude's weekly and per-model rows,
+   `codex_weekly`, and every Gemini row, filtered like the pill (shown provider, not API mode,
+   chosen gauge, no credit row). The same >5 % → <1 % rule; it is a **surprise** reset when the
+   previous reading's reset time was more than `RESET_SURPRISE_SEC` (10 min) away, otherwise
+   scheduled. Scheduled → one jump, surprise → two (`state["jump_more"]`) and that gauge's
+   label in `"accent"` for `RESET_MARK_SEC`; several gauges at once are one batch. A reset
+   time that moves by more than `RESET_MOVED_SEC` (1 h) while the previous one has not yet
+   passed puts that gauge's countdown in `"sub_hi"` for the same time (sessions included — a
+   natural roll to the next window is not a move). A gauge missing from a round keeps its last
+   reading, so a failed fetch is skipped rather than compared. The `reset_react` setting
+   (default on, "Alerts" block under AI connections in the settings window) turns all of this
+   off; the session jump does not depend on it. A reset line holding a `"sub_hi"` run is still a
+   reset line — every font decision goes through `summary_sub_line()` / `SUMMARY_SUB_KINDS`.
 
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that

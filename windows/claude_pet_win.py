@@ -725,6 +725,7 @@ class PetWindow(QWidget):
                bool(cp.CODEX_STATUS.get("auth_error")),
                id(st.get("gemini")), show_gemini, tuple(R.get("gemini_gauges") or ()),
                bool(cp.GEMINI_STATUS.get("auth_error")), cp.GEMINI_STATUS.get("last_error"),
+               st.get("reset_marks_rev", 0),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
         if memo and memo[0] == key:
@@ -760,6 +761,13 @@ class PetWindow(QWidget):
         codex_seg = codex_hook() if codex_hook else None
         gemini_hook = st.get("gemini_summary")
         gemini_seg = gemini_hook() if gemini_hook else None
+        # 리셋 강조(TOK-92) — 깜짝 리셋된 게이지의 라벨, 리셋 시각이 바뀐 게이지의 남은시간(macOS 판과 같다).
+        if st.get("reset_marks"):
+            now_m = time.time()
+            segment = cp.attach_reset_marks(segment, cp.reset_segment_marks(st, "claude", now_m))
+            codex_seg = cp.attach_reset_marks(codex_seg, cp.reset_segment_marks(st, "codex", now_m))
+            gemini_seg = cp.attach_reset_marks(gemini_seg, cp.reset_segment_marks(
+                st, "gemini", now_m, buckets=cp.GEMINI_BUCKETS))
         # Codex(또는 Gemini)만 쓰는 사용자에게 "Claude Code 미설치/로그인 필요"를 계속 들이밀지 않는다 —
         # Codex 행이 실제로 뜬다면(= 그 제공자를 켜서 쓰고 있다는 뜻) 온보딩 안내는 그 사람에게
         # 할 일이 없는 문구다. 토큰 만료·조회 중 같은 다른 status 는 그대로 둔다 — 저건
@@ -855,7 +863,7 @@ class PetWindow(QWidget):
         need = 0.0
         for _pid, lines in probe:
             for line in lines:
-                font = self.F_SUMMARY_SUB if all(k == "sub" for _t, k in line) else self.F_SUMMARY
+                font = self.F_SUMMARY_SUB if cp.summary_sub_line(line) else self.F_SUMMARY
                 need = max(need, sum(self._stable_w(txt, font) for txt, _k in line))
         # 훅이 주는 것은 **글자 자리** 폭이고 cp.summary_lines 가 받는 것은 **필 안쪽 전체**
         # 폭이다 — 로고 뺄셈은 summary_lines 의 것이라(그 docstring 참조) 여기서 로고 폭을
@@ -870,7 +878,7 @@ class PetWindow(QWidget):
         text_w = 0.0
         for _pid, lines in blocks:
             for line in lines:
-                me = measure_sub if all(k == "sub" for _t, k in line) else measure
+                me = measure_sub if cp.summary_sub_line(line) else measure
                 text_w = max(text_w, sum(me(txt) for txt, _k in line))
         n_lines = sum(len(lines) for _pid, lines in blocks)
         if n_lines != st.get("summary_lines_n"):
@@ -997,6 +1005,8 @@ class PetWindow(QWidget):
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──
     def set_override(self, name, sticky=False):
+        if name != "jumping":
+            self.state["jump_more"] = 0      # 다른 동작이 끼어들면 남은 리셋 점프는 버린다
         if self.state["override"] != name:
             self.state["frame"] = 0
             self.state["elapsed"] = 0.0
@@ -1034,9 +1044,16 @@ class PetWindow(QWidget):
         # 세션 리셋 점프 — 서버 세션 행이 >5% 에서 <1% 로(제공자별, macOS 판 refresh 워커와 같은
         # cp.session_reset_jump). 로그 %는 쓰지 않는다. 이번 패스가 행을 못 가져왔으면(실패한
         # 패스) 판정하지 않는다 — 비교할 '이번 값'이 없다.
-        if ("oauth" in pending or "codex" in pending) and cp.session_reset_jump(
-                prev_oauth, self.state["oauth"], prev_codex, self.state.get("codex")):
-            self.set_override("jumping")
+        # 주간·모델별 주간·Gemini 의 리셋(TOK-92)도 같은 자리에서 — 점프는 한 묶음, 깜짝 리셋이면 두 번
+        # (macOS 판 refresh 워커와 같은 cp.reset_watch_tick).
+        if "oauth" in pending or "codex" in pending:
+            st = self.state
+            jumps = cp.reset_watch_tick(
+                st, st["oauth"], st.get("codex"), st.get("gemini"),
+                cp.session_reset_jump(prev_oauth, st["oauth"], prev_codex, st.get("codex")))
+            if jumps:
+                self.set_override("jumping")
+                st["jump_more"] = jumps - 1
         return True
 
     def _relayout(self):
@@ -1081,7 +1098,10 @@ class PetWindow(QWidget):
                 nxt = st["frame"] + 1
                 if nxt >= seq_len:
                     st["frame"] = 0
-                    if not loop and not self.sticky["on"]:
+                    if (not loop and not self.sticky["on"] and st["override"] == "jumping"
+                            and st.get("jump_more", 0) > 0):
+                        st["jump_more"] -= 1             # 깜짝 리셋의 두 번째 점프(TOK-92)
+                    elif not loop and not self.sticky["on"]:
                         st["override"] = None
                     elif rest > 0 and not self.sticky["on"]:
                         st["resting"] = True
@@ -1437,7 +1457,7 @@ class PetWindow(QWidget):
             # 리셋 줄은 **작은 글꼴 + dim 색** 둘 다다. 색만으로는 위계가 약해서 리셋 줄이
             # 게이지 줄만큼 눈을 끈다(맥 실기 화면에서 그랬다). 줄 높이는 그대로 두어
             # pill_h(줄 수) 계약을 지킨다 — 16pt 줄상자 안의 9.5pt 글자는 보통 행간이다.
-            font = self.F_SUMMARY_SUB if all(k == "sub" for _t, k in line) else self.F_SUMMARY
+            font = self.F_SUMMARY_SUB if cp.summary_sub_line(line) else self.F_SUMMARY
             self._draw_runs(p, line, font, text_x, text_w, cy)
 
     def paintEvent(self, event):
@@ -2274,6 +2294,8 @@ class PetWindow(QWidget):
             "show_gemini": bool(ui["show_gemini"].isChecked()),
             "gemini_gauges": [g for g, b in ui["gemini_g"].items() if b.isChecked()],
         }
+        if ui.get("reset_react") is not None:
+            form["reset_react"] = bool(ui["reset_react"].isChecked())
         plan, err = cp.plan_settings_save(self.cfg, form)
         if err:
             self.settings_error(err)
@@ -2457,6 +2479,13 @@ class SettingsDialog(QDialog):
             hint_l.setStyleSheet("color: palette(placeholder-text);")
             ai_rows[p] = {"status": status_l, "button": btn, "hint": hint_l}
         self.ai_rows = ai_rows
+
+        # ── 알림 (오른쪽 칸, AI 연결 아래 — macOS 판과 같은 좌표) ──
+        ny = self.PHT - 78 - len(cp.CLI_PROVIDERS) * cp.AI_ROW_PITCH - 8
+        alerts_head = label(t("s_sec_alerts"), ax, ny, 300)
+        alerts_head.setStyleSheet("font-weight: bold;")
+        reset_react = check(t("s_reset_react"), ax, ny - 30, 360,
+                            cp.config_bool(R.get("reset_react"), True))
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
         self.ai_timer.start(1000)
@@ -2474,7 +2503,7 @@ class SettingsDialog(QDialog):
                        "show_codex": show_codex, "codex_mode": codex_mode, "codex_g": codex_g,
                        "okey": f_okey, "cbud": f_cbud,
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
-                       "ai_rows": ai_rows,
+                       "ai_rows": ai_rows, "reset_react": reset_react,
                        "pet": pet_pop, "pet_ids": pet_ids})
         scr = win.screen() or QApplication.primaryScreen()        # macOS panel.center()
         a = scr.availableGeometry()
