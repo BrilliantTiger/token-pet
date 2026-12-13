@@ -254,7 +254,10 @@ def _settle(test, lang, scale, claude_gauges, codex_gauges, content=None):
                    claude_gauges=list(claude_gauges or ["session"]),
                    show_codex=codex_gauges is not None,
                    codex_gauges=list(codex_gauges or ["weekly"]),
-                   codex_mode="sub", openai_admin_key="", codex_budget=0.0)
+                   codex_mode="sub", openai_admin_key="", codex_budget=0.0,
+                   # 주간 페이스 단어(TOK-94)는 끈다 — 이 파일은 그 전부터 있던 줄의 폭을 본다. 단어가 붙은 줄은
+                   # tests/test_weekly_pace.py 가 같은 장치로 본다(그쪽 내용이 runtime 으로 다시 켠다).
+                   weekly_pace=False)
     runtime.update(extra.get("runtime", {}))
     state = {"stats": {"spikes": {}}, "oauth": claude_rows(), "cost": None,
              "cost_month": None, "onboard": None, "credit_text": None,

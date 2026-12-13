@@ -175,8 +175,9 @@ def _pace_rows(weekly_pct):
 
 
 # sg.NOW 기준 주간 리셋은 3d 10h 30m 뒤 → 지난 비율 e = 85.5 / 168. 34 % → p 0.67 여유, 80 % → p 1.57 빠름.
-sg.CONTENT["pace_slow"] = lambda: {"state": {"oauth": _pace_rows(34.0)}}
-sg.CONTENT["pace_fast"] = lambda: {"state": {"oauth": _pace_rows(80.0)}}
+# 장치의 기본 runtime 은 페이스를 끈다(그 파일의 기존 줄을 지키려고) — 여기서는 켠다.
+sg.CONTENT["pace_slow"] = lambda: {"state": {"oauth": _pace_rows(34.0)}, "runtime": {"weekly_pace": True}}
+sg.CONTENT["pace_fast"] = lambda: {"state": {"oauth": _pace_rows(80.0)}, "runtime": {"weekly_pace": True}}
 
 PACE_SHAPES = [
     # (이름, Claude 게이지, Codex 게이지, 내용, 붙을 단어 키)
