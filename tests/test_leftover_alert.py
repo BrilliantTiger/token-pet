@@ -32,8 +32,8 @@ APP = (ROOT / "claude_pet.py").read_text(encoding="utf-8")
 WIN = (ROOT / "windows" / "claude_pet_win.py").read_text(encoding="utf-8")
 
 NOW = datetime(2026, 12, 13, 3, 0, tzinfo=timezone.utc)
-BUCKETS = {"g5": ("18000s", True), "gw": ("604800s", True), "c5": ("18000s", False),
-           "cw": ("604800s", False)}
+# 버킷 표의 window 는 agy 가 실제로 주는 글자 모양("5h", "weekly") — gemini_window_kind 가 읽는 것.
+BUCKETS = {"g5": ("5h", True), "gw": ("weekly", True), "c5": ("5h", False), "cw": ("weekly", False)}
 
 
 def rt(**kw):
