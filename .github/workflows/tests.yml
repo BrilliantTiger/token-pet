@@ -150,6 +150,10 @@ jobs:
       # (드라이브 문자, 네트워크 경로) 진짜 Windows 에서도 돌린다. 위 단계와 달리 **막는 게이트다**.
       - name: Run gating contract — pet metadata
         run: python -m unittest discover -s tests -v -p "test_pet_metadata_validation.py"
+      # 승인 대기·작업 끝 알림(TOK-95). Windows 의 훅 명령은 PowerShell 로 돈다 — 그 명령을 여기서 진짜
+      # PowerShell 로 돌려, 앱이 꺼져 있어도 0 으로 곧 끝나고 이벤트 종류와 세션 값만 보내는지 본다.
+      - name: Run gating contract — waiting-session hooks
+        run: python -m unittest discover -s tests -v -p "test_waiting_session.py"
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:
