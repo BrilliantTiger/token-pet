@@ -180,6 +180,15 @@ class LeftoverTests(unittest.TestCase):
 
 
 class SummaryTests(unittest.TestCase):
+
+    def test_marks_from_two_features_combine(self):
+        """리셋 강조(TOK-92)와 남는 한도(TOK-93)가 한 구간에 붙으면 둘 다 남는다. Rival: 나중 것이 앞의 것을 덮음."""
+        seg = ("exact", [("주간", 40.0, None, None)])
+        seg = cp.attach_reset_marks(seg, {"label": {"주간"}, "reset": set()})
+        seg = cp.attach_reset_marks(seg, {"label": set(), "reset": {"주간"}})
+        self.assertEqual(seg[2]["label"], {"주간"})
+        self.assertEqual(seg[2]["reset"], {"주간"})
+        self.assertEqual(cp.attach_reset_marks(("exact", []), None), ("exact", []))
     def test_reset_run_is_highlighted_and_nothing_new_is_written(self):
         seg = ("exact", [(cp.t("session"), 30.0, False, "2h 1m"), (cp.t("weekly"), 20.0, False, "5h 0m")])
         plain_main, plain_sub = cp.roam_summary_runs([seg], cp.t)

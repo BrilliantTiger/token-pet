@@ -730,6 +730,7 @@ class PetWindow(QWidget):
                id(st.get("gemini")), show_gemini, tuple(R.get("gemini_gauges") or ()),
                bool(cp.GEMINI_STATUS.get("auth_error")), cp.GEMINI_STATUS.get("last_error"),
                st.get("wait_counts"),
+               st.get("reset_marks_rev", 0),
                st.get("leftover_marks_rev", 0),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
@@ -766,6 +767,13 @@ class PetWindow(QWidget):
         codex_seg = codex_hook() if codex_hook else None
         gemini_hook = st.get("gemini_summary")
         gemini_seg = gemini_hook() if gemini_hook else None
+        # 리셋 강조(TOK-92) — 깜짝 리셋된 게이지의 라벨, 리셋 시각이 바뀐 게이지의 남은시간(macOS 판과 같다).
+        if st.get("reset_marks"):
+            now_m = time.time()
+            segment = cp.attach_reset_marks(segment, cp.reset_segment_marks(st, "claude", now_m))
+            codex_seg = cp.attach_reset_marks(codex_seg, cp.reset_segment_marks(st, "codex", now_m))
+            gemini_seg = cp.attach_reset_marks(gemini_seg, cp.reset_segment_marks(
+                st, "gemini", now_m, buckets=cp.GEMINI_BUCKETS))
         # 리셋 전 남는 한도(TOK-93) — 그 게이지의 남은시간을 리셋될 때까지 강조한다(macOS 판과 같다).
         if st.get("leftover_marks"):
             segment = cp.attach_reset_marks(segment, cp.leftover_segment_marks(st, "claude"))
@@ -1048,6 +1056,8 @@ class PetWindow(QWidget):
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──
     def set_override(self, name, sticky=False):
+        if name != "jumping":
+            self.state["jump_more"] = 0      # 다른 동작이 끼어들면 남은 리셋 점프는 버린다
         if self.state["override"] != name:
             self.state["frame"] = 0
             self.state["elapsed"] = 0.0
@@ -1085,9 +1095,16 @@ class PetWindow(QWidget):
         # 세션 리셋 점프 — 서버 세션 행이 >5% 에서 <1% 로(제공자별, macOS 판 refresh 워커와 같은
         # cp.session_reset_jump). 로그 %는 쓰지 않는다. 이번 패스가 행을 못 가져왔으면(실패한
         # 패스) 판정하지 않는다 — 비교할 '이번 값'이 없다.
-        if ("oauth" in pending or "codex" in pending) and cp.session_reset_jump(
-                prev_oauth, self.state["oauth"], prev_codex, self.state.get("codex")):
-            self.set_override("jumping")
+        # 주간·모델별 주간·Gemini 의 리셋(TOK-92)도 같은 자리에서 — 점프는 한 묶음, 깜짝 리셋이면 두 번
+        # (macOS 판 refresh 워커와 같은 cp.reset_watch_tick).
+        if "oauth" in pending or "codex" in pending:
+            st = self.state
+            jumps = cp.reset_watch_tick(
+                st, st["oauth"], st.get("codex"), st.get("gemini"),
+                cp.session_reset_jump(prev_oauth, st["oauth"], prev_codex, st.get("codex")))
+            if jumps:
+                self.set_override("jumping")
+                st["jump_more"] = jumps - 1
         # 리셋 전 남는 한도(TOK-93) — 한 주기에 한 번 손을 흔든다(macOS 판 refresh 워커와 같은 cp.leftover_tick).
         st = self.state
         if (("oauth" in pending or "codex" in pending)
@@ -1138,7 +1155,10 @@ class PetWindow(QWidget):
                 nxt = st["frame"] + 1
                 if nxt >= seq_len:
                     st["frame"] = 0
-                    if not loop and not self.sticky["on"]:
+                    if (not loop and not self.sticky["on"] and st["override"] == "jumping"
+                            and st.get("jump_more", 0) > 0):
+                        st["jump_more"] -= 1             # 깜짝 리셋의 두 번째 점프(TOK-92)
+                    elif not loop and not self.sticky["on"]:
                         st["override"] = None
                     elif rest > 0 and not self.sticky["on"]:
                         st["resting"] = True
@@ -2343,6 +2363,8 @@ class PetWindow(QWidget):
         for key in ("wait_alert", "done_alert"):
             if ui.get(key) is not None:
                 form[key] = bool(ui[key].isChecked())
+        if ui.get("reset_react") is not None:
+            form["reset_react"] = bool(ui["reset_react"].isChecked())
         if ui.get("leftover_alert") is not None:
             form["leftover_alert"] = bool(ui["leftover_alert"].isChecked())
             form["leftover_hours"] = ui["leftover_hours"].text()
@@ -2556,6 +2578,8 @@ class SettingsDialog(QDialog):
         nx = cp.ALERTS_COL_X
         alerts_head = label(t("s_sec_alerts"), nx, self.PHT - 40, 300)
         alerts_head.setStyleSheet("font-weight: bold;")
+        reset_react = check(t("s_reset_react"), nx, self.PHT - 78, cp.ALERTS_COL_W,
+                            cp.config_bool(R.get("reset_react"), True))
         # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
         leftover = check(t("s_leftover_alert"), nx, self.PHT - 108, cp.ALERTS_COL_W,
                          cp.config_bool(R.get("leftover_alert"), True))
@@ -2583,6 +2607,7 @@ class SettingsDialog(QDialog):
                        "okey": f_okey, "cbud": f_cbud,
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
                        "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                       "reset_react": reset_react,
                        "leftover_alert": leftover,
                        "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                        "pet": pet_pop, "pet_ids": pet_ids})
