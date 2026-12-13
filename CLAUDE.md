@@ -1453,6 +1453,20 @@ before, including once in v0.24's own draft.
    Claude's `_label_order` 0 row and Codex's `codex_session` row, each on its own — and the
    pet jumps once when either crosses from above 5 % to below 1 %. No log percentage is
    involved, and it has no mode guard: it fires in API mode too whenever server rows exist.
+   **Since TOK-92 the other visible gauges are watched too** (`reset_watch_tick()`, called by
+   both refresh paths right after `session_reset_jump`): Claude's weekly and per-model rows,
+   `codex_weekly`, and every Gemini row, filtered like the pill (shown provider, not API mode,
+   chosen gauge, no credit row). The same >5 % → <1 % rule; it is a **surprise** reset when the
+   previous reading's reset time was more than `RESET_SURPRISE_SEC` (10 min) away, otherwise
+   scheduled. Scheduled → one jump, surprise → two (`state["jump_more"]`) and that gauge's
+   label in `"accent"` for `RESET_MARK_SEC`; several gauges at once are one batch. A reset
+   time that moves by more than `RESET_MOVED_SEC` (1 h) while the previous one has not yet
+   passed puts that gauge's countdown in `"sub_hi"` for the same time (sessions included — a
+   natural roll to the next window is not a move). A gauge missing from a round keeps its last
+   reading, so a failed fetch is skipped rather than compared. The `reset_react` setting
+   (default on, "Alerts" column — the settings window's third column) turns all of this
+   off; the session jump does not depend on it. A reset line holding a `"sub_hi"` run is still a
+   reset line — every font decision goes through `summary_sub_line()` / `SUMMARY_SUB_KINDS`.
 
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that
@@ -1495,9 +1509,11 @@ govern:
   limit and so never spikes. That is the intended failure mode — no alert beats a wrong
   alert — and it must not be "fixed" by putting a default limit back.
 
-**2. The settings panel is a fixed-size view with hand-placed coordinates.** It is 820 × 652
-(`PWID, PHT`). The left 420 holds the provider sections; the right 400 is the **AI
-connections** column (see [Installing and signing in](#installing-and-signing-in-to-the-three-clis-from-the-app)),
+**2. The settings panel is a fixed-size view with hand-placed coordinates.** It is 1200 × 652
+(`PWID, PHT`). The left 420 holds the provider sections; the middle 400 (440–820) is the **AI
+connections** column with the Claude Code session alerts (TOK-95) below it; the right 360 from
+`ALERTS_COL_X` (840) is the **Alerts** column of TOK-92/93/94 — added because neither the height
+budget nor the middle column had room left. The AI column (see [Installing and signing in](#installing-and-signing-in-to-the-three-clis-from-the-app)),
 placed beside rather than below because the height budget is spent. The left column has two
 provider sections of the same shape — `s_sec_claude` and `s_sec_codex`, each with
 `s_show_in_pill` (`show_claude` / `show_codex`), a data-source popup (`mode` /
@@ -1512,7 +1528,7 @@ same coordinates (Qt flips y), the same keys and the same `PWID, PHT`.
 1366×768, which leaves roughly 673 points once the menu bar and Dock are removed. An
 earlier version reserved space for hidden fields and reached 732, pushing Save and the
 title bar off a 768-tall screen. Every widget is placed by hand, so adding a row means
-recomputing every widget below it. The width, 820, fits the same 1366-wide screen. The AI
+recomputing every widget below it. The width, 1200, still fits the same 1366-wide screen. The AI
 connections rows sit `AI_ROW_PITCH` apart, and their hint text is wrapped by whole words —
 a line-break strategy on macOS, `SettingsDialog._wrap_words()` on Windows — because both
 toolkits otherwise break Korean in the middle of a word. The rows are not saved settings: they are redrawn once a second from
