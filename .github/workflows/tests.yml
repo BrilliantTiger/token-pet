@@ -103,6 +103,9 @@ jobs:
         run: python -m unittest discover -s tests -v -p "test_codex_usage.py"
       - name: Run gating contract — server-only usage
         run: python -m unittest discover -s tests -v -p "test_server_only_usage.py"
+      # TOK-98 — 세션 창이 없는 Codex 계정(Pro). Windows 포트의 _apply_pending 을 소스에서 꺼내 진짜로 돌린다.
+      - name: Run gating contract — Codex without a session window
+        run: python -m unittest discover -s tests -v -p "test_codex_no_session_window.py"
       # 인증 헤더가 든 요청은 다른 주소로 가는 리디렉션을 따르지 않는다(TOK-86). 코어의 오프너를 Windows 포트도 그대로 쓴다.
       - name: Run gating contract — credentials stay on their origin
         run: python -m unittest discover -s tests -v -p "test_auth_redirect.py"
