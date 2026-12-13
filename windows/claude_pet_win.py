@@ -489,6 +489,10 @@ class PetWindow(QWidget):
             cp.RUNTIME, self.state.get("gemini"),
             auth_error=bool(cp.GEMINI_STATUS.get("auth_error")),
             last_error=cp.GEMINI_STATUS.get("last_error"), buckets=cp.GEMINI_BUCKETS)
+        # Claude Code 세션 알림(TOK-95) — macOS 판 run_gui 의 wait_board·wait_tick 과 같은 코어(cp.WaitBoard).
+        self.wait_board = cp.WaitBoard()
+        self.state["wait_counts"] = (0, 0)
+        self.state["wait_summary"] = lambda: cp.wait_summary_segment(*(self.state.get("wait_counts") or (0, 0)))
         self.sticky = {"on": False}
         self._down = None
         self._moved = False
@@ -725,6 +729,7 @@ class PetWindow(QWidget):
                bool(cp.CODEX_STATUS.get("auth_error")),
                id(st.get("gemini")), show_gemini, tuple(R.get("gemini_gauges") or ()),
                bool(cp.GEMINI_STATUS.get("auth_error")), cp.GEMINI_STATUS.get("last_error"),
+               st.get("wait_counts"),
                R.get("weekly_pace"),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
@@ -846,6 +851,11 @@ class PetWindow(QWidget):
                     # 제공자 블록이 아니라 전역 줄이다 — 마크 없이 필 전체 폭을 쓴다.
                     # (Codex 가 실제로 뜬 상태의 온보딩 안내는 위에서 이미 걸러졌다.)
                     groups.insert(0, (None, [seg]))
+        # 승인 대기·끝남(TOK-95)은 첫 줄 맨 앞 — macOS 판과 같은 자리, 같은 훅.
+        wait_hook = st.get("wait_summary")
+        wait_seg = wait_hook() if wait_hook else None
+        if wait_seg:
+            groups.insert(0, (None, [wait_seg]))
         # 폭을 **접기 전** 내용에서 정한다. 접은 뒤의 폭으로 정하면 영원히 안 커진다:
         # 접힘은 지금 예산에 맞춰 줄을 나누므로 결과는 언제나 예산 안이고, 그러면 "더
         # 필요하다"는 신호가 나올 자리가 없다. 펼친 폭으로 창을 먼저 키우고(화면이 끝이다),
@@ -895,6 +905,10 @@ class PetWindow(QWidget):
     def roam_apply_display(self, phase):
         """표시 모드 → crop/rect → 실제 창 크기·원점. 경로·집은 건드리지 않는다 → 다시 그릴지."""
         mode = self.roam_display.mode(phase, self.state["show_panel"])
+        # 승인 대기·끝남이 새로 보이면 접어 둔 필도 잠시 펼친다(macOS 판과 같은 cp.WAIT_PEEK_SEC).
+        if (mode == cp.DISPLAY_FOLDED and phase not in ("out", "jump", "follow")
+                and self.state.get("wait_peek_until", 0.0) > time.monotonic()):
+            mode = cp.DISPLAY_SUMMARY
         text_w, text_h = (self.roam_summary_text()[1:] if mode != cp.DISPLAY_FOLDED else (0.0, cp.SUMMARY_H))
         w_, h_ = self.roam_env()
         lay = cp.roam_frame(self.roamer.pos, mode, self.pet_on_right(), self.pet_on_bottom(),
@@ -934,7 +948,8 @@ class PetWindow(QWidget):
             self.roam_clock["rm_at"] = now
             st["reduce_motion"] = reduce_motion()
         enabled = bool(cp.RUNTIME.get("roam")) and not st["reduce_motion"]
-        blocked = bool(st["hover"]) or (st["override"] is not None and st["override"] != st["roam_anim"])
+        blocked = (bool(st["hover"]) or (st["override"] is not None and st["override"] != st["roam_anim"])
+                   or bool((st.get("wait_counts") or (0, 0))[0]))   # 승인 대기 중엔 돌아다니지 않는다
         busy = bool(st["menu_open"]) or bool(st["roam_hold"]) or bool(spike_info(st["stats"]))
         st["roam_hold"] = False
         gap = now - self.roam_clock.get("last", now)
@@ -1003,6 +1018,35 @@ class PetWindow(QWidget):
         px, py = self.pet_origin()
         by = py + int(26 * self.scale)
         return (px - cp.BTN_R * 2 - 2, by) if self.pet_on_right() else (px + self.PW + 2, by)
+
+    def wait_tick(self):
+        """판 → 필 개수·손 흔들기·점프·잠시 펼치기 (macOS 판 run_gui.wait_tick). 켜져 있을 때만 받는다 → 다시 그릴지."""
+        st = self.state
+        on_wait = cp.config_bool(cp.RUNTIME.get("wait_alert"), False)
+        on_done = cp.config_bool(cp.RUNTIME.get("done_alert"), False)
+        now = time.monotonic()
+        if on_wait or on_done:
+            if st.get("wait_sock") is None and now >= st.get("wait_retry_at", 0.0):
+                st["wait_sock"] = cp.start_wait_listener(self.wait_board)
+                if st["wait_sock"] is None:
+                    st["wait_retry_at"] = now + 60.0
+        elif st.get("wait_sock") is not None:
+            try:
+                st["wait_sock"].close()
+            except OSError:
+                pass
+            st["wait_sock"] = None
+            self.wait_board.clear()
+        res = self.wait_board.step(now, done_on=on_done, wait_on=on_wait)
+        counts = (res["wait"], res["done"])
+        dirty = counts != st.get("wait_counts")
+        st["wait_counts"] = counts
+        if res["wave"] or res["jump"]:
+            st["wait_peek_until"] = now + cp.WAIT_PEEK_SEC
+            if st["override"] is None or st["override"] == st.get("roam_anim"):
+                self.set_override("jumping" if res["jump"] and not res["wave"] else "waving")
+            dirty = True
+        return dirty
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──
     def set_override(self, name, sticky=False):
@@ -1114,6 +1158,10 @@ class PetWindow(QWidget):
                     self.set_override("waving")
                     st["greet_cool"] = time.time() + GREET_COOLDOWN
                     dirty = True
+        # Claude Code 세션 알림(TOK-95) — 0.5초에 한 번 판을 읽는다(macOS 판과 같은 주기)
+        st["wait_tick_n"] = st.get("wait_tick_n", 0) + 1
+        if st["wait_tick_n"] % 10 == 0 and self.wait_tick():
+            dirty = True
         # 조용한 동행 — 스스로 돌아다니기 (인사 판정 뒤, 같은 틱 안에서)
         if self.roam_tick(now):
             dirty = True
@@ -1931,6 +1979,11 @@ class PetWindow(QWidget):
                 wu.log_update("uninstall", status="refused", reason="lock-busy")
                 self._info(cp.t("unin_title"), tw("unin_busy"))
                 return
+        # Claude Code 훅 줄(TOK-95)을 뺀다 — 우리 줄만. 실패해도 삭제를 막지 않는다(macOS 판 do_uninstall 과 같은 이유:
+        # 그 줄은 앱 경로를 담지 않아 남아도 없는 명령을 부르지 않는다).
+        hooks_ok, _hooks_err = cp.remove_wait_hooks()
+        if not hooks_ok:
+            wu.log_update("uninstall", status="hooks-kept", reason=_hooks_err)
         err = None
         try:
             # 1. 거절할 수 있는 단계: 제거 프로그램/헬퍼를 먼저 띄운다. Popen 이 실패하면 아직 아무것도 지우지 않았다.
@@ -2283,9 +2336,14 @@ class PetWindow(QWidget):
             "show_gemini": bool(ui["show_gemini"].isChecked()),
             "gemini_gauges": [g for g, b in ui["gemini_g"].items() if b.isChecked()],
         }
+        for key in ("wait_alert", "done_alert"):
+            if ui.get(key) is not None:
+                form[key] = bool(ui[key].isChecked())
         if ui.get("weekly_pace") is not None:
             form["weekly_pace"] = bool(ui["weekly_pace"].isChecked())
         plan, err = cp.plan_settings_save(self.cfg, form)
+        # Claude Code 훅(TOK-95): macOS 판과 같은 순서 — 설정 파일보다 먼저, 못 고치면 아무것도 저장하지 않는다.
+        err = err or cp.wait_hooks_save(cp.RUNTIME, plan["updates"])
         if err:
             self.settings_error(err)
             return
@@ -2293,6 +2351,8 @@ class PetWindow(QWidget):
         ok, _merged = cp.apply_settings_plan(plan, self.cfg, apply_fn=cp.apply_config,
                                              set_pet_fn=self._set_pet, prev_pet=prev_pet)
         if not ok:
+            if cp.wait_hooks_wanted(cp.RUNTIME) != cp.wait_hooks_wanted((plan or {}).get("updates") or {}):
+                cp.sync_wait_hooks(cp.wait_hooks_wanted(cp.RUNTIME))   # 저장 실패 → 훅도 저장된 설정대로
             self.settings_error(cp.t("s_err_save"))
             return
         # 세대를 올려, 저장 전에(옛 설정으로) 시작된 새로고침이 뒤늦게 덮어쓰지 못하게 한다.
@@ -2320,7 +2380,7 @@ class SettingsDialog(QDialog):
     Codex 구역(같은 모양), Gemini 구역(표시 + 게이지 셋), 공통(급증 민감도·인사), 저장·버전 순서이고 높이 예산 ≤ 656 도 그대로다
     (CLAUDE.md Danger zone). 보정·한도·고급 창은 2026-10-05 에 없어졌다.
     """
-    PWID, PHT = 820, 652
+    PWID, PHT = 1200, 652     # 셋째 칸(알림, TOK-92·93·94)까지 — macOS 판과 같다
 
     def __init__(self, win):
         super().__init__(None, Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint | Qt.WindowStaysOnTopHint)
@@ -2460,7 +2520,7 @@ class SettingsDialog(QDialog):
             name.setStyleSheet("font-weight: bold;")
             status_l = label("", ax, top - 24, 240)
             btn = QPushButton("", self)
-            btn.setGeometry(self.PWID - 130, self.PHT - (top - 16) - 30, 110, 30)
+            btn.setGeometry(820 - 130, self.PHT - (top - 16) - 30, 110, 30)
             btn.clicked.connect(lambda _=False, prov=p: win.ai_connect_click(prov))
             hint_l = label("", ax, top - 76, 360, 46)
             hint_l.setWordWrap(False)              # 줄은 ai_rows_refresh 가 낱말 단위로 직접 끊는다
@@ -2469,12 +2529,29 @@ class SettingsDialog(QDialog):
             ai_rows[p] = {"status": status_l, "button": btn, "hint": hint_l}
         self.ai_rows = ai_rows
 
-        # ── 알림 (오른쪽 칸, AI 연결 아래 — macOS 판과 같은 좌표) ──
-        ny = self.PHT - 78 - len(cp.CLI_PROVIDERS) * cp.AI_ROW_PITCH - 8
-        alerts_head = label(t("s_sec_alerts"), ax, ny, 300)
+        # ── Claude Code 세션 알림 (오른쪽 칸, AI 연결 아래 — macOS 판과 같은 좌표, TOK-95) ──
+        wy = self.PHT - 78 - len(cp.CLI_PROVIDERS) * cp.AI_ROW_PITCH - 20
+        whead = label(t("s_wait_sec"), ax, wy, 360)
+        whead.setStyleSheet("font-weight: bold;")
+        wait_cb = check(t("s_wait_alert"), ax, wy - 28, 360, cp.config_bool(R.get("wait_alert"), False))
+        done_cb = check(t("s_done_alert"), ax, wy - 52, 360, cp.config_bool(R.get("done_alert"), False))
+        wnote = label("", ax, wy - 108, 360, 52)
+        wnote.setWordWrap(False)
+        wnote.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        wnote.setStyleSheet("color: palette(placeholder-text); font-size: 10pt;")
+        wnote.setText(self._wrap_words(t("s_wait_note"), wnote))
+        wprev = label(cp.wait_hook_preview(), ax, 12, 360, wy - 116)
+        wprev.setWordWrap(True)
+        wprev.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        wprev.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        wprev.setStyleSheet("color: palette(placeholder-text); font-family: Consolas, monospace; font-size: 8pt;")
+
+        # ── 알림 (셋째 칸 — TOK-92·93·94, macOS 판과 같은 좌표) ──
+        nx = cp.ALERTS_COL_X
+        alerts_head = label(t("s_sec_alerts"), nx, self.PHT - 40, 300)
         alerts_head.setStyleSheet("font-weight: bold;")
         # 주간 페이스(TOK-94)
-        weekly_pace = check(t("s_weekly_pace"), ax, ny - 150, 360,
+        weekly_pace = check(t("s_weekly_pace"), nx, self.PHT - 198, cp.ALERTS_COL_W,
                             cp.config_bool(R.get("weekly_pace"), True))
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
@@ -2493,7 +2570,8 @@ class SettingsDialog(QDialog):
                        "show_codex": show_codex, "codex_mode": codex_mode, "codex_g": codex_g,
                        "okey": f_okey, "cbud": f_cbud,
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
-                       "ai_rows": ai_rows, "weekly_pace": weekly_pace,
+                       "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                       "weekly_pace": weekly_pace,
                        "pet": pet_pop, "pet_ids": pet_ids})
         scr = win.screen() or QApplication.primaryScreen()        # macOS panel.center()
         a = scr.availableGeometry()
