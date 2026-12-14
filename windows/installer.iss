@@ -6,7 +6,7 @@
 #endif
 #define MyAppName "Token Pet"
 #define MyAppPublisher "Yeongyu Yang"
-#define MyAppURL "https://token-pet.yeongyu.me/"
+#define MyAppURL "https://token-pet.brillianttiger.io/"
 #define MyAppExeName "ClaudePet.exe"
 
 [Setup]
