@@ -157,6 +157,9 @@ jobs:
       # PowerShell 로 돌려, 앱이 꺼져 있어도 0 으로 곧 끝나고 이벤트 종류와 세션 값만 보내는지 본다.
       - name: Run gating contract — waiting-session hooks
         run: python -m unittest discover -s tests -v -p "test_waiting_session.py"
+      # 실기기 확인의 요청 제한 처리(TOK-99) — 실기기 job 이 Windows 에서도 같은 스크립트를 돌린다.
+      - name: Run gating contract — real-machine rate limit
+        run: python -m unittest discover -s tests -v -p "test_real_machine_rate_limit.py"
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:
@@ -217,6 +220,13 @@ jobs:
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'))
     runs-on: [self-hosted, macOS, token-pet]
     timeout-minutes: 15
+    # 실기기 job 은 실제 사용량 요청을 보낸다 — 같은 기기에서 두 번 겹쳐 돌면 요청 제한(429)을 스스로 부른다(TOK-99).
+    # 같은 브랜치의 실행끼리 줄을 세우고, 진행 중인 것은 취소하지 않는다. 다른 브랜치끼리는 러너가 기기마다
+    # 한 대라 이미 차례로 돈다 — 저장소 전체를 한 그룹으로 묶으면 대기 중인 다른 PR 의 job 이 새 job 에 밀려
+    # 취소되고(GitHub 는 대기를 하나만 둔다), 그 PR 의 CI 가 거짓으로 빨개진다.
+    concurrency:
+      group: real-macos-${{github.ref}}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -233,6 +243,10 @@ jobs:
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'))
     runs-on: [self-hosted, Windows, token-pet]
     timeout-minutes: 15
+    # real-macos 와 같은 까닭(TOK-99).
+    concurrency:
+      group: real-windows-${{github.ref}}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
