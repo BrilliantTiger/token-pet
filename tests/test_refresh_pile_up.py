@@ -8,6 +8,9 @@
 2. **``parse_usage_entries`` 증분 읽기.** 결과는 매번 전체 파싱(``full_parse`` — 바뀌기 전 알고리즘을
    그대로 옮긴 독립 판정자)과 같아야 하고, 바뀌지 않은 줄은 다시 해석하지 않아야 한다.
 
+리뷰 1라운드에서 더한 것: 조회 중에 비운 캐시, 못 여는 파일, 홀로 선 CR — 이 세 갈래의 게이트는
+1b57537(PR 의 첫 구현)에서 빨갛다.
+
 게이트와 아닌 것: 동등성 시험(``IncrementalEquivalenceTests``)은 바뀌기 전 코드에서도 초록이다 —
 전체 파싱은 자기 자신과 같다. **NOT A GATE / 회귀 방지**이고, 증분 구현이 틀렸을 때 잡는 것이 목적이다.
 수정 전에 빨간 것은 워커 시험과 ``NoRereadTests`` 다.
@@ -22,6 +25,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,6 +39,8 @@ try:
 except ImportError:          # Windows: fcntl 이 없어 코어를 윈도우 shim 으로 들인다(test_codex_usage.py 와 같다)
     from windows.win_core import import_core  # noqa: E402
     cp = import_core()
+# 코어를 들인 **뒤에** — test_log_estimate 의 `import claude_pet` 은 Windows 에서 위 shim 이 먼저여야 한다.
+from test_log_estimate import usage_record  # noqa: E402
 
 CORE_SRC = ROOT / "claude_pet.py"
 PORT_SRC = ROOT / "windows" / "claude_pet_win.py"
@@ -192,13 +198,13 @@ class _WorkerContract:
 class MacRefreshWorkerTests(_WorkerContract, unittest.TestCase):
     """``run_gui` 의 ``refresh_`` 를 그대로 꺼내 손으로 만든 scope 에서 돌린다."""
 
-    def make(self):
+    def make(self, real=()):
         state = {"oauth": None, "codex": None, "gemini": None, "stats": None, "override": None,
                  "update": None, "refresh_generation": 0, "repaint": False}
         gui = _function(ast.parse(CORE_SRC.read_text(encoding="utf-8")).body, "run_gui")
         node = _function(list(ast.walk(gui)), "refresh_")
         scope = dict(vars(cp))
-        scope.update({
+        stubs = {
             "state": state,
             "start_gemini_refresh": lambda s: self.side_calls.append("gemini"),
             "start_app_cli_updates": lambda: self.side_calls.append("cli"),
@@ -216,11 +222,15 @@ class MacRefreshWorkerTests(_WorkerContract, unittest.TestCase):
             "_recovery_step": lambda *a, **k: None, "_run_update_check": lambda *a, **k: None,
             "set_override": lambda *a, **k: None, "OAUTH_EXTRA": {"credit": None},
             "_upd_cache": {"t": time.time(), "busy": False},
-        })
+        }
+        for name in real:
+            del stubs[name]
+        scope.update(stubs)
         refresh_ = _exec_function(node, CORE_SRC, scope)
         self.state = state
         self.refresh = lambda: refresh_(None, None)
         self.applied = lambda: (state["stats"] or {}).get("entries")
+        self.value = lambda key: state.get(key)
 
         def supersede():          # save_settings 가 하는 두 줄
             gen = cp.begin_refresh_generation(state)
@@ -241,7 +251,7 @@ class _CoreProxy:
 class WindowsRefreshWorkerTests(_WorkerContract, unittest.TestCase):
     """``PetWindow.refresh`` 를 그대로 꺼내 PySide6 없이 돌린다."""
 
-    def make(self):
+    def make(self, real=()):
         window = SimpleNamespace(
             _refresh_lock=threading.Lock(), _refresh_gen=0, _pending=None,
             state={"update": ("9.9.9", "unused")},       # 업데이트 확인 갈래는 타지 않는다
@@ -250,7 +260,7 @@ class WindowsRefreshWorkerTests(_WorkerContract, unittest.TestCase):
         tree = ast.parse(PORT_SRC.read_text(encoding="utf-8"))
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "PetWindow")
         node = _function(cls.body, "refresh")
-        core = _CoreProxy(
+        stubs = dict(
             start_gemini_refresh=lambda s: self.side_calls.append("gemini"),
             start_app_cli_updates=lambda: self.side_calls.append("cli"),
             fetch_exact_usage=lambda: None, fetch_codex_usage=lambda: None,
@@ -263,6 +273,9 @@ class WindowsRefreshWorkerTests(_WorkerContract, unittest.TestCase):
             read_codex_token=lambda *a, **k: None, codex_home_exists=lambda *a, **k: False,
             compute_onboard_state=lambda *a, **k: None, claude_token_present=lambda: False,
             OAUTH_EXTRA={"credit": None})
+        for name in real:
+            del stubs[name]
+        core = _CoreProxy(**stubs)
         scope = {"cp": core, "threading": threading, "sys": sys, "time": time,
                  "datetime": datetime, "timedelta": timedelta, "timezone": timezone,
                  "find_codex_cli": lambda: None}
@@ -270,12 +283,166 @@ class WindowsRefreshWorkerTests(_WorkerContract, unittest.TestCase):
         self.window = window
         self.refresh = lambda: refresh(window)
         self.applied = lambda: ((window._pending or {}).get("stats") or {}).get("entries")
+        self.value = lambda key: (window._pending or {}).get(key)
 
         def supersede():          # save_settings 가 하는 일
             with window._refresh_lock:
                 window._refresh_gen += 1
                 window._pending = None
         self.supersede = supersede
+
+
+# ═════════════════════════════ 1b. 조회 중에 비운 캐시 ═════════════════════════════
+
+class ServerStub:
+    """서버 대역. 첫 호출은 ``gate`` 가 열릴 때까지 막힌다. n 번째 호출의 답은 answers[n-1](None = 망 오류)."""
+
+    def __init__(self, *answers):
+        self.answers, self.calls, self.gate = answers, 0, threading.Event()
+        self._lock = threading.Lock()
+
+    def answer(self):
+        with self._lock:
+            self.calls += 1
+            n = self.calls
+        if n == 1:
+            self.gate.wait(15)
+        return self.answers[min(n, len(self.answers)) - 1]
+
+
+class _Response:
+    def __init__(self, body):
+        self.body = body
+
+    def read(self):
+        return self.body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def serve(testcase, provider, server):
+    """provider 의 **진짜** 조회 함수가 쓰는 서버 쪽만 대역으로 바꾼다. 캐시·상태는 끝나면 되돌린다."""
+    patches = [mock.patch.dict(cp._oauth_cache, {"t": 0.0, "gauges": None, "ok_t": None}),
+               mock.patch.dict(cp._codex_cache, {"t": 0.0, "rows": None, "ok_t": None}),
+               mock.patch.dict(cp.OAUTH_STATUS), mock.patch.dict(cp.CODEX_STATUS),
+               mock.patch.dict(cp._oauth_last_call), mock.patch.dict(cp.CODEX_WINDOWS),
+               mock.patch.dict(os.environ)]
+
+    def oauth():                       # _fetch_oauth_usage 대역 — 진짜처럼 실패 종류를 적는다
+        pct = server.answer()
+        cp.OAUTH_STATUS["last_error"] = None if pct is not None else "net"
+        cp._oauth_last_call["transient"] = pct is None
+        return None if pct is None else [("session", pct, None, None)]
+
+    def urlopen(request, timeout=None):
+        pct = server.answer()
+        if pct is None:
+            raise urllib.error.URLError("synthetic")
+        window = {"used_percent": pct, "limit_window_seconds": 18000, "reset_at": 4102444800}
+        return _Response(json.dumps({"rate_limit": {"primary_window": window}}).encode())
+
+    if provider == "claude":
+        patches += [mock.patch.object(cp, "_fetch_oauth_usage", oauth),
+                    mock.patch.object(cp, "read_codex_auth", lambda path: (None, None))]
+    else:
+        patches += [mock.patch.object(cp.urllib.request, "urlopen", urlopen),
+                    mock.patch.object(cp, "read_codex_auth", lambda path: ("synthetic", "synthetic"))]
+    for patch in patches:
+        patch.start()
+        testcase.addCleanup(patch.stop)
+    os.environ.pop("CLAUDE_PET_USE_CLI", None)
+    testcase.addCleanup(server.gate.set)
+
+
+class _ResetDuringFetch:
+    """조회가 도는 동안 캐시를 비우면(``t = 0.0``) 뒤이은 패스가 서버에 다시 물어야 한다. 두 플랫폼 공통.
+
+    Claude 는 더블클릭 갈래(비우고 새로 고침), Codex 는 설정 저장 갈래(세대를 올리고 비우고 새로 고침).
+    """
+
+    VALUE = {"claude": ("fetch_exact_usage", "oauth", "_oauth_cache"),
+             "codex": ("fetch_codex_usage", "codex", "_codex_cache")}
+
+    def setUp(self):
+        self.slow = SlowUsage()
+        self.slow.open_all()           # 여기서는 로그 쪽을 막지 않는다
+        self.side_calls = []
+
+    def reset_while_fetching(self, provider, first, second):
+        fetch, key, cache = self.VALUE[provider]
+        server = ServerStub(first, second)
+        serve(self, provider, server)
+        self.make(real=(fetch,))
+        self.refresh()
+        self.assertTrue(wait_for(lambda: server.calls == 1))
+        getattr(cp, cache)["t"] = 0.0
+        if provider == "codex":
+            self.supersede()
+        self.refresh()
+        server.gate.set()
+        self.assertTrue(wait_for(lambda: server.calls == 2),
+                        "the follow-up pass never asked the server again")
+        self.assertTrue(wait_for(lambda: (self.value(key) or [("", None)])[0][1] == second),
+                        "the second answer was not applied: %r" % (self.value(key),))
+
+    def test_claude_reset_during_a_failing_fetch(self):
+        self.reset_while_fetching("claude", None, 22.0)
+
+    def test_codex_reset_during_a_failing_fetch(self):
+        self.reset_while_fetching("codex", None, 44)
+
+    def test_claude_reset_during_a_succeeding_fetch(self):
+        """NOT A GATE — 1b57537 에서도 초록이다: 성공한 조회는 ``t`` 를 다시 쓰지 않았다."""
+        self.reset_while_fetching("claude", 11.0, 22.0)
+
+    def test_codex_reset_during_a_succeeding_fetch(self):
+        """NOT A GATE — 위와 같다."""
+        self.reset_while_fetching("codex", 31, 44)
+
+
+class MacResetDuringFetchTests(_ResetDuringFetch, unittest.TestCase):
+    make = MacRefreshWorkerTests.make
+
+
+class WindowsResetDuringFetchTests(_ResetDuringFetch, unittest.TestCase):
+    make = WindowsRefreshWorkerTests.make
+
+
+class OlderFetchTests(unittest.TestCase):
+    """비운 뒤의 새 조회(로그인 직후의 직접 호출)가 먼저 끝나고, 옛 조회가 늦게 끝나도 새 값이 남는다."""
+
+    def run_late_fetch(self, provider, late, fresh):
+        fetch_name, _key, cache_name = _ResetDuringFetch.VALUE[provider]
+        server = ServerStub(late, fresh)
+        serve(self, provider, server)
+        fetch, cache = getattr(cp, fetch_name), getattr(cp, cache_name)
+        older = threading.Thread(target=fetch, daemon=True)
+        older.start()
+        self.assertTrue(wait_for(lambda: server.calls == 1))
+        time.sleep(0.05)               # 두 조회의 시작 시각이 달라야 한다(Windows 시계 눈금 ~16ms)
+        cache["t"] = 0.0
+        value = lambda: (fetch() or [("", None)])[0][1]
+        self.assertEqual(value(), fresh)
+        server.gate.set()
+        older.join(5)
+        self.assertEqual(value(), fresh, "the older fetch overwrote the newer one")
+        self.assertEqual(server.calls, 2)
+
+    def test_claude_late_success(self):
+        self.run_late_fetch("claude", 11.0, 22.0)
+
+    def test_claude_late_failure(self):
+        self.run_late_fetch("claude", None, 22.0)
+
+    def test_codex_late_success(self):
+        self.run_late_fetch("codex", 31, 44)
+
+    def test_codex_late_failure(self):
+        self.run_late_fetch("codex", None, 44)
 
 
 class UsageRefreshHelperTests(unittest.TestCase):
@@ -373,14 +540,9 @@ def full_parse(since):
 
 
 def record(seconds, out, mid="m1", rid="r1", model="claude-opus-5", text=None):
-    """T0 + seconds 의 assistant 줄 하나(dict). 가중 합은 out × 5."""
-    obj = {"type": "assistant",
-           "timestamp": (T0 + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z"),
-           "requestId": rid,
-           "message": {"id": mid, "model": model, "usage": {"input_tokens": 0, "output_tokens": out}}}
-    if text is not None:
-        obj["message"]["content"] = text
-    return obj
+    """T0 + seconds 의 assistant 줄 하나 — 모양은 usage_record() 가 정한다. 가중 합은 out × 5."""
+    return usage_record(timestamp=T0 + timedelta(seconds=seconds), message_id=mid, request_id=rid,
+                        model=model, output_tokens=out, content=text)
 
 
 def line_of(obj):
@@ -540,10 +702,13 @@ class IncrementalEquivalenceTests(_Corpus):
         self.assertEqual(self.totals(self.check()), [10.0, 15.0])
 
     def test_a_rewrite_in_place_that_grew_is_read_again(self):
-        """같은 파일 객체, 크기는 커졌지만 앞부분이 다르다. Rival: 커졌으니 뒤만 읽음."""
-        self.write("a.jsonl", record(0, 1, "a", "1"))
+        """같은 파일 객체, 크기는 커졌지만 앞부분이 다르다. Rival: 커졌으니 뒤만 읽음.
+
+        ``text`` 는 줄 끝에 실린다: usage_record() 의 줄은 0 인 캐시 필드로 끝나 값이 달라도 마지막 64바이트가
+        같으므로, 그대로 두면 감지하지 않는다고 적어 둔 경우(읽은 자리 앞이 같은 채 커짐)가 된다."""
+        self.write("a.jsonl", record(0, 1, "a", "1", text="v1"))
         self.check()
-        self.write("a.jsonl", record(1, 2, "b", "2"), record(2, 3, "c", "3"))
+        self.write("a.jsonl", record(1, 2, "b", "2", text="v2"), record(2, 3, "c", "3"))
         self.assertEqual(self.totals(self.check()), [10.0, 15.0])
 
     def test_a_replaced_file_with_the_same_size_and_mtime_is_read_again(self):
@@ -614,6 +779,83 @@ class NoRereadTests(_Corpus):
         calls, rows = self.decodes(T0 + timedelta(seconds=50))
         self.assertEqual(calls, 0, "moving the window forward decoded the files again")
         self.assertEqual(self.totals(rows), [10.0])
+
+
+def make_unreadable(testcase, path):
+    """path 를 정말로 못 열게 한다 → 풀어 주는 함수. Windows 는 공유 모드 0, 그 밖은 권한 0."""
+    held = []
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.CreateFileW.restype = wintypes.HANDLE
+        kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel.CreateFileW(str(path), 0x80000000, 0, None, 3, 0x80, None)
+        testcase.assertNotEqual(handle, wintypes.HANDLE(-1).value, ctypes.get_last_error())
+        held.append(lambda: kernel.CloseHandle(handle))
+    else:
+        mode = os.stat(path).st_mode
+        os.chmod(path, 0)
+        held.append(lambda: os.chmod(path, mode))
+
+    def release():
+        while held:
+            held.pop()()
+
+    testcase.addCleanup(release)
+    try:
+        open(path, "rb").close()
+    except OSError:
+        return release
+    release()
+    testcase.skipTest("이 계정은 잠근 파일도 연다(root) — 못 여는 파일을 만들 수 없다")
+
+
+class UnreadableFileTests(_Corpus):
+    """전체 파싱은 못 여는 파일을 건너뛴다. 바뀌지 않아 캐시에 있는 파일도 같아야 한다."""
+
+    def test_a_cached_file_that_cannot_be_opened_drops_out_until_it_can(self):
+        self.write("a.jsonl", record(0, 1, "a", "1"))
+        self.write("b.jsonl", record(1, 2, "b", "2"))
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0])
+        release = make_unreadable(self, self.path("a.jsonl"))
+        self.assertEqual(self.totals(self.check()), [10.0])
+        release()
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0])
+
+
+def cr_line(obj):
+    return line_of(obj)[:-1] + b"\r"
+
+
+class CarriageReturnTests(_Corpus):
+    """텍스트 모드는 홀로 선 "\r" 에서도 줄을 나눈다 — 증분 읽기도 거기까지를 읽은 것으로 친다."""
+
+    decodes = NoRereadTests.decodes
+
+    def test_an_append_to_a_cr_only_log_does_not_decode_the_old_lines(self):
+        """마지막 바이트의 "\r" 은 뒤에 "\n" 이 올 수 있어 아직 읽지 않은 줄로 둔다. 그래서 1줄을 덧붙인
+        뒤의 해석은 2번이다(남겨 둔 마지막 줄 + 새 줄). 1b57537 은 11번(파일 전체)이었다."""
+        self.write_bytes("a.jsonl", b"".join(cr_line(record(i, 1, "m%d" % i, "r")) for i in range(10)))
+        self.assertEqual(self.decodes()[0], 10)
+        self.append_bytes("a.jsonl", cr_line(record(30, 2, "z", "r")))
+        calls, rows = self.decodes()
+        self.assertEqual(calls, 2, "a CR-only log was decoded again from the start")
+        self.assertEqual(rows, full_parse(EARLY))
+        self.assertEqual(self.totals(rows), [5.0] * 10 + [10.0])
+
+    def test_a_crlf_cut_between_two_appends(self):
+        """NOT A GATE. "\r" 까지 쓰이고 "\n" 이 다음에 오는 경우 — 줄이 둘로 세어지거나 사라지면 안 된다."""
+        first, second, third = (line_of(record(i, i + 1, "m%d" % i, "r"))[:-1] for i in range(3))
+        self.write_bytes("a.jsonl", first + b"\r")
+        self.assertEqual(self.totals(self.check()), [5.0])
+        self.append_bytes("a.jsonl", b"\n" + second + b"\r")
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0])
+        self.append_bytes("a.jsonl", b"\n" + third + b"\r\n")
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0, 15.0])
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0, 15.0])
 
 
 class CacheBoundTests(_Corpus):
