@@ -1102,6 +1102,8 @@ RUNTIME = {
     "done_alert": False,
     # 주간·모델별 주간·Gemini 게이지의 리셋에도 반응한다(TOK-92) — 점프와 강조색. 세션 점프는 이 키와 무관하다.
     "reset_react": True,
+    # 주간 페이스(TOK-94) — 필 둘째 줄의 주간 리셋 뒤에 "여유"·"빠름" 단어 하나. 숫자는 만들지 않는다.
+    "weekly_pace": True,
     # 리셋 전 남는 한도(TOK-93) — 주간 리셋까지 leftover_hours 이하·사용률 leftover_pct 이하면 한 주기에 한 번 손 흔들기.
     "leftover_alert": True,
     "leftover_hours": 6.0,
@@ -1113,7 +1115,7 @@ _RUNTIME_CONFIG_KEYS = ("mode", "spike_mult", "greet", "roam", "admin_key", "api
                         "auto_recover", "credit_display", "show_claude", "claude_gauges",
                         "show_codex", "codex_mode", "codex_gauges", "openai_admin_key",
                         "codex_budget", "show_gemini", "gemini_gauges", "lang",
-                        "wait_alert", "done_alert", "reset_react",
+                        "wait_alert", "done_alert", "reset_react", "weekly_pace",
                         "leftover_alert", "leftover_hours", "leftover_pct")
 
 
@@ -1212,7 +1214,7 @@ TR = {
     "s_mode_sub": "Subscription", "s_mode_api": "API (Admin API cost)",
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
-    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_admin_key": "Admin API key",
+    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_weekly_pace": "Show the weekly pace as a word (easy · fast)", "pace_slow": "easy", "pace_fast": "fast", "s_admin_key": "Admin API key",
     "s_wait_sec": "Claude Code session alerts", "s_wait_alert": "Alert when a session waits for approval",
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
@@ -1337,7 +1339,7 @@ TR = {
     "s_mode_sub": "구독 (로그인 계정)", "s_mode_api": "API (Admin API 비용)",
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
-    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_admin_key": "Admin API 키",
+    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_weekly_pace": "주간 페이스를 단어로 보이기(여유 · 빠름)", "pace_slow": "여유", "pace_fast": "빠름", "s_admin_key": "Admin API 키",
     "s_wait_sec": "Claude Code 세션 알림", "s_wait_alert": "승인 대기 알림",
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
@@ -1460,7 +1462,7 @@ TR = {
     "s_mode_sub": "サブスク (ログイン中)", "s_mode_api": "API (Admin API コスト)",
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
-    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_admin_key": "Admin API キー",
+    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_weekly_pace": "週間ペースを言葉で表示(余裕 · 速め)", "pace_slow": "余裕", "pace_fast": "速め", "s_admin_key": "Admin API キー",
     "s_wait_sec": "Claude Code セッション通知", "s_wait_alert": "承認待ちを知らせる",
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
@@ -1585,7 +1587,7 @@ TR = {
     "s_mode_sub": "Suscripción", "s_mode_api": "API (coste de Admin API)",
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
-    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_admin_key": "Clave de Admin API",
+    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_weekly_pace": "Mostrar el ritmo semanal en palabras (holgado · rápido)", "pace_slow": "holgado", "pace_fast": "rápido", "s_admin_key": "Clave de Admin API",
     "s_wait_sec": "Avisos de sesión de Claude Code", "s_wait_alert": "Avisar cuando espera aprobación",
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
@@ -1771,7 +1773,7 @@ SETTINGS_OWNED_KEYS = ("pet", "lang", "mode", "admin_key", "api_budget",
                        "show_claude", "claude_gauges", "show_codex", "codex_mode",
                        "codex_gauges", "openai_admin_key", "codex_budget",
                        "show_gemini", "gemini_gauges", "wait_alert", "done_alert",
-                       "reset_react", "leftover_alert", "leftover_hours", "leftover_pct")
+                       "reset_react", "weekly_pace", "leftover_alert", "leftover_hours", "leftover_pct")
 
 
 def _config_lock_path():
@@ -1905,7 +1907,7 @@ def _gemini_gauge_list(value):
 # 시험할 수가 없어서, 검증과 반영을 이렇게 떼어 놓는다.
 # 폼 키: pet, lang, mode, admin_key, api_budget, spike_mult, greet,
 #        show_claude, claude_gauges, show_codex, codex_mode, codex_gauges,
-#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, reset_react,
+#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, reset_react, weekly_pace,
 #        leftover_alert, leftover_hours, leftover_pct
 def plan_settings_save(base_cfg, form):
     """폼 → (plan, error). 전부 통과해야 plan 이 나온다(부분 적용은 존재 불가).
@@ -1944,7 +1946,7 @@ def plan_settings_save(base_cfg, form):
         if key in form:
             draft[key] = "api" if form[key] == "api" else "sub"
     for key in ("greet", "show_claude", "show_codex", "show_gemini", "wait_alert", "done_alert",
-                "reset_react", "leftover_alert"):
+                "reset_react", "weekly_pace", "leftover_alert"):
         if key in form:
             draft[key] = bool(form[key])
     if "claude_gauges" in form:
@@ -11823,6 +11825,76 @@ def gemini_summary_segment(runtime, rows, auth_error=False, last_error=None, buc
     return None
 
 
+# ── 주간 한도 페이스(TOK-94) ───────────────────────────────────────────────────────────────
+# 서버가 준 두 값(주간 사용률 u, 리셋 시각 r)만 견준 **단어**. 숫자(고갈 시각·토큰 수)는 만들지 않는다.
+# e = 1 − (r − 지금) ÷ 7일, p = u ÷ (e × 100). 색·펫 표정은 건드리지 않는다.
+PACE_CYCLE_SEC = 7 * 86400    # 주기 길이 — 리셋 시각에서 7일을 거꾸로 센다(주기가 7일이 아닌 제공자는 틀린다)
+PACE_SLOW = 0.9               # p 가 이것보다 작으면 여유(초깃값)
+PACE_FAST = 1.2               # p 가 이것보다 크면 빠름(초깃값)
+PACE_QUIET_SEC = 86400        # 주기가 시작된 지 이만큼이 안 됐으면 적지 않는다(초반에는 값이 크게 튄다)
+PACE_QUIET_PCT = 10.0         # 사용률이 이것보다 낮으면 적지 않는다
+
+
+def weekly_pace(pct, reset, now):
+    """주간 게이지 하나 → "slow" | "normal" | "fast" | None(적지 않는다). 순수 함수.
+
+    리셋 시각이 없거나 지났거나 7일보다 멀면(이번 주기를 셀 수 없다), 주기 시작 하루 안, 사용률 10 % 미만이면 None.
+    경계는 명세대로: p < 0.9 여유, 0.9 ≤ p ≤ 1.2 보통, p > 1.2 빠름."""
+    # datetime 이름에 기대지 않는다 — 창 없는 시험이 이 함수를 모듈 밖 스코프에서 돌린다.
+    if not _roam_valid_pct(pct) or getattr(reset, "tzinfo", None) is None:
+        return None
+    try:
+        left = (reset - now).total_seconds()
+    except (TypeError, AttributeError):
+        return None
+    if left <= 0 or left > PACE_CYCLE_SEC:
+        return None
+    elapsed = PACE_CYCLE_SEC - left
+    if elapsed < PACE_QUIET_SEC or float(pct) < PACE_QUIET_PCT:
+        return None
+    p = float(pct) / (elapsed / PACE_CYCLE_SEC * 100.0)
+    if p < PACE_SLOW:
+        return "slow"
+    return "fast" if p > PACE_FAST else "normal"
+
+
+def pace_segment_marks(oauth, codex, gemini, provider, now, runtime=None, buckets=None):
+    """이 제공자 구간에 붙일 페이스 단어 → {"label": set(), "reset": set(), "pace": {화면 라벨: 단어}}, 없으면 None.
+
+    대상은 **주간 게이지 하나**뿐이다(명세: 모델별 주간에 붙이면 필이 길어진다): Claude 의 _label_order 1 행,
+    codex_weekly, Gemini 묶음의 주간 버킷(gemini_gauge_class == "weekly"). 필과 같은 거르기(표시·API 모드 아님·
+    고른 게이지)를 하고, 설정 weekly_pace 가 꺼져 있으면 None. "보통"은 적지 않는다."""
+    rt = RUNTIME if runtime is None else runtime
+    if not config_bool(rt.get("weekly_pace"), True) or not provider_shown(rt, provider):
+        return None
+    buckets = GEMINI_BUCKETS if buckets is None else buckets
+    if provider == "claude":
+        if rt.get("mode") == "api" or not isinstance(oauth, list):
+            return None
+        rows = [r for r in filter_claude_rows(oauth, provider_gauges(rt, "claude")) or ()
+                if _label_order(str(r[0])) == 1]
+        shown = lambda lb: lb
+    elif provider == "codex":
+        if rt.get("codex_mode") == "api" or not isinstance(codex, list):
+            return None
+        rows = [r for r in filter_codex_rows(codex, provider_gauges(rt, "codex")) or ()
+                if r[0] == "codex_weekly"]
+        shown = lambda lb: t(lb)
+    else:
+        if not isinstance(gemini, list):
+            return None
+        rows = [r for r in filter_gemini_rows(gemini, provider_gauges(rt, "gemini"), buckets) or ()
+                if gemini_gauge_class(r[0], buckets) == "weekly"]
+        shown = lambda lb: gemini_row_label(lb, buckets)
+    words = {}
+    for row in rows:
+        kind = weekly_pace(row[1], row[2] if len(row) > 2 else None, now)
+        if kind in ("slow", "fast"):
+            words[shown(row[0])] = t("pace_" + kind)
+    return {"label": set(), "reset": set(), "pace": words} if words else None
+
+
+
 def settings_cache_resets(prev, new):
     """설정 저장 전후(prev, new: RUNTIME 키 + "lang")를 비교해 (reset_oauth, reset_codex).
 
@@ -11916,6 +11988,8 @@ def _summary_segment_runs(kind, payload, tr, reset_prefix=True, marks=None):
     """
     hi_label = set((marks or {}).get("label") or ())
     hi_reset = set((marks or {}).get("reset") or ())
+    # 주간 페이스(TOK-94) — {화면 라벨: 단어}. 그 게이지의 남은시간 뒤에 단어 하나를 리셋 줄 색(sub)으로 붙인다.
+    pace_words = dict((marks or {}).get("pace") or {})
     if kind == "exact":
         main, sub, last_reset = [], [], None
         for row in payload:
@@ -11943,6 +12017,9 @@ def _summary_segment_runs(kind, payload, tr, reset_prefix=True, marks=None):
                 # 구간 사이 구분자는 조립하는 쪽이 이미 넣는다.
                 sub.append((f"{shown} {reset_text}", "sub_hi" if shown in hi_reset else "sub"))
             last_reset = reset_text or last_reset
+            if pace_words.get(shown) and sub:
+                sub.append((SUMMARY_SEP, "sub"))
+                sub.append((pace_words[shown], "sub"))
         return main, sub
     if kind == "cost":
         today, month, budget = (tuple(payload) + (None, None))[:3]
@@ -13332,6 +13409,7 @@ def run_gui():
                bool(GEMINI_STATUS.get("auth_error")), GEMINI_STATUS.get("last_error"),
                state.get("wait_counts"),
                state.get("reset_marks_rev", 0),
+               RUNTIME.get("weekly_pace"),
                state.get("leftover_marks_rev", 0),
                int(_time.time() / 5))
         if _summary_memo["key"] == key:
@@ -13379,6 +13457,15 @@ def run_gui():
             codex_seg = attach_reset_marks(codex_seg, leftover_segment_marks(state, "codex"))
             gemini_seg = attach_reset_marks(gemini_seg, leftover_segment_marks(
                 state, "gemini", buckets=GEMINI_BUCKETS))
+        # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나. 서버 값 두 개(사용률·리셋 시각)만 견준다.
+        # 시각은 위의 now_utc 와 같은 곳(datetime.now)에서 읽는다 — 창 없는 시험이 시계를 바꿔 끼운다.
+        _now_p = datetime.now(timezone.utc)
+        segment = attach_reset_marks(segment, pace_segment_marks(
+            state["oauth"], None, None, "claude", _now_p, RUNTIME))
+        codex_seg = attach_reset_marks(codex_seg, pace_segment_marks(
+            None, state.get("codex"), None, "codex", _now_p, RUNTIME))
+        gemini_seg = attach_reset_marks(gemini_seg, pace_segment_marks(
+            None, None, state.get("gemini"), "gemini", _now_p, RUNTIME, buckets=GEMINI_BUCKETS))
         # Codex(또는 Gemini)만 쓰는 사용자에게 "Claude Code 미설치/로그인 필요"를 계속 들이밀지 않는다 —
         # Codex 행이 실제로 뜬다면(= 그 제공자를 켜서 쓰고 있다는 뜻) 온보딩 안내는 그 사람에게
         # 할 일이 없는 문구다(설치 버튼을 눌러도 되는 건 여전하지만, 강요할 이유가 없다).
@@ -14131,6 +14218,9 @@ def run_gui():
         alerts_head.setFont_(NSFont.boldSystemFontOfSize_(13))
         reset_react = check(t("s_reset_react"), nx, PHT - 78, ALERTS_COL_W,
                             config_bool(RUNTIME.get("reset_react"), True))
+        # 주간 페이스(TOK-94)
+        weekly_pace = check(t("s_weekly_pace"), nx, PHT - 198, ALERTS_COL_W,
+                            config_bool(RUNTIME.get("weekly_pace"), True))
         # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
         leftover = check(t("s_leftover_alert"), nx, PHT - 108, ALERTS_COL_W,
                          config_bool(RUNTIME.get("leftover_alert"), True))
@@ -14160,6 +14250,7 @@ def run_gui():
                    "show_gemini": show_gemini, "gemini_g": gemini_g,
                    "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
                    "reset_react": reset_react,
+                   "weekly_pace": weekly_pace,
                    "leftover_alert": leftover,
                    "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                    "pet": pet_pop, "pet_ids": pet_ids})
@@ -14222,6 +14313,8 @@ def run_gui():
                 form[key] = bool(ui[key].state())
         if ui.get("reset_react") is not None:
             form["reset_react"] = bool(ui["reset_react"].state())
+        if ui.get("weekly_pace") is not None:
+            form["weekly_pace"] = bool(ui["weekly_pace"].state())
         if ui.get("leftover_alert") is not None:
             form["leftover_alert"] = bool(ui["leftover_alert"].state())
             form["leftover_hours"] = ui["leftover_hours"].stringValue()

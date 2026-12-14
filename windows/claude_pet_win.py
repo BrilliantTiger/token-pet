@@ -731,6 +731,7 @@ class PetWindow(QWidget):
                bool(cp.GEMINI_STATUS.get("auth_error")), cp.GEMINI_STATUS.get("last_error"),
                st.get("wait_counts"),
                st.get("reset_marks_rev", 0),
+               R.get("weekly_pace"),
                st.get("leftover_marks_rev", 0),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
@@ -780,6 +781,14 @@ class PetWindow(QWidget):
             codex_seg = cp.attach_reset_marks(codex_seg, cp.leftover_segment_marks(st, "codex"))
             gemini_seg = cp.attach_reset_marks(gemini_seg, cp.leftover_segment_marks(
                 st, "gemini", buckets=cp.GEMINI_BUCKETS))
+        # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나(macOS 판과 같은 cp.pace_segment_marks).
+        now_p = datetime.now(timezone.utc)
+        segment = cp.attach_reset_marks(segment, cp.pace_segment_marks(
+            st["oauth"], None, None, "claude", now_p, R))
+        codex_seg = cp.attach_reset_marks(codex_seg, cp.pace_segment_marks(
+            None, st.get("codex"), None, "codex", now_p, R))
+        gemini_seg = cp.attach_reset_marks(gemini_seg, cp.pace_segment_marks(
+            None, None, st.get("gemini"), "gemini", now_p, R, buckets=cp.GEMINI_BUCKETS))
         # Codex(또는 Gemini)만 쓰는 사용자에게 "Claude Code 미설치/로그인 필요"를 계속 들이밀지 않는다 —
         # Codex 행이 실제로 뜬다면(= 그 제공자를 켜서 쓰고 있다는 뜻) 온보딩 안내는 그 사람에게
         # 할 일이 없는 문구다. 토큰 만료·조회 중 같은 다른 status 는 그대로 둔다 — 저건
@@ -2365,6 +2374,8 @@ class PetWindow(QWidget):
                 form[key] = bool(ui[key].isChecked())
         if ui.get("reset_react") is not None:
             form["reset_react"] = bool(ui["reset_react"].isChecked())
+        if ui.get("weekly_pace") is not None:
+            form["weekly_pace"] = bool(ui["weekly_pace"].isChecked())
         if ui.get("leftover_alert") is not None:
             form["leftover_alert"] = bool(ui["leftover_alert"].isChecked())
             form["leftover_hours"] = ui["leftover_hours"].text()
@@ -2580,6 +2591,9 @@ class SettingsDialog(QDialog):
         alerts_head.setStyleSheet("font-weight: bold;")
         reset_react = check(t("s_reset_react"), nx, self.PHT - 78, cp.ALERTS_COL_W,
                             cp.config_bool(R.get("reset_react"), True))
+        # 주간 페이스(TOK-94)
+        weekly_pace = check(t("s_weekly_pace"), nx, self.PHT - 198, cp.ALERTS_COL_W,
+                            cp.config_bool(R.get("weekly_pace"), True))
         # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
         leftover = check(t("s_leftover_alert"), nx, self.PHT - 108, cp.ALERTS_COL_W,
                          cp.config_bool(R.get("leftover_alert"), True))
@@ -2608,6 +2622,7 @@ class SettingsDialog(QDialog):
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
                        "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
                        "reset_react": reset_react,
+                       "weekly_pace": weekly_pace,
                        "leftover_alert": leftover,
                        "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                        "pet": pet_pop, "pet_ids": pet_ids})

@@ -1486,6 +1486,18 @@ before, including once in v0.24's own draft.
    (0–100) in the "Alerts" column (the settings window's third column); a bad value rejects the whole save with
    `s_err_leftover`.
 
+**The weekly pace word (TOK-94) is a word, never a number.** `pace_segment_marks()` takes the one
+weekly gauge of each provider (Claude's `_label_order` 1 row, `codex_weekly`, the Gemini bundle's
+weekly bucket — not per-model rows) and `weekly_pace(u, r, now)` compares the two server values:
+`e = 1 − (r − now) ÷ 7 days`, `p = u ÷ (e × 100)`; `p < 0.9` → `pace_slow` ("여유"), `p > 1.2` →
+`pace_fast` ("빠름"), anything between is not written, and nothing is written in the first day of
+the cycle, below 10 %, or when the reset is unknown, past or more than 7 days away. The word follows
+that gauge's countdown on the reset line as a `"sub"` run (with a single gauge it is inlined like
+the countdown), so label colours and the pet's mood are untouched. It assumes a 7-day cycle. Setting:
+`weekly_pace` (default on), "Alerts" column (the settings window's third column). `tests/test_weekly_pace.py` runs
+the real `roam_summary_text` with the real geometry to show the longer line is neither cut nor
+clipped, one gauge included.
+
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that
 provider only. Path 3 is unaffected.
