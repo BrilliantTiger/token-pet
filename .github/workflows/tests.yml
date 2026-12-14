@@ -154,6 +154,9 @@ jobs:
       # PowerShell 로 돌려, 앱이 꺼져 있어도 0 으로 곧 끝나고 이벤트 종류와 세션 값만 보내는지 본다.
       - name: Run gating contract — waiting-session hooks
         run: python -m unittest discover -s tests -v -p "test_waiting_session.py"
+      # 실기기 확인의 요청 제한 처리(TOK-99) — 실기기 job 이 Windows 에서도 같은 스크립트를 돌린다.
+      - name: Run gating contract — real-machine rate limit
+        run: python -m unittest discover -s tests -v -p "test_real_machine_rate_limit.py"
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:
