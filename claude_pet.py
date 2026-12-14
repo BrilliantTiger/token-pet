@@ -11541,6 +11541,14 @@ def reset_watch_tick(store, oauth, codex, gemini, session_jump, now=None, runtim
                                     GEMINI_BUCKETS if buckets is None else buckets)
     with _RESET_WATCH_LOCK:
         mem, events = reset_watch(store.get("reset_memory"), readings, now, react=react)
+        # TOK-98: 성공한 Codex 응답(행 목록)에 없는 창은 서버에 그 창이 없다는 뜻이다(Pro 계정은 세션 창이 없다).
+        # 그 창의 기억을 지운다 — 다시 생긴 창은 새 창이라 사라진 창의 리셋 시각과 견주면 '바뀜'을 지어낸다.
+        # 행이 아예 없는 회차(None, 실패)는 건드리지 않는다. 게이지를 숨긴 것도 창이 없어진 것이 아니므로
+        # 거르기 전 행으로 본다.
+        if isinstance(codex, list):
+            present = {r[0] for r in codex if isinstance(r, (tuple, list)) and r}
+            for key in [k for k in mem if k[0] == "codex" and k[1] not in present]:
+                del mem[key]
         store["reset_memory"] = mem
         until = now.timestamp() + RESET_MARK_SEC
         marks = {k: dict(v) for k, v in (store.get("reset_marks") or {}).items()
