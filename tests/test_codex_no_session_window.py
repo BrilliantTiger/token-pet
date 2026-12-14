@@ -18,13 +18,21 @@ Codex Pro 계정의 wham/usage 응답에는 세션 창이 없다(7일 창 하나
 """
 import ast
 import copy
+import os
 import pathlib
+import sys
 import threading
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-import claude_pet as cp
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+try:
+    import claude_pet as cp  # noqa: E402
+except ImportError:          # Windows CI: fcntl 이 없어 코어를 윈도우 shim 으로 들인다(test_codex_usage.py 와 같다)
+    from windows.win_core import import_core  # noqa: E402
+    cp = import_core()
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIN = (ROOT / "windows" / "claude_pet_win.py").read_text(encoding="utf-8")
