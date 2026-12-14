@@ -66,6 +66,7 @@ invites the reader to reason from it.
 | --- | --- |
 | `claude_pet.py` | The application. Everything below the UI layer lives here too. |
 | `tests/test_log_estimate.py` | Unit tests for the Claude Code log parser that spike detection stands on (`parse_usage_entries`, `_weigh_usage`, `compute_usage`'s spike snapshot). The name is historical: nothing it covers produces a displayed number any more. |
+| `tests/test_refresh_pile_up.py` | Issue #44: the usage worker runs one at a time on both platforms (the real `refresh_` and `PetWindow.refresh` are taken out of the source and run with a blocking fake), and the incremental `parse_usage_entries` returns what a full parse returns while not decoding old lines again. Synthetic logs in a temp directory only. |
 | `tests/test_codex_usage.py` | Codex usage rows, the Codex session-log parser (`parse_codex_entries`), `codex_spikes`, and the OpenAI cost client (`fetch_codex_cost`). It is in the Windows CI job's list, so it runs on real Windows too. |
 | `tests/test_server_only_usage.py` | Gates for the server-only change: no estimate anywhere, learned spike limits (`learn_limit`, `learn_lane`, `learn_server_limits`), per-provider spikes and API mode, the server-value reset jump, gauge filters, the two-section settings plan, the Codex menu items. |
 | `tests/test_settings_and_install.py` | Counterexample tests for the settings transaction, the bundled-pet seed, and the updater. Most are written to fail against a specific wrong implementation — read the test before changing the code it pins. |
@@ -465,9 +466,9 @@ against main transcripts alone produces a **false all-clear**, because that is w
 bug is hardest to see. This instruction does not weaken if the observation turns out
 false; it was never resting on it.
 
-**3. Filter by record timestamp *before* consulting the dedup set.** `parse_usage_entries()`
-parses the timestamp and applies `if ts < since: continue` *before* it looks the
-`(message.id, requestId)` key up in `seen`. If the order were reversed, an out-of-window
+**3. Filter by record timestamp *before* consulting the dedup set.** `_usage_row()`
+parses the timestamp and drops `ts < since` (and `parse_usage_entries()` prunes cached rows the
+same way) *before* the `(message.id, requestId)` key is looked up in `seen`. If the order were reversed, an out-of-window
 row would claim the key first, and the in-window row for the same message would then be
 dropped as a duplicate — silently deleting real usage from the window.
 
@@ -505,6 +506,19 @@ whose mtime predates `since` purely to avoid opening them. It is an optimization
 correctness boundary — **the per-record timestamp check is the real gate.** A file
 touched recently can hold ancient records, so never treat "the file is recent" as
 evidence that its records are in the window.
+
+**The parser reads incrementally (issue #44), and its output must equal a full parse.**
+`_usage_log_cache` holds, per file, the in-window rows already decoded plus the read offset; a
+refresh opens only a file whose size or mtime changed and decodes only the appended bytes.
+A file is read whole when it was replaced (another `st_dev`/`st_ino`), shrank, changed without
+growing, no longer has the same bytes just before the offset (rewritten in place), or when
+`since` is earlier than the horizon its rows were pruned to. A last line with no newline is
+counted the way a full parse counts it, but the offset does not move past it. Deduplication
+(invariant 1) and the stable sort are redone over all cached rows in file and line order on
+every call — never per file ahead of time, because which row survives depends on `since`
+(invariant 3). Rows and files that leave the window, and deleted files, are dropped. Not
+detected: a rewrite that keeps both the size and the mtime, and one that grows the file while
+keeping the bytes just before the offset.
 
 ### Codex session logs
 
@@ -1342,10 +1356,21 @@ usual source of wrong statements about this app:
 | Timer | Interval | What it does |
 | --- | --- | --- |
 | `tick:` | `TICK = 0.05` (20 Hz) | **Renders only.** `tick_()` reads `state["stats"]`, picks a mood, advances the animation frame. It never calls `compute_usage()`. |
-| `refresh:` | `REFRESH_SEC = 30` | Spawns a daemon thread whose `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
+| `refresh:` | `REFRESH_SEC = 30` | Hands `work()` to `start_usage_refresh()`, which runs it on a daemon thread, **one at a time**. `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
 
-So: **server values and the spike snapshot are refreshed once per 30 seconds on a background
-thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
+**One usage worker at a time, on both platforms (issue #44).** While a pass runs, a new
+request — a tick, a double-click, a settings save — starts no second thread; it sets one
+"again" mark, and exactly one more pass follows when the running one ends, also when it ended
+in an exception. The generation number is taken by `work()` as it starts
+(`begin_refresh_generation()` on macOS, `_refresh_gen` on Windows), so a skipped tick does not
+supersede the running pass and a slow pass's result is still applied; a settings save bumps the
+generation itself, which drops the running result. `start_gemini_refresh()` and
+`start_app_cli_updates()` are still called on every request, outside this guard. Until a pass
+returns there are no further usage refreshes — the native Keychain read, for one, can wait on a
+prompt — so a new blocking call in `work()` needs a timeout.
+
+So: **server values and the spike snapshot are refreshed every 30 seconds — or as soon as a
+slower pass allows — on a background thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
 paths — a priming `refresh_(None)` at startup and a manual refresh on double-click — and a
 settings save starts one. Saving settings itself reads no logs (there is no limit to
 back-solve any more). The Windows port's `PetWindow.refresh()` runs the same sequence on a

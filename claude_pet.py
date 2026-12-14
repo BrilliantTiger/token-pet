@@ -2623,6 +2623,133 @@ def _weigh_usage(usage):
     return total, noncache
 
 
+# 파일마다 읽은 자리와 뽑아 둔 줄(#44). 30초마다 7일치 로그를 처음부터 다시 해석하면 로그가 많은
+# 환경에서는 한 번에 1분이 넘는다. 그래서 덧붙은 바이트만 읽고, 결과는 매번 이 캐시에서 전체 파싱과 같은
+# 순서·같은 규칙으로 다시 만든다. 창(since) 밖의 줄과 사라진 파일은 들고 있지 않는다.
+_usage_log_cache = {}                  # 경로 → _UsageLogFile
+_usage_log_lock = threading.Lock()
+_USAGE_MARK_BYTES = 64                 # 읽은 자리 바로 앞 바이트 — 같은 파일이 제자리에서 다시 쓰였는지 본다
+
+
+class _UsageLogFile:
+    """로그 파일 하나의 캐시. rows / tail 의 한 칸은 (key, entry) 다.
+
+    rows 는 줄바꿈으로 끝난 줄(다시 읽지 않는다), tail 은 아직 줄바꿈이 없는 마지막 줄이다 — 전체
+    파싱처럼 세되 offset 을 넘기지 않아, 줄이 완성되면 그 자리부터 다시 읽는다.
+    """
+    __slots__ = ("ident", "size", "mtime_ns", "offset", "mark", "floor", "rows", "tail")
+
+
+def _usage_row(line, since):
+    """로그 한 줄 → (key, (timestamp, total, model, noncache)). 셀 것이 없으면 None.
+
+    key 는 (message.id, requestId), 둘 다 없으면 None(중복 판단 불가).
+    """
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        obj = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    # 한 줄의 '모양'부터 확인한다. 이 파일은 Claude Code 가 쓰고
+    # 우리는 읽기만 하므로, 예상 못 한 타입이 들어오면 그 줄만
+    # 버리고 나머지는 계속 센다 — 예외로 집계를 통째로 죽이지 않는다.
+    if not isinstance(obj, dict):
+        return None
+    msg = obj.get("message")
+    if msg is None:
+        msg = {}
+    if not isinstance(msg, dict):
+        return None
+    usage = msg.get("usage")
+    if usage is None:
+        usage = obj.get("usage")
+    if not isinstance(usage, dict) or not usage:
+        return None
+    ts_raw = obj.get("timestamp")
+    if not isinstance(ts_raw, str) or not ts_raw:
+        return None
+    try:
+        ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    # 시간대 없는 값은 창(aware)과 비교하면 TypeError 가 난다
+    if ts.tzinfo is None:
+        return None
+    # 창 밖 레코드가 중복 키를 먼저 선점하면 창 안의 같은
+    # 메시지가 통째로 사라지므로 시간 검사를 먼저 한다
+    if ts < since:
+        return None
+    # 못 쓰는 줄은 여기서 버린다 — 중복 키를 건드리기 전에.
+    # 나중에 버리면 그 줄이 (message.id, requestId) 를 선점해
+    # 같은 메시지의 멀쩡한 줄이 '중복'으로 사라진다.
+    weighed = _weigh_usage(usage)
+    if weighed is None:
+        return None
+    total, noncache = weighed
+    if total <= 0:
+        return None
+    model = msg.get("model")
+    if model is None:
+        model = ""
+    if not isinstance(model, str):
+        return None               # 모델 이름이 문자열이 아니면 못 쓰는 줄
+    mid, rid = msg.get("id"), obj.get("requestId")
+    # 키로 쓸 값은 문자열이어야 한다. 리스트/딕셔너리가 오면
+    # seen 에 넣는 순간 TypeError 로 집계가 통째로 죽는다.
+    if not all(x is None or isinstance(x, str) for x in (mid, rid)):
+        return None
+    key = None if (mid, rid) == (None, None) else (mid, rid)
+    return key, (ts, total, sys.intern(model.lower()), noncache)
+
+
+def _refresh_usage_log(path, since, cached):
+    """path 의 캐시를 지금 파일에 맞춘다 → _UsageLogFile, 창 밖 파일이면 None. OSError 는 올려 보낸다.
+
+    크기·mtime·파일 객체가 그대로면 열지 않는다. 같은 파일이 커졌고 읽은 자리 앞 바이트가 같으면 덧붙은
+    부분만 읽는다. 그 밖(줄어듦·교체·커지지 않고 바뀜·제자리 다시 쓰기·창이 뒤로 감)은 처음부터 읽는다.
+    """
+    st = os.stat(path)
+    if datetime.fromtimestamp(st.st_mtime, tz=timezone.utc) < since:
+        return None
+    ident = (st.st_dev, st.st_ino)
+    if cached is not None and (cached.ident != ident or since < cached.floor):
+        cached = None
+    if cached is not None and (st.st_size, st.st_mtime_ns) == (cached.size, cached.mtime_ns):
+        if since > cached.floor:       # 창이 앞으로 갔다 — 빠진 줄은 메모리에서만 버린다
+            cached.rows = [r for r in cached.rows if r[1][0] >= since]
+            cached.tail = [r for r in cached.tail if r[1][0] >= since]
+            cached.floor = since
+        return cached
+    with open(path, "rb") as f:
+        offset, mark, rows = 0, b"", []
+        if cached is not None and st.st_size > cached.size:
+            f.seek(cached.offset - len(cached.mark))
+            if f.read(len(cached.mark)) == cached.mark:
+                offset, mark = cached.offset, cached.mark
+                rows = [r for r in cached.rows if r[1][0] >= since]
+        f.seek(offset)
+        tail = []
+        # 바이너리로 b"\n" 에서 먼저 자르고 그다음 해독한다 — 읽은 경계가 글자 중간에 걸리지 않는다.
+        for raw in f:
+            complete = raw.endswith(b"\n")
+            out = rows if complete else tail
+            # 텍스트 모드의 줄 나누기와 같게 홀로 선 "\r" 도 줄 끝이다(splitlines 는 U+2028 에서도 잘라 다르다).
+            for line in raw.decode("utf-8", "ignore").replace("\r", "\n").split("\n"):
+                row = _usage_row(line, since)
+                if row is not None:
+                    out.append(row)
+            if complete:
+                offset += len(raw)
+                mark = (mark + raw[-_USAGE_MARK_BYTES:])[-_USAGE_MARK_BYTES:]
+    fresh = _UsageLogFile()
+    fresh.ident, fresh.size, fresh.mtime_ns = ident, st.st_size, st.st_mtime_ns
+    fresh.offset, fresh.mark, fresh.floor = offset, mark, since
+    fresh.rows, fresh.tail = rows, tail
+    return fresh
+
+
 def parse_usage_entries(since: datetime):
     """since 이후의 (timestamp, total_tokens, model, noncache). 메시지 중복 제거.
 
@@ -2630,72 +2757,24 @@ def parse_usage_entries(since: datetime):
     (message.id, requestId)가 여러 번 나오는데, 앞줄은 스트리밍 도중의
     부분 스냅샷이다. 그래서 먼저 온 줄이 아니라 가중 합이 가장 큰 줄
     (동률이면 더 늦은 timestamp)만 남긴다.
+
+    파일은 덧붙은 부분만 다시 읽는다(_refresh_usage_log). 중복 제거는 파일별로 미리 하지 않고 여기서
+    파일·줄 순서대로 매번 다시 한다 — 창이 움직이면 어느 줄이 남는지가 바뀌기 때문이다.
     """
     entries, seen = [], {}
-    for path in _iter_log_files():
-        try:
-            if datetime.fromtimestamp(os.path.getmtime(path), tz=timezone.utc) < since:
+    with _usage_log_lock:
+        live = {}
+        for path in _iter_log_files():
+            try:
+                log = _refresh_usage_log(path, since, _usage_log_cache.get(path))
+            except OSError:
                 continue
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        obj = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    # 한 줄의 '모양'부터 확인한다. 이 파일은 Claude Code 가 쓰고
-                    # 우리는 읽기만 하므로, 예상 못 한 타입이 들어오면 그 줄만
-                    # 버리고 나머지는 계속 센다 — 예외로 집계를 통째로 죽이지 않는다.
-                    if not isinstance(obj, dict):
-                        continue
-                    msg = obj.get("message")
-                    if msg is None:
-                        msg = {}
-                    if not isinstance(msg, dict):
-                        continue
-                    usage = msg.get("usage")
-                    if usage is None:
-                        usage = obj.get("usage")
-                    if not isinstance(usage, dict) or not usage:
-                        continue
-                    ts_raw = obj.get("timestamp")
-                    if not isinstance(ts_raw, str) or not ts_raw:
-                        continue
-                    try:
-                        ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
-                    except ValueError:
-                        continue
-                    # 시간대 없는 값은 창(aware)과 비교하면 TypeError 가 난다
-                    if ts.tzinfo is None:
-                        continue
-                    # 창 밖 레코드가 중복 키를 먼저 선점하면 창 안의 같은
-                    # 메시지가 통째로 사라지므로 시간 검사를 먼저 한다
-                    if ts < since:
-                        continue
-                    # 못 쓰는 줄은 여기서 버린다 — seen[key] 를 건드리기 전에.
-                    # 나중에 버리면 그 줄이 (message.id, requestId) 를 선점해
-                    # 같은 메시지의 멀쩡한 줄이 '중복'으로 사라진다.
-                    weighed = _weigh_usage(usage)
-                    if weighed is None:
-                        continue
-                    total, noncache = weighed
-                    if total <= 0:
-                        continue
-                    model = msg.get("model")
-                    if model is None:
-                        model = ""
-                    if not isinstance(model, str):
-                        continue          # 모델 이름이 문자열이 아니면 못 쓰는 줄
-                    entry = (ts, total, model.lower(), noncache)
-                    mid, rid = msg.get("id"), obj.get("requestId")
-                    # 키로 쓸 값은 문자열이어야 한다. 리스트/딕셔너리가 오면
-                    # seen 에 넣는 순간 TypeError 로 집계가 통째로 죽는다.
-                    if not all(x is None or isinstance(x, str) for x in (mid, rid)):
-                        continue
-                    key = (mid, rid)
-                    if key == (None, None):   # 키가 없으면 중복 판단 불가 → 그대로 집계
+            if log is None:
+                continue
+            live[path] = log
+            for rows in (log.rows, log.tail):
+                for key, entry in rows:
+                    if key is None:       # 키가 없으면 중복 판단 불가 → 그대로 집계
                         entries.append(entry)
                         continue
                     idx = seen.get(key)
@@ -2704,10 +2783,11 @@ def parse_usage_entries(since: datetime):
                         entries.append(entry)
                     else:
                         prev = entries[idx]
-                        if (total, ts) > (prev[1], prev[0]):
+                        if (entry[1], entry[0]) > (prev[1], prev[0]):
                             entries[idx] = entry
-        except OSError:
-            continue
+        # 이번에 보지 못한 파일(지워졌거나 창 밖)은 버린다.
+        _usage_log_cache.clear()
+        _usage_log_cache.update(live)
     entries.sort(key=lambda e: e[0])
     return entries
 
@@ -8000,6 +8080,50 @@ def commit_refresh_result(state, generation, values):
             return False
         state.update(values)
         return True
+
+
+def start_usage_refresh(state, work):
+    """사용량 새로고침 work() 를 백그라운드에서 **한 번에 하나만** 돌린다. 새로 띄웠으면 True (#44).
+
+    돌고 있는 동안의 요청은 띄우지 않고 '한 번 더' 표시만 남긴다. 몇 번을 요청했든, 돌던 work 가 끝나면
+    (예외로 끝나도) 정확히 한 번 더 부른다 — 워커가 쌓이지 않고 요청도 사라지지 않는다.
+    세대 번호는 work 가 **시작할 때 스스로** 받는다. 건너뛴 틱은 세대를 올리지 않으므로 느린 패스의
+    결과도 반영되고, 설정 저장처럼 세대를 올리는 요청만 돌던 패스의 결과를 버리게 한다.
+    """
+    with _refresh_lock:
+        if state.get("usage_refresh_running"):
+            state["usage_refresh_again"] = True
+            return False
+        state["usage_refresh_running"] = True
+        state["usage_refresh_again"] = False
+
+    def release():
+        with _refresh_lock:
+            state["usage_refresh_running"] = False
+
+    def run():
+        try:
+            while True:
+                try:
+                    work()
+                except Exception as e:      # 한 번의 실패가 뒤따를 패스를 없애지 않는다
+                    print(f"[refresh] failed: {type(e).__name__}", file=sys.stderr)
+                # 표시 확인과 잠금 해제는 한 잠금 안에서 — 그 사이의 요청이 사라지지 않게.
+                with _refresh_lock:
+                    if not state["usage_refresh_again"]:
+                        state["usage_refresh_running"] = False
+                        return
+                    state["usage_refresh_again"] = False
+        except BaseException:
+            release()
+            raise
+
+    try:
+        threading.Thread(target=run, daemon=True).start()
+    except BaseException:       # 스레드를 못 만들었는데 잠금이 남으면 새로고침이 영영 멈춘다
+        release()
+        raise
+    return True
 
 
 # 두 경로를 '한 번에' 맞바꾼다(renamex_np + RENAME_SWAP). mv 두 번으로 바꾸면
@@ -14754,9 +14878,6 @@ def run_gui():
                 view.setNeedsDisplay_(True)
 
         def refresh_(self, timer):
-            # 이 요청의 세대 번호. 다 계산한 뒤 여전히 최신 세대일 때만 state 에
-            # 넣는다 — 느린 옛 요청이 새 요청의 결과를 덮어쓰지 않도록.
-            gen = begin_refresh_generation(state)
             # Gemini 는 이 패스 밖에서, 자기 스레드로 받는다(보일 때만) — 멈춘 agy 가
             # Claude·Codex 값을 붙들지 않게(start_gemini_refresh).
             start_gemini_refresh(state)
@@ -14764,6 +14885,9 @@ def run_gui():
             start_app_cli_updates()
 
             def work():
+                # 이 패스의 세대 번호. 다 계산한 뒤 여전히 최신 세대일 때만 state 에
+                # 넣는다 — 느린 옛 패스가 새 요청의 결과를 덮어쓰지 않도록.
+                gen = begin_refresh_generation(state)
                 try:
                     oauth = fetch_exact_usage()            # 정확 모드 (180s 캐시)
                     # Codex 자격증명이 없으면 파일 한 번 못 열고 끝난다 — 망을
@@ -14867,7 +14991,8 @@ def run_gui():
                     # 값이 바뀌었으니 메인 스레드에 다시 그리라고 알린다.
                     # 중간에 예외가 나도 이미 갱신된 부분은 반영되도록 finally.
                     state["repaint"] = True
-            threading.Thread(target=work, daemon=True).start()
+            # 워커는 한 번에 하나(#44) — 돌고 있으면 띄우지 않고, 끝난 뒤 한 번 더 돈다.
+            start_usage_refresh(state, work)
 
     # ── 앱/윈도우 ──
     app = NSApplication.sharedApplication()
