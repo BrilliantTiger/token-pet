@@ -1459,7 +1459,11 @@ before, including once in v0.24's own draft.
    chosen gauge, no credit row). The same >5 % → <1 % rule; it is a **surprise** reset when the
    previous reading's reset time was more than `RESET_SURPRISE_SEC` (10 min) away, otherwise
    scheduled. Scheduled → one jump, surprise → two (`state["jump_more"]`) and that gauge's
-   label in `"accent"` for `RESET_MARK_SEC`; several gauges at once are one batch. A reset
+   label in `"accent"` for `RESET_MARK_SEC`; several gauges at once are one batch. **Since TOK-98**
+   a Codex lane missing from a *successful* answer (a list of rows) is forgotten — a Pro account
+   has no session window, and a window that comes back is a new one, not a move of the old one;
+   a round with no Codex rows at all (`None`) is a failed round and forgets nothing
+   (`tests/test_codex_no_session_window.py`). A reset
    time that moves by more than `RESET_MOVED_SEC` (1 h) while the previous one has not yet
    passed puts that gauge's countdown in `"sub_hi"` for the same time (sessions included — a
    natural roll to the next window is not a move). A gauge missing from a round keeps its last
