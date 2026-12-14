@@ -1468,6 +1468,19 @@ before, including once in v0.24's own draft.
    off; the session jump does not depend on it. A reset line holding a `"sub_hi"` run is still a
    reset line — every font decision goes through `summary_sub_line()` / `SUMMARY_SUB_KINDS`.
 
+4. **The leftover wave (TOK-93) uses server values only.** `leftover_tick()`, called by both
+   refresh paths after the session jump, looks at the visible weekly-window gauges (Claude's
+   weekly and per-model rows, `codex_weekly`, Gemini rows whose bucket window is weekly — never
+   a session window) and, when a reset is at most `leftover_hours` (default 6) away while the
+   usage is at most `leftover_pct` (default 50), waves once per reset cycle (a reset time that
+   moves by less than `LEFTOVER_SAME_CYCLE_SEC` is the same cycle) and keeps that gauge's
+   countdown in `"sub_hi"` until the reset passes or the usage goes above the threshold. It
+   writes no new number. The wave is the same `waving` animation as the mouse greeting; only
+   the highlighted countdown tells them apart, and it only starts when no other animation is
+   playing. Settings: `leftover_alert`, `leftover_hours` (0 < h ≤ 168), `leftover_pct`
+   (0–100) in the "Alerts" column (the settings window's third column); a bad value rejects the whole save with
+   `s_err_leftover`.
+
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that
 provider only. Path 3 is unaffected.
