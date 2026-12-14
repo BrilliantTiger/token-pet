@@ -2634,8 +2634,8 @@ _USAGE_MARK_BYTES = 64                 # 읽은 자리 바로 앞 바이트 — 
 class _UsageLogFile:
     """로그 파일 하나의 캐시. rows / tail 의 한 칸은 (key, entry) 다.
 
-    rows 는 줄바꿈으로 끝난 줄(다시 읽지 않는다), tail 은 아직 줄바꿈이 없는 마지막 줄이다 — 전체
-    파싱처럼 세되 offset 을 넘기지 않아, 줄이 완성되면 그 자리부터 다시 읽는다.
+    rows 는 줄 끝("\n" 또는 홀로 선 "\r")까지 온 줄(다시 읽지 않는다), tail 은 아직 끝나지 않은 마지막
+    줄이다 — 전체 파싱처럼 세되 offset 을 넘기지 않아, 줄이 완성되면 그 자리부터 다시 읽는다.
     """
     __slots__ = ("ident", "size", "mtime_ns", "offset", "mark", "floor", "rows", "tail")
 
@@ -2707,7 +2707,8 @@ def _usage_row(line, since):
 def _refresh_usage_log(path, since, cached):
     """path 의 캐시를 지금 파일에 맞춘다 → _UsageLogFile, 창 밖 파일이면 None. OSError 는 올려 보낸다.
 
-    크기·mtime·파일 객체가 그대로면 열지 않는다. 같은 파일이 커졌고 읽은 자리 앞 바이트가 같으면 덧붙은
+    크기·mtime·파일 객체가 그대로면 열리는지만 보고 읽지 않는다(못 여는 파일은 전체 파싱처럼 OSError 로
+    건너뛴다). 같은 파일이 커졌고 읽은 자리 앞 바이트가 같으면 덧붙은
     부분만 읽는다. 그 밖(줄어듦·교체·커지지 않고 바뀜·제자리 다시 쓰기·창이 뒤로 감)은 처음부터 읽는다.
     """
     st = os.stat(path)
@@ -2717,6 +2718,7 @@ def _refresh_usage_log(path, since, cached):
     if cached is not None and (cached.ident != ident or since < cached.floor):
         cached = None
     if cached is not None and (st.st_size, st.st_mtime_ns) == (cached.size, cached.mtime_ns):
+        open(path, "rb").close()
         if since > cached.floor:       # 창이 앞으로 갔다 — 빠진 줄은 메모리에서만 버린다
             cached.rows = [r for r in cached.rows if r[1][0] >= since]
             cached.tail = [r for r in cached.tail if r[1][0] >= since]
@@ -2731,18 +2733,20 @@ def _refresh_usage_log(path, since, cached):
                 rows = [r for r in cached.rows if r[1][0] >= since]
         f.seek(offset)
         tail = []
-        # 바이너리로 b"\n" 에서 먼저 자르고 그다음 해독한다 — 읽은 경계가 글자 중간에 걸리지 않는다.
+        # 바이너리로 먼저 자르고 그다음 해독한다 — 읽은 경계가 글자 중간에 걸리지 않는다.
         for raw in f:
-            complete = raw.endswith(b"\n")
-            out = rows if complete else tail
-            # 텍스트 모드의 줄 나누기와 같게 홀로 선 "\r" 도 줄 끝이다(splitlines 는 U+2028 에서도 잘라 다르다).
-            for line in raw.decode("utf-8", "ignore").replace("\r", "\n").split("\n"):
-                row = _usage_row(line, since)
-                if row is not None:
-                    out.append(row)
-            if complete:
-                offset += len(raw)
-                mark = (mark + raw[-_USAGE_MARK_BYTES:])[-_USAGE_MARK_BYTES:]
+            # 바이너리 반복은 b"\n" 에서만 끊는다. 텍스트 모드는 홀로 선 "\r" 에서도 줄을 나누므로, "\n" 없이
+            # 끝난 덩어리(파일 끝)는 마지막 "\r" 까지를 읽은 줄로 친다. 맨 끝 바이트의 "\r" 은 뒤에 "\n" 이
+            # 올 수 있어 남겨 둔다.
+            end = len(raw) if raw.endswith(b"\n") else raw.rfind(b"\r", 0, len(raw) - 1) + 1
+            for out, part in ((rows, raw[:end]), (tail, raw[end:])):
+                # 텍스트 모드의 줄 나누기와 같게 "\r" 도 줄 끝이다(str.splitlines 는 U+2028 에서도 잘라 다르다).
+                for line in part.decode("utf-8", "ignore").replace("\r", "\n").split("\n"):
+                    row = _usage_row(line, since)
+                    if row is not None:
+                        out.append(row)
+            offset += end
+            mark = (mark + raw[max(0, end - _USAGE_MARK_BYTES):end])[-_USAGE_MARK_BYTES:]
     fresh = _UsageLogFile()
     fresh.ident, fresh.size, fresh.mtime_ns = ident, st.st_size, st.st_mtime_ns
     fresh.offset, fresh.mark, fresh.floor = offset, mark, since
@@ -5154,6 +5158,23 @@ def summary_click_action(*, status_key, in_pill, click_count, moved):
             "no_providers": "settings"}.get(status_key)
 
 
+# 사용량 캐시(Claude·Codex)의 규율(#44): ``t`` 는 조회를 **시작할 때**와 **비울 때**(0)만 쓴다. 설정 저장·
+# 더블클릭·로그인이 도는 조회 도중에 비워도 그 조회가 덮어쓰지 않으므로, 다음 호출이 서버에 다시 묻는다.
+# 실패를 짧게 캐시하는 것은 ``t`` 가 아니라 ``ttl`` 로 한다.
+def _usage_cache_fresh(cache, now):
+    return now - cache["t"] < cache.get("ttl", OAUTH_CACHE_SEC)
+
+
+def _usage_cache_begin(cache, now):
+    cache["ttl"], cache["t"] = OAUTH_CACHE_SEC, now   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+
+
+def _usage_cache_store(cache, stamp, got):
+    """stamp 에 시작한 조회의 결과를 넣는다. 그 사이 캐시를 비웠거나 새 조회가 시작됐으면 넣지 않는다."""
+    if cache["t"] == stamp:
+        cache.update(got)
+
+
 def fetch_exact_usage():
     """정확 사용량 [(label, pct, reset_dt, reset_text)] 최대 4줄.
     OAuth 우선, 모델별(Fable 등) 줄이 없으면 CLI(claude -p /usage)에서 보충.
@@ -5163,28 +5184,29 @@ def fetch_exact_usage():
     돌려준다 — 서버가 잠깐 답하지 않았다고 숫자가 사라지지 않게. 401/403 은 값을 지운다
     (그래야 '토큰 만료' 상태가 보인다)."""
     now = time.time()
-    if now - _oauth_cache["t"] < OAUTH_CACHE_SEC:
+    if _usage_cache_fresh(_oauth_cache, now):
         return _oauth_cache["gauges"]
-    _oauth_cache["t"] = now          # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    _usage_cache_begin(_oauth_cache, now)
     prev = _oauth_cache.get("gauges")
+    got = {}                         # 캐시에 넣을 것 — 끝에 한 번에(_usage_cache_store)
     rows = _fetch_oauth_usage()
     if rows is None:
         err = OAUTH_STATUS.get("last_error")
         if err and err != "http:429":
-            # 실패는 짧게 캐시: t를 과거로 물려 OAUTH_FAIL_RETRY_SEC 뒤에 만료되게 한다.
-            _oauth_cache["t"] = now - (OAUTH_CACHE_SEC - OAUTH_FAIL_RETRY_SEC)
+            got["ttl"] = OAUTH_FAIL_RETRY_SEC      # 실패는 짧게 캐시한다
         rows = _fetch_cli_usage()
         if not rows and prev and _oauth_last_call["transient"] \
                 and not OAUTH_STATUS.get("auth_error"):
             # 일시 실패 — 직전 서버 값 유지(gauges·ok_t 는 그대로라 급증 한도를 다시 배우지 않는다).
             # 리셋이 지난 레인만 빼고, 거른 결과를 캐시에도 넣어 다음 캐시 적중에도 빠져 있게 한다.
             kept = drop_reset_rows(prev)
-            _oauth_cache["gauges"] = kept
+            got["gauges"] = kept
+            _usage_cache_store(_oauth_cache, now, got)
             return kept
         if rows:
-            _oauth_cache["ok_t"] = now   # CLI 폴백(옵트인)이 낸 새 값도 성공이다
+            got["ok_t"] = now        # CLI 폴백(옵트인)이 낸 새 값도 성공이다
     else:
-        _oauth_cache["ok_t"] = now   # 성공 응답 — 이 시각이 급증 한도 학습 키다
+        got["ok_t"] = now            # 성공 응답 — 이 시각이 급증 한도 학습 키다
         if not any(_label_order(r[0]) == 2 for r in rows):
             # OAuth 응답에 모델별 항목이 없으면 CLI에서 Fable 줄 보충
             cli = _fetch_cli_usage() or []
@@ -5194,7 +5216,8 @@ def fetch_exact_usage():
                     rows.append(r)
     if rows:
         rows = sorted(rows, key=lambda r: _label_order(r[0]))[:PILL_ROWS]
-    _oauth_cache["gauges"] = rows
+    got["gauges"] = rows
+    _usage_cache_store(_oauth_cache, now, got)
     return rows
 
 
@@ -5438,15 +5461,15 @@ def fetch_codex_usage():
     계정 id 가 없는 auth.json 이면 예전처럼 헤더 없이 묻는다.
     """
     now = time.time()
-    if now - _codex_cache["t"] < OAUTH_CACHE_SEC:
+    if _usage_cache_fresh(_codex_cache, now):
         return _codex_cache["rows"]
-    _codex_cache["t"] = now
+    _usage_cache_begin(_codex_cache, now)
     prev = _codex_cache.get("rows")
     tok, acct = read_codex_auth(codex_auth_path())
     # 토큰이 아예 없으면 만료가 아니다(자격증명 없음 = 행도 상태도 없음) — 깃발을 내린다.
     CODEX_STATUS["auth_error"] = bool(tok) and CODEX_STATUS["auth_error"]
     if not tok:
-        _codex_cache["rows"] = None
+        _usage_cache_store(_codex_cache, now, {"rows": None})
         return None
     headers = {"Authorization": "Bearer " + tok,
                "Accept": "application/json",
@@ -5471,12 +5494,13 @@ def fetch_codex_usage():
         except Exception as e:
             err = "parse"
             _dbg("codex fetch: parse", type(e).__name__)
+    got = {}
     if rows is None and err and err != "http:429":
-        _codex_cache["t"] = now - (OAUTH_CACHE_SEC - OAUTH_FAIL_RETRY_SEC)
+        got["ttl"] = OAUTH_FAIL_RETRY_SEC
     if err is None:
         CODEX_STATUS["auth_error"] = False
         CODEX_STATUS["last_error"] = None
-        _codex_cache["ok_t"] = now
+        got["ok_t"] = now
     else:
         CODEX_STATUS["last_error"] = err
         if err in ("http:401", "http:403"):
@@ -5485,9 +5509,11 @@ def fetch_codex_usage():
             _dbg("codex fetch: kept last rows", len(prev))
             # 일시 실패 — 직전 서버 값 유지(ok_t 는 그대로 → 다시 배우지 않음), 리셋 지난 레인은 뺀다.
             kept = drop_reset_rows(prev)
-            _codex_cache["rows"] = kept      # 다음 캐시 적중에도 리셋 지난 레인은 빠져 있다
+            got["rows"] = kept               # 다음 캐시 적중에도 리셋 지난 레인은 빠져 있다
+            _usage_cache_store(_codex_cache, now, got)
             return kept
-    _codex_cache["rows"] = rows
+    got["rows"] = rows
+    _usage_cache_store(_codex_cache, now, got)
     _dbg("codex fetch: rows", len(rows or ()))
     return rows
 
