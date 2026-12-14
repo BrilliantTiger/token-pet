@@ -732,6 +732,7 @@ class PetWindow(QWidget):
                st.get("wait_counts"),
                st.get("reset_marks_rev", 0),
                R.get("weekly_pace"),
+               st.get("leftover_marks_rev", 0),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
         if memo and memo[0] == key:
@@ -774,6 +775,12 @@ class PetWindow(QWidget):
             codex_seg = cp.attach_reset_marks(codex_seg, cp.reset_segment_marks(st, "codex", now_m))
             gemini_seg = cp.attach_reset_marks(gemini_seg, cp.reset_segment_marks(
                 st, "gemini", now_m, buckets=cp.GEMINI_BUCKETS))
+        # 리셋 전 남는 한도(TOK-93) — 그 게이지의 남은시간을 리셋될 때까지 강조한다(macOS 판과 같다).
+        if st.get("leftover_marks"):
+            segment = cp.attach_reset_marks(segment, cp.leftover_segment_marks(st, "claude"))
+            codex_seg = cp.attach_reset_marks(codex_seg, cp.leftover_segment_marks(st, "codex"))
+            gemini_seg = cp.attach_reset_marks(gemini_seg, cp.leftover_segment_marks(
+                st, "gemini", buckets=cp.GEMINI_BUCKETS))
         # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나(macOS 판과 같은 cp.pace_segment_marks).
         now_p = datetime.now(timezone.utc)
         segment = cp.attach_reset_marks(segment, cp.pace_segment_marks(
@@ -1107,6 +1114,12 @@ class PetWindow(QWidget):
             if jumps:
                 self.set_override("jumping")
                 st["jump_more"] = jumps - 1
+        # 리셋 전 남는 한도(TOK-93) — 한 주기에 한 번 손을 흔든다(macOS 판 refresh 워커와 같은 cp.leftover_tick).
+        st = self.state
+        if (("oauth" in pending or "codex" in pending)
+                and cp.leftover_tick(st, st["oauth"], st.get("codex"), st.get("gemini"))
+                and st["override"] is None):
+            self.set_override("waving")
         return True
 
     def _relayout(self):
@@ -2363,6 +2376,10 @@ class PetWindow(QWidget):
             form["reset_react"] = bool(ui["reset_react"].isChecked())
         if ui.get("weekly_pace") is not None:
             form["weekly_pace"] = bool(ui["weekly_pace"].isChecked())
+        if ui.get("leftover_alert") is not None:
+            form["leftover_alert"] = bool(ui["leftover_alert"].isChecked())
+            form["leftover_hours"] = ui["leftover_hours"].text()
+            form["leftover_pct"] = ui["leftover_pct"].text()
         plan, err = cp.plan_settings_save(self.cfg, form)
         # Claude Code 훅(TOK-95): macOS 판과 같은 순서 — 설정 파일보다 먼저, 못 고치면 아무것도 저장하지 않는다.
         err = err or cp.wait_hooks_save(cp.RUNTIME, plan["updates"])
@@ -2577,6 +2594,15 @@ class SettingsDialog(QDialog):
         # 주간 페이스(TOK-94)
         weekly_pace = check(t("s_weekly_pace"), nx, self.PHT - 198, cp.ALERTS_COL_W,
                             cp.config_bool(R.get("weekly_pace"), True))
+        # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
+        leftover = check(t("s_leftover_alert"), nx, self.PHT - 108, cp.ALERTS_COL_W,
+                         cp.config_bool(R.get("leftover_alert"), True))
+        label(t("s_leftover_hours"), nx + 20, self.PHT - 138, 200)
+        f_lo_hours = field(nx + 230, self.PHT - 140, 60,
+                           f"{cp._leftover_number(R.get('leftover_hours'), cp.LEFTOVER_HOURS):g}")
+        label(t("s_leftover_pct"), nx + 20, self.PHT - 168, 200)
+        f_lo_pct = field(nx + 230, self.PHT - 170, 60,
+                         f"{cp._leftover_number(R.get('leftover_pct'), cp.LEFTOVER_PCT):g}")
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
         self.ai_timer.start(1000)
@@ -2597,6 +2623,8 @@ class SettingsDialog(QDialog):
                        "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
                        "reset_react": reset_react,
                        "weekly_pace": weekly_pace,
+                       "leftover_alert": leftover,
+                       "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                        "pet": pet_pop, "pet_ids": pet_ids})
         scr = win.screen() or QApplication.primaryScreen()        # macOS panel.center()
         a = scr.availableGeometry()
