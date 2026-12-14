@@ -26,6 +26,7 @@ import random
 import re
 import sys
 import glob
+import array
 import time
 import ctypes
 import hashlib
@@ -2631,8 +2632,49 @@ _usage_log_lock = threading.Lock()
 _USAGE_MARK_BYTES = 64                 # 읽은 자리 바로 앞 바이트 — 같은 파일이 제자리에서 다시 쓰였는지 본다
 
 
+class _UsageRows:
+    """해석한 줄들을 열(column)로 담는다. 한 칸은 (key, ts, total, noncache, model) 이다.
+
+    줄마다 튜플 둘, 키 튜플 하나와 id 문자열 둘, 수 객체 둘을 따로 두면 그 껍데기가 내용보다 크다(#44).
+    그래서 필드별 목록에 나눠 담고, 가중치는 array 에, 키는 bytes 하나(_usage_key)로 둔다.
+    """
+    __slots__ = ("key", "ts", "total", "noncache", "model")
+
+    def __init__(self, key=(), ts=(), total=(), noncache=(), model=()):
+        self.key = list(key)
+        self.ts = list(ts)
+        self.total = array.array("d", total)
+        self.noncache = array.array("d", noncache)
+        self.model = list(model)
+
+    def __len__(self):
+        return len(self.key)
+
+    def columns(self):
+        return self.key, self.ts, self.total, self.noncache, self.model
+
+    def add(self, key, ts, total, noncache, model):
+        if self.key and key == self.key[-1]:
+            key = self.key[-1]           # 같은 요청의 이어지는 줄은 키를 한 번만 든다
+        self.key.append(key)
+        self.ts.append(ts)
+        self.total.append(total)
+        self.noncache.append(noncache)
+        self.model.append(model)
+
+    def copy(self):
+        return _UsageRows(*self.columns())
+
+    def since(self, start):
+        """start 이후의 줄만. 뺄 것이 없으면 자신을 그대로 준다."""
+        if not self.ts or min(self.ts) >= start:
+            return self
+        keep = [i for i, ts in enumerate(self.ts) if ts >= start]
+        return _UsageRows(*([column[i] for i in keep] for column in self.columns()))
+
+
 class _UsageLogFile:
-    """로그 파일 하나의 캐시. rows / tail 의 한 칸은 (key, entry) 다.
+    """로그 파일 하나의 캐시.
 
     rows 는 줄 끝("\n" 또는 홀로 선 "\r")까지 온 줄(다시 읽지 않는다), tail 은 아직 끝나지 않은 마지막
     줄이다 — 전체 파싱처럼 세되 offset 을 넘기지 않아, 줄이 완성되면 그 자리부터 다시 읽는다.
@@ -2640,11 +2682,21 @@ class _UsageLogFile:
     __slots__ = ("ident", "size", "mtime_ns", "offset", "mark", "floor", "rows", "tail")
 
 
-def _usage_row(line, since):
-    """로그 한 줄 → (key, (timestamp, total, model, noncache)). 셀 것이 없으면 None.
+def _usage_key(mid, rid):
+    """(message.id, requestId) → 중복 판단 키 하나. 둘 다 없으면 None(판단 불가).
 
-    key 는 (message.id, requestId), 둘 다 없으면 None(중복 판단 불가).
+    둘 다 문자열이면 NUL 로 이은 bytes(작다), 그 밖(하나가 없거나 NUL 이 든 값)은 튜플 그대로 — bytes 와
+    튜플은 서로 같아지지 않고, 어느 쪽도 다른 (mid, rid) 를 같은 키로 만들지 않는다.
     """
+    if mid is not None and rid is not None and "\0" not in mid and "\0" not in rid:
+        return (mid + "\0" + rid).encode("utf-8", "surrogatepass")
+    if mid is None and rid is None:
+        return None
+    return (mid, rid)
+
+
+def _usage_row(line, since):
+    """로그 한 줄 → (key, ts, total, noncache, model). 셀 것이 없으면 None. key 는 _usage_key."""
     line = line.strip()
     if not line:
         return None
@@ -2700,8 +2752,7 @@ def _usage_row(line, since):
     # seen 에 넣는 순간 TypeError 로 집계가 통째로 죽는다.
     if not all(x is None or isinstance(x, str) for x in (mid, rid)):
         return None
-    key = None if (mid, rid) == (None, None) else (mid, rid)
-    return key, (ts, total, sys.intern(model.lower()), noncache)
+    return _usage_key(mid, rid), ts, total, noncache, sys.intern(model.lower())
 
 
 def _refresh_usage_log(path, since, cached):
@@ -2720,19 +2771,21 @@ def _refresh_usage_log(path, since, cached):
     if cached is not None and (st.st_size, st.st_mtime_ns) == (cached.size, cached.mtime_ns):
         open(path, "rb").close()
         if since > cached.floor:       # 창이 앞으로 갔다 — 빠진 줄은 메모리에서만 버린다
-            cached.rows = [r for r in cached.rows if r[1][0] >= since]
-            cached.tail = [r for r in cached.tail if r[1][0] >= since]
+            cached.rows = cached.rows.since(since)
+            cached.tail = cached.tail.since(since)
             cached.floor = since
         return cached
     with open(path, "rb") as f:
-        offset, mark, rows = 0, b"", []
+        offset, mark, rows = 0, b"", _UsageRows()
         if cached is not None and st.st_size > cached.size:
             f.seek(cached.offset - len(cached.mark))
             if f.read(len(cached.mark)) == cached.mark:
                 offset, mark = cached.offset, cached.mark
-                rows = [r for r in cached.rows if r[1][0] >= since]
+                rows = cached.rows.since(since)
+                if rows is cached.rows:
+                    rows = rows.copy()         # 읽다 실패해도 캐시의 것은 그대로
         f.seek(offset)
-        tail = []
+        tail = _UsageRows()
         # 바이너리로 먼저 자르고 그다음 해독한다 — 읽은 경계가 글자 중간에 걸리지 않는다.
         for raw in f:
             # 바이너리 반복은 b"\n" 에서만 끊는다. 텍스트 모드는 홀로 선 "\r" 에서도 줄을 나누므로, "\n" 없이
@@ -2744,7 +2797,7 @@ def _refresh_usage_log(path, since, cached):
                 for line in part.decode("utf-8", "ignore").replace("\r", "\n").split("\n"):
                     row = _usage_row(line, since)
                     if row is not None:
-                        out.append(row)
+                        out.add(*row)
             offset += end
             mark = (mark + raw[max(0, end - _USAGE_MARK_BYTES):end])[-_USAGE_MARK_BYTES:]
     fresh = _UsageLogFile()
@@ -2777,7 +2830,8 @@ def parse_usage_entries(since: datetime):
                 continue
             live[path] = log
             for rows in (log.rows, log.tail):
-                for key, entry in rows:
+                for key, ts, total, noncache, model in zip(*rows.columns()):
+                    entry = (ts, total, model, noncache)
                     if key is None:       # 키가 없으면 중복 판단 불가 → 그대로 집계
                         entries.append(entry)
                         continue

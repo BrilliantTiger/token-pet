@@ -858,6 +858,32 @@ class CarriageReturnTests(_Corpus):
         self.assertEqual(self.totals(self.check()), [5.0, 10.0, 15.0])
 
 
+class CompactRowTests(_Corpus):
+    """캐시를 작게 담는 표현(#44 메모리)이 값을 바꾸지 않는다. NOT A GATE — 1b57537 에서도 초록."""
+
+    def row(self, seconds, mid, rid, out, tz=UTC, cache_read=0):
+        at = T0 + timedelta(seconds=seconds, microseconds=123457)
+        return usage_record(timestamp=at.astimezone(tz), message_id=mid, request_id=rid,
+                            output_tokens=out, cache_read_input_tokens=cache_read)
+
+    def test_each_row_keeps_its_own_utc_offset(self):
+        kst = timezone(timedelta(hours=9))
+
+        def stamps(rows):
+            return [row[0].isoformat() for row in rows]    # == 는 순간값만 봐서 시간대를 못 가린다
+
+        self.write("a.jsonl", self.row(0, "m1", "r1", 1), self.row(1, "m2", "r2", 2, kst, cache_read=3))
+        self.assertEqual(stamps(self.check()), stamps(full_parse(EARLY)))
+        self.append("a.jsonl", self.row(2, "m3", "r3", 3, kst), self.row(3, "m4", "r4", 4))
+        self.assertEqual(stamps(self.check()), stamps(full_parse(EARLY)))
+
+    def test_ids_that_only_look_alike_stay_apart(self):
+        self.write("a.jsonl",
+                   self.row(0, None, "r", 1), self.row(1, "", "r", 2),
+                   self.row(2, "a\0b", "c", 3), self.row(3, "a", "b\0c", 4))
+        self.assertEqual(self.totals(self.check()), [5.0, 10.0, 15.0, 20.0])
+
+
 class CacheBoundTests(_Corpus):
     """캐시는 창 안의 줄만 들고 있다(구현 검사 — 내부 이름에 기댄다)."""
 

@@ -508,7 +508,9 @@ touched recently can hold ancient records, so never treat "the file is recent" a
 evidence that its records are in the window.
 
 **The parser reads incrementally (issue #44), and its output must equal a full parse.**
-`_usage_log_cache` holds, per file, the in-window rows already decoded plus the read offset.
+`_usage_log_cache` holds, per file, the in-window rows already decoded plus the read offset. The
+rows are kept compact (`_UsageRows`: one list or array per field, one `bytes` key per request) and
+the returned tuples are built on every call.
 Every refresh stats every file. One whose identity, size and mtime are unchanged is still
 opened, only to check that it can be read — nothing is decoded — and one that cannot be opened
 is skipped, as a full parse skips it. A file that grew, has the same identity and still has the
