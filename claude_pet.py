@@ -5217,7 +5217,11 @@ def summary_click_action(*, status_key, in_pill, click_count, moved):
 # **시작할 때**만 쓰고, ``t`` 는 **비울 때**(0)도 쓴다. 설정 저장·더블클릭·로그인이 도는 조회 도중에 비우거나
 # 새 조회를 시작하면 옛 조회의 결과는 들어가지 않는다. 시작 시각이 같은 두 조회는 번호로 가른다.
 # 실패를 짧게 캐시하는 것은 ``t`` 가 아니라 ``ttl`` 로 한다.
+# 저장은 확인과 쓰기가 한 단계다(``_usage_cache_lock``, 시작의 쓰기도 같은 잠금) — 그 사이에 새 조회가 시작해
+# 저장하지 못한다. 잠금은 이 dict 조작에만 건다(망·CLI·파일 작업은 밖). 비우기(``t = 0``)는 잠그지 않는다:
+# 저장은 ``t`` 를 쓰지 않으므로, 확인과 쓰기 사이에 비워도 저장 직후에 비운 것과 같다.
 _usage_fetch_ids = itertools.count(1)      # next() 는 한 번의 C 호출이라 두 스레드가 같은 번호를 받지 않는다
+_usage_cache_lock = threading.Lock()
 
 
 def _usage_cache_fresh(cache, now):
@@ -5227,14 +5231,16 @@ def _usage_cache_fresh(cache, now):
 def _usage_cache_begin(cache, now):
     """조회 하나를 시작하고 (시작 시각, 번호) 를 돌려준다. 저장할 때 이 값을 넘긴다."""
     stamp = (now, next(_usage_fetch_ids))
-    cache.update(ttl=OAUTH_CACHE_SEC, t=now, fetch_id=stamp[1])   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    with _usage_cache_lock:
+        cache.update(ttl=OAUTH_CACHE_SEC, t=now, fetch_id=stamp[1])   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
     return stamp
 
 
 def _usage_cache_store(cache, stamp, got):
     """stamp 조회의 결과를 넣는다. 그 사이 캐시를 비웠거나 새 조회가 시작됐으면 넣지 않는다."""
-    if (cache["t"], cache.get("fetch_id")) == stamp:
-        cache.update(got)
+    with _usage_cache_lock:
+        if (cache["t"], cache.get("fetch_id")) == stamp:
+            cache.update(got)
 
 
 def fetch_exact_usage():

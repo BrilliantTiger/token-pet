@@ -951,12 +951,18 @@ from the values already fetched.
 can arrive while a fetch is in flight, and a sign-in fetches beside the worker. A fetch writes the
 cache's `t` (its start time, which decides freshness) and `fetch_id` (a process-wide number that
 tells apart two fetches that started at the same `time.time()` value) only when it starts
-(`_usage_cache_begin()`); a failed one shortens `ttl`, not `t`. Its results are stored only while
-the cache still holds both (`_usage_cache_store()`): after a reset, or once a newer fetch has
-started, they are returned to the caller and not cached. The call after a reset asks the server
-again. Once a newer fetch has started, calls within the cache's `ttl` (180 s, 60 s after most failures)
-get what the cache holds without a new request: the previous values while that fetch is in flight,
-its answer after it.
+(`_usage_cache_begin()`); a failed one never writes `t`, and may shorten `ttl` to 60 s — not
+after `http:429`, and not for Codex without a token, which keep 180 s (a Claude fetch with no
+token sends no request, so its `ttl` follows the earlier `OAUTH_STATUS["last_error"]`: 180 s when
+that is unset or `http:429`, else 60 s). Its results are stored only while the cache still holds
+both (`_usage_cache_store()`). That check and the write are one step under `_usage_cache_lock`,
+and `_usage_cache_begin()` writes under the same lock, so no newer fetch can start and store in
+between: after a reset, or once a newer fetch has started, the older results are returned to the
+caller and not cached. A reset (`t = 0`) takes no lock; one that lands between the check and the
+write leaves the same state as one just after the store, because a store never writes `t`. The
+call after a reset asks the server again. Once a newer fetch has started, calls within the cache's
+`ttl` (180 s, 60 s after most failures) get what the cache holds without a new request: the
+previous values while that fetch is in flight, its answer after it.
 
 **Onboarding is decided by the token, not by the logs.** `compute_onboard_state(oauth,
 has_token)` returns None in API mode, when there are server rows, or when a Claude OAuth
