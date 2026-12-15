@@ -9,7 +9,8 @@
    그대로 옮긴 독립 판정자)과 같아야 하고, 바뀌지 않은 줄은 다시 해석하지 않아야 한다.
 
 리뷰 1라운드에서 더한 것: 조회 중에 비운 캐시, 못 여는 파일, 홀로 선 CR — 이 세 갈래의 게이트는
-1b57537(PR 의 첫 구현)에서 빨갛다.
+1b57537(PR 의 첫 구현)에서 빨갛다. 리뷰 2라운드에서 더한 것: 학습하는 행과 응답 키의 짝(로그를 읽는
+동안·뒤처진 조회), 같은 시각에 시작한 조회 — 90814cd 에서 빨갛다(겹침이 없는 두 건은 NOT A GATE).
 
 게이트와 아닌 것: 동등성 시험(``IncrementalEquivalenceTests``)은 바뀌기 전 코드에서도 초록이다 —
 전체 파싱은 자기 자신과 같다. **NOT A GATE / 회귀 방지**이고, 증분 구현이 틀렸을 때 잡는 것이 목적이다.
@@ -459,6 +460,255 @@ class UsageRefreshHelperTests(unittest.TestCase):
         ran = threading.Event()
         self.assertTrue(cp.start_usage_refresh(state, ran.set))
         self.assertTrue(ran.wait(5))
+
+
+# ═════════════════════ 1c. 학습하는 행과 응답 키의 짝 · 같은 시각의 조회 ═════════════════════
+#
+# 리뷰 2라운드: 워커는 조회한 행을 들고 로그를 읽은 뒤에야 캐시의 ``ok_t`` 를 읽었다. 그 사이 다른
+# 응답이 캐시에 들어가면 옛 행이 새 키와 짝지어져, 새 응답의 학습이 건너뛰어졌다. 여기서는 **진짜**
+# 조회 함수와 **진짜** ``learn_server_limits`` 를 두 플랫폼의 진짜 워커로 돌리고, 서버만 대역이다.
+
+class SlowEntries(SlowUsage):
+    """``SlowUsage`` 와 같되 창 안의 로그 1건(가중 1000)을 준다 — 학습 값이 생긴다."""
+
+    def __call__(self, *args, **kwargs):
+        got = super().__call__(*args, **kwargs)
+        got["rows"] = [(got["now"] - timedelta(seconds=10), 1000.0, "opus", 1000.0)]
+        return got
+
+
+class LearnServer:
+    """서버 대역. n 번째 답은 answers[n-1](None = 망 오류), ``block`` 의 호출은 release() 까지 막힌다."""
+
+    def __init__(self, *answers, block=()):
+        self.answers, self.block = answers, set(block)
+        self.calls, self.gate = 0, threading.Event()
+        self.reset = datetime.now(UTC) + timedelta(hours=1)
+        self._lock = threading.Lock()
+
+    def answer(self):
+        with self._lock:
+            self.calls += 1
+            n = self.calls
+        if n in self.block:
+            self.gate.wait(15)
+        return self.answers[min(n, len(self.answers)) - 1]
+
+
+def serve_learning(testcase, provider, server):
+    """``serve`` 와 같되 행이 학습되는 모양이다: 세션 라벨은 지금 로케일, 리셋 시각은 창 안."""
+    serve(testcase, provider, server)
+
+    def oauth():
+        pct = server.answer()
+        cp.OAUTH_STATUS["last_error"] = None if pct is not None else "net"
+        cp._oauth_last_call["transient"] = pct is None
+        return None if pct is None else [(cp.t("session"), pct, server.reset, None)]
+
+    def urlopen(request, timeout=None):
+        pct = server.answer()
+        if pct is None:
+            raise urllib.error.URLError("synthetic")
+        window = {"used_percent": pct, "limit_window_seconds": 18000,
+                  "reset_at": int(server.reset.timestamp())}
+        return _Response(json.dumps({"rate_limit": {"primary_window": window}}).encode())
+
+    patch = (mock.patch.object(cp, "_fetch_oauth_usage", oauth) if provider == "claude"
+             else mock.patch.object(cp.urllib.request, "urlopen", urlopen))
+    patch.start()
+    testcase.addCleanup(patch.stop)
+
+
+class _FrozenClock:
+    """``claude_pet`` 이 보는 ``time`` 만 대신한다: ``time()`` 은 고정, 나머지는 진짜."""
+
+    def __init__(self, at):
+        self._at = at
+
+    def time(self):
+        return self._at
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
+class _LearnKey:
+    """학습하는 행과 키는 같은 응답의 것이고, 새 응답은 한 번만 배운다. 두 플랫폼·두 제공자.
+
+    ``learn_lane`` 에 들어간 (레인, %) 를 그대로 적는다 — 값만 보면 '새 값을 두 번'과 '한 번'이
+    같다(EMA 로 5,000 + 5,000 = 5,000).
+    """
+
+    LANE = {"claude": "session", "codex": "codex_session"}
+
+    def setUp(self):
+        self.slow = SlowEntries()
+        self.side_calls, self.learned_calls = [], []
+        self.addCleanup(self.slow.open_all)
+        real = cp.learn_lane
+
+        def record(learned, lane, pct, *args, **kwargs):
+            self.learned_calls.append((lane, float(pct)))
+            return real(learned, lane, pct, *args, **kwargs)
+
+        for patch in (mock.patch.object(cp, "learn_lane", record), mock.patch.dict(cp.LEARNED_LIMITS)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        cp.LEARNED_LIMITS.clear()
+
+    def start(self, provider, *answers, block=()):
+        self.provider = provider
+        self.fetch_name, _key, cache_name = _ResetDuringFetch.VALUE[provider]
+        self.cache = getattr(cp, cache_name)
+        self.server = LearnServer(*answers, block=block)
+        serve_learning(self, provider, self.server)
+        self.make(real=(self.fetch_name, "learn_server_limits"))
+
+    def newer_response_during_the_pass(self):
+        """설정 저장·로그인과 같은 일: 캐시를 비우고 직접 조회한 뒤 새로 고침을 청한다."""
+        time.sleep(0.05)                  # 두 조회의 시작 시각이 달라야 한다(굵은 시계)
+        self.cache["t"] = 0.0
+        getattr(cp, self.fetch_name)()
+        self.refresh()
+
+    def assert_learned(self, *pcts):
+        lane = self.LANE[self.provider]
+        self.assertEqual(self.learned_calls, [(lane, float(p)) for p in pcts])
+
+    def finish(self, passes):
+        self.assertTrue(wait_for(lambda: self.applied() == passes),
+                        "pass %d was never applied (applied=%r)" % (passes, self.applied()))
+
+    # ── (a) 워커 자신의 조회가 뒤처진다: 새 응답이 먼저 끝난다 ──────────────────
+    def superseded_fetch(self, provider, late):
+        self.start(provider, late, 20, block=(1,))
+        self.slow.open_all()
+        self.refresh()
+        self.assertTrue(wait_for(lambda: self.server.calls == 1))
+        self.newer_response_during_the_pass()
+        self.server.gate.set()
+        self.finish(2)
+        self.assert_learned(20)
+        self.refresh()                    # 캐시 적중 — 다시 배우지 않는다
+        self.finish(3)
+        self.assert_learned(20)
+
+    def test_claude_a_superseded_success_does_not_take_the_newer_key(self):
+        """Rivals: 옛 행(10%)을 새 키와 짝지어 새 응답을 건너뜀(10,000) / 새 응답을 두 번 배움."""
+        self.superseded_fetch("claude", 10)
+        self.assertAlmostEqual(cp.LEARNED_LIMITS["session"], 5000.0)
+
+    def test_codex_a_superseded_success_does_not_take_the_newer_key(self):
+        self.superseded_fetch("codex", 10)
+
+    def test_claude_a_superseded_failure_does_not_consume_the_newer_key(self):
+        """Rival: 행이 없는 옛 패스가 새 키를 '이미 배움'으로 적어, 새 응답을 영영 건너뜀."""
+        self.superseded_fetch("claude", None)
+
+    def test_codex_a_superseded_failure_does_not_consume_the_newer_key(self):
+        self.superseded_fetch("codex", None)
+
+    # ── (b) 워커의 조회는 정상으로 저장됐고, 로그를 읽는 동안 새 응답이 들어온다 ──
+    def newer_during_log_parse(self, provider):
+        self.start(provider, 10, 20)
+        self.refresh()
+        self.assertTrue(wait_for(lambda: self.slow.calls == 1))     # 조회는 끝났고 로그를 읽는 중
+        self.newer_response_during_the_pass()
+        self.slow.release(1)
+        self.assertTrue(wait_for(lambda: self.slow.calls == 2))
+        self.slow.release(2)
+        self.finish(2)
+        self.assert_learned(20)
+
+    def test_claude_a_newer_response_during_the_log_parse(self):
+        self.newer_during_log_parse("claude")
+        self.assertAlmostEqual(cp.LEARNED_LIMITS["session"], 5000.0)
+
+    def test_codex_a_newer_response_during_the_log_parse(self):
+        self.newer_during_log_parse("codex")
+
+    # ── 겹침이 없을 때는 그대로다 ─────────────────────────────────────────
+    def no_overlap(self, provider):
+        """NOT A GATE — 수정 전에도 초록이다. Rival: 짝 검사가 정상 경로까지 막음."""
+        self.start(provider, 10, None, 30)
+        self.slow.open_all()
+        for n, expected in ((1, (10,)), (2, (10,))):          # 첫 응답, 캐시 적중
+            self.refresh()
+            self.finish(n)
+            self.assert_learned(*expected)
+        self.cache["t"] = 0.0                                 # 일시 실패: 직전 값 유지, 다시 안 배움
+        self.refresh()
+        self.finish(3)
+        self.assertEqual(self.server.calls, 2)
+        self.assert_learned(10)
+        self.cache["t"] = 0.0
+        self.refresh()
+        self.finish(4)
+        self.assert_learned(10, 30)
+
+    def test_claude_without_overlap_each_response_is_learned_once(self):
+        self.no_overlap("claude")
+
+    def test_codex_without_overlap_each_response_is_learned_once(self):
+        self.no_overlap("codex")
+
+    # ── 같은 time.time() 값 ────────────────────────────────────────────
+    def same_clock_value(self, provider):
+        clock = mock.patch.object(cp, "time", _FrozenClock(time.time()))
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.start(provider, 10, 20)
+        self.slow.open_all()
+        self.refresh()
+        self.finish(1)
+        self.cache["t"] = 0.0
+        self.refresh()
+        self.finish(2)
+        self.assert_learned(10, 20)
+
+    def test_claude_two_responses_with_one_clock_value_are_both_learned(self):
+        """Rival: 학습 키가 조회 시작 시각이라, 같은 값이면 둘째 응답을 '이미 배움'으로 건너뜀."""
+        self.same_clock_value("claude")
+
+    def test_codex_two_responses_with_one_clock_value_are_both_learned(self):
+        self.same_clock_value("codex")
+
+
+class MacLearnKeyTests(_LearnKey, unittest.TestCase):
+    make = MacRefreshWorkerTests.make
+
+
+class WindowsLearnKeyTests(_LearnKey, unittest.TestCase):
+    make = WindowsRefreshWorkerTests.make
+
+
+class SameStartValueTests(unittest.TestCase):
+    """같은 ``time.time()`` 값에 시작한 두 조회: 늦게 끝난 옛 조회가 새 결과를 덮지 않는다."""
+
+    def run_same_stamp(self, provider):
+        fetch_name, _key, cache_name = _ResetDuringFetch.VALUE[provider]
+        server = LearnServer(10, 20, block=(1,))
+        serve_learning(self, provider, server)
+        clock = mock.patch.object(cp, "time", _FrozenClock(time.time()))
+        clock.start()
+        self.addCleanup(clock.stop)
+        fetch, cache = getattr(cp, fetch_name), getattr(cp, cache_name)
+        older = threading.Thread(target=fetch, daemon=True)
+        older.start()
+        self.assertTrue(wait_for(lambda: server.calls == 1))
+        cache["t"] = 0.0
+        value = lambda: (fetch() or [("", None)])[0][1]
+        self.assertEqual(value(), 20)
+        server.gate.set()
+        older.join(5)
+        self.assertEqual(value(), 20, "the older fetch overwrote the newer one")
+        self.assertEqual(server.calls, 2)
+
+    def test_claude_same_start_value(self):
+        self.run_same_stamp("claude")
+
+    def test_codex_same_start_value(self):
+        self.run_same_stamp("codex")
 
 
 # ═════════════════════════════ 2. 로그 증분 읽기 ═════════════════════════════
