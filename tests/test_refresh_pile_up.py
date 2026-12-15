@@ -711,6 +711,82 @@ class SameStartValueTests(unittest.TestCase):
         self.run_same_stamp("codex")
 
 
+class _PausingCache(dict):
+    """``pause`` 스레드가 저장 전 확인에서 ``fetch_id`` 를 읽은 **뒤** ``resume`` 까지 한 번 멈춘다.
+
+    값을 읽고 나서 막는다 — 읽기 전에 막으면 새 조회가 번호를 먼저 바꿔 옛 저장이 거절되고,
+    경쟁이 드러나지 않는다.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pause = None
+        self.paused, self.resume = threading.Event(), threading.Event()
+
+    def get(self, key, default=None):
+        value = super().get(key, default)
+        if key == "fetch_id" and threading.current_thread() is self.pause:
+            self.pause = None
+            self.paused.set()
+            self.resume.wait(10)
+        return value
+
+
+class PausedStoreTests(unittest.TestCase):
+    """옛 조회가 저장 전 확인과 쓰기 사이에서 멈춰도, 그 사이에 시작한 새 조회의 값·학습 키·ttl 이 남는다.
+
+    Rivals: 확인과 쓰기가 따로(옛 값이 덮음) / 저장만 잠금(늦은 실패의 60초 ttl 이 새 조회의 180초를
+    덮음) / 시작만 잠금(옛 값이 덮음). 새 조회는 확인·쓰기가 한 단계면 옛 저장이 끝날 때까지 기다리므로
+    끝나기를 짧게만 기다린 뒤 옛 조회를 놓아 준다.
+    """
+
+    ROWS = {"claude": "gauges", "codex": "rows"}
+
+    def run_paused_store(self, provider, late):
+        """late: 늦게 저장하는 옛 조회의 답(None = 일시 실패, 직전 10% 를 유지해 저장한다)."""
+        fetch_name, _key, cache_name = _ResetDuringFetch.VALUE[provider]
+        server = LearnServer(10, late, 20)
+        serve_learning(self, provider, server)
+        cache = _PausingCache(getattr(cp, cache_name))
+        patch = mock.patch.object(cp, cache_name, cache)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(cache.resume.set)
+        fetch = getattr(cp, fetch_name)
+        fetch()                                  # 직전 성공 값 10%
+        cache["t"] = 0.0
+        older = threading.Thread(target=fetch, daemon=True)
+        cache.pause = older
+        older.start()
+        self.assertTrue(cache.paused.wait(5), "the older store never checked the cache")
+        cache["t"] = 0.0                         # 설정 저장·로그인처럼 비우고 새로 조회한다
+        newer = threading.Thread(target=fetch, daemon=True)
+        newer.start()
+        newer.join(1.0)
+        cache.resume.set()
+        older.join(5)
+        newer.join(5)
+        self.assertFalse(older.is_alive() or newer.is_alive(), "a fetch never finished")
+        self.assertEqual(server.calls, 3)
+        self.assertEqual(
+            {"pct": cache[self.ROWS[provider]][0][1],
+             "key of the newer fetch": (cache["ok_t"], cache["ok_id"]) == (cache["t"], cache["fetch_id"]),
+             "ttl": cache["ttl"]},
+            {"pct": 20, "key of the newer fetch": True, "ttl": cp.OAUTH_CACHE_SEC})
+
+    def test_claude_late_success(self):
+        self.run_paused_store("claude", 15)
+
+    def test_claude_late_transient_failure(self):
+        self.run_paused_store("claude", None)
+
+    def test_codex_late_success(self):
+        self.run_paused_store("codex", 15)
+
+    def test_codex_late_transient_failure(self):
+        self.run_paused_store("codex", None)
+
+
 # ═════════════════════════════ 2. 로그 증분 읽기 ═════════════════════════════
 
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
