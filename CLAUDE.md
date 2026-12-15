@@ -66,6 +66,7 @@ invites the reader to reason from it.
 | --- | --- |
 | `claude_pet.py` | The application. Everything below the UI layer lives here too. |
 | `tests/test_log_estimate.py` | Unit tests for the Claude Code log parser that spike detection stands on (`parse_usage_entries`, `_weigh_usage`, `compute_usage`'s spike snapshot). The name is historical: nothing it covers produces a displayed number any more. |
+| `tests/test_refresh_pile_up.py` | Issue #44: the usage worker runs one at a time on both platforms (the real `refresh_` and `PetWindow.refresh` are taken out of the source and run with a blocking fake), and the incremental `parse_usage_entries` returns what a full parse returns while not decoding old lines again — unreadable files and CR line endings included. Also: a usage cache emptied while a fetch runs is asked again, a late older fetch does not overwrite a newer one (also when both started at the same clock value), and rows are learned only with their own answer's key — real fetch and real learning in both platforms' workers. Synthetic logs in a temp directory only. |
 | `tests/test_codex_usage.py` | Codex usage rows, the Codex session-log parser (`parse_codex_entries`), `codex_spikes`, and the OpenAI cost client (`fetch_codex_cost`). It is in the Windows CI job's list, so it runs on real Windows too. |
 | `tests/test_server_only_usage.py` | Gates for the server-only change: no estimate anywhere, learned spike limits (`learn_limit`, `learn_lane`, `learn_server_limits`), per-provider spikes and API mode, the server-value reset jump, gauge filters, the two-section settings plan, the Codex menu items. |
 | `tests/test_settings_and_install.py` | Counterexample tests for the settings transaction, the bundled-pet seed, and the updater. Most are written to fail against a specific wrong implementation — read the test before changing the code it pins. |
@@ -465,9 +466,9 @@ against main transcripts alone produces a **false all-clear**, because that is w
 bug is hardest to see. This instruction does not weaken if the observation turns out
 false; it was never resting on it.
 
-**3. Filter by record timestamp *before* consulting the dedup set.** `parse_usage_entries()`
-parses the timestamp and applies `if ts < since: continue` *before* it looks the
-`(message.id, requestId)` key up in `seen`. If the order were reversed, an out-of-window
+**3. Filter by record timestamp *before* consulting the dedup set.** `_usage_row()`
+parses the timestamp and drops `ts < since` (and `parse_usage_entries()` prunes cached rows the
+same way) *before* the `(message.id, requestId)` key is looked up in `seen`. If the order were reversed, an out-of-window
 row would claim the key first, and the in-window row for the same message would then be
 dropped as a duplicate — silently deleting real usage from the window.
 
@@ -505,6 +506,25 @@ whose mtime predates `since` purely to avoid opening them. It is an optimization
 correctness boundary — **the per-record timestamp check is the real gate.** A file
 touched recently can hold ancient records, so never treat "the file is recent" as
 evidence that its records are in the window.
+
+**The parser reads incrementally (issue #44), and its output must equal a full parse.**
+`_usage_log_cache` holds, per file, the in-window rows already decoded plus the read offset. The
+rows are kept compact (`_UsageRows`: one list or array per field, one `bytes` key per request) and
+the returned tuples are built on every call.
+Every refresh stats every file. One whose identity, size and mtime are unchanged is still
+opened, only to check that it can be read — nothing is decoded — and one that cannot be opened
+is skipped, as a full parse skips it. A file that grew, has the same identity and still has the
+same bytes just before the offset is decoded from the offset only. It is read whole when it was
+replaced (another `st_dev`/`st_ino`), shrank, changed without growing, no longer has those
+bytes (rewritten in place), or when `since` is earlier than the horizon its rows were pruned to.
+A line ends at `\n` or at a lone `\r`, as in text mode; a `\r` that is the file's last byte
+waits for a possible `\n`. A line that has not ended is counted the way a full parse counts
+it, but the offset does not move past it. Deduplication
+(invariant 1) and the stable sort are redone over all cached rows in file and line order on
+every call — never per file ahead of time, because which row survives depends on `since`
+(invariant 3). Rows and files that leave the window, and deleted files, are dropped. Not
+detected: a rewrite that keeps both the size and the mtime, and one that grows the file while
+keeping the bytes just before the offset.
 
 ### Codex session logs
 
@@ -927,6 +947,23 @@ at parse time); a `codex_mode` switch or a changed `openai_admin_key` resets the
 gauges, show toggles, budgets, sensitivity, greeting and pet reset nothing — the pill redraws
 from the values already fetched.
 
+**An emptied cache stays emptied (issue #44).** The usage worker runs one at a time, so a reset
+can arrive while a fetch is in flight, and a sign-in fetches beside the worker. A fetch writes the
+cache's `t` (its start time, which decides freshness) and `fetch_id` (a process-wide number that
+tells apart two fetches that started at the same `time.time()` value) only when it starts
+(`_usage_cache_begin()`); a failed one never writes `t`, and may shorten `ttl` to 60 s — not
+after `http:429`, and not for Codex without a token, which keep 180 s (a Claude fetch with no
+token sends no request, so its `ttl` follows the earlier `OAUTH_STATUS["last_error"]`: 180 s when
+that is unset or `http:429`, else 60 s). Its results are stored only while the cache still holds
+both (`_usage_cache_store()`). That check and the write are one step under `_usage_cache_lock`,
+and `_usage_cache_begin()` writes under the same lock, so no newer fetch can start and store in
+between: after a reset, or once a newer fetch has started, the older results are returned to the
+caller and not cached. A reset (`t = 0`) takes no lock; one that lands between the check and the
+write leaves the same state as one just after the store, because a store never writes `t`. The
+call after a reset asks the server again. Once a newer fetch has started, calls within the cache's
+`ttl` (180 s, 60 s after most failures) get what the cache holds without a new request: the
+previous values while that fetch is in flight, its answer after it.
+
 **Onboarding is decided by the token, not by the logs.** `compute_onboard_state(oauth,
 has_token)` returns None in API mode, when there are server rows, or when a Claude OAuth
 token exists — a token without rows is an outage, and telling that user to sign in would be
@@ -945,6 +982,14 @@ leave it alone). A provider whose key equals the one recorded at its last learni
 the EMA is not re-applied to a cached row nor to the last values kept through a transient failure.
 Do not key this on `t`: every attempt rewrites `t`, so a kept answer would be learned again. `None` (as `--report` passes) always learns. With no server rows at all,
 `--report` prints `r_no_server_rows`.
+
+**A row is learned only with its own answer's key.** The worker reads the logs between its fetch and
+`learn_server_limits()`, so it also passes the caches (`claude_cache=`, `codex_cache=`). A provider
+is learned only when its rows are the very object the cache holds at that moment. If another fetch
+(a sign-in's direct call) has replaced them, or this fetch's store was refused, the rows and `ok_t`
+belong to different answers: nothing is learned or recorded, and a later pass learns the newer
+answer once. The recorded key also carries `ok_id`, the successful fetch's number, so two answers
+with the same start time are both learned.
 
 **The token cache is source-aware and re-validates without prompting.** `_oauth_token_cache`
 records where the token came from (`src`: `file`, `cli`, `native`), the credentials file's
@@ -1342,10 +1387,22 @@ usual source of wrong statements about this app:
 | Timer | Interval | What it does |
 | --- | --- | --- |
 | `tick:` | `TICK = 0.05` (20 Hz) | **Renders only.** `tick_()` reads `state["stats"]`, picks a mood, advances the animation frame. It never calls `compute_usage()`. |
-| `refresh:` | `REFRESH_SEC = 30` | Spawns a daemon thread whose `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
+| `refresh:` | `REFRESH_SEC = 30` | Hands `work()` to `start_usage_refresh()`, which runs it on a daemon thread, **one at a time**. `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
 
-So: **server values and the spike snapshot are refreshed once per 30 seconds on a background
-thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
+**One usage worker at a time, on both platforms (issue #44).** While a pass runs, a new
+request — a tick, a double-click, a settings save — starts no second thread; it sets one
+"again" mark, and exactly one more pass follows when the running one ends, also when it ended
+in an exception. The generation number is taken by `work()` as it starts
+(`begin_refresh_generation()` on macOS, `_refresh_gen` on Windows), so a skipped tick does not
+supersede the running pass and a slow pass's result is still applied; a settings save bumps the
+generation itself, which drops the running result. `start_gemini_refresh()` and
+`start_app_cli_updates()` are still called on every request, outside this guard. Until a pass
+returns there are no further usage refreshes, so a new blocking call in `work()` needs a
+timeout. (The native Keychain read is not such a call: it runs on its own daemon thread and
+`_keychain_token_native_bounded()` waits for it at most `NATIVE_WAIT_SEC`.)
+
+So: **server values and the spike snapshot are refreshed every 30 seconds — or as soon as a
+slower pass allows — on a background thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
 paths — a priming `refresh_(None)` at startup and a manual refresh on double-click — and a
 settings save starts one. Saving settings itself reads no logs (there is no limit to
 back-solve any more). The Windows port's `PetWindow.refresh()` runs the same sequence on a

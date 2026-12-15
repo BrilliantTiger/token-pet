@@ -1208,9 +1208,6 @@ class PetWindow(QWidget):
 
     # ── 사용량 새로고침 (30초, 백그라운드 스레드) ──
     def refresh(self):
-        with self._refresh_lock:
-            self._refresh_gen += 1
-            gen = self._refresh_gen
         # Gemini 는 agy(프로세스)에게 묻는다 — 자기 스레드에서 받아 state 에 직접 넣는다. agy 가 느려도
         # Claude·Codex 값을 붙들지 않게, 그리고 Gemini 를 숨기면 아무것도 띄우지 않게(그 함수가 맡는다).
         cp.start_gemini_refresh(self.state)
@@ -1218,6 +1215,10 @@ class PetWindow(QWidget):
         cp.start_app_cli_updates()
 
         def work():
+            # 이 패스의 세대 번호 — 커밋할 때 더 새 요청이 없는지 본다(macOS 판 refresh_ 와 같다).
+            with self._refresh_lock:
+                self._refresh_gen += 1
+                gen = self._refresh_gen
             values = {}
             try:
                 oauth = cp.fetch_exact_usage()                 # 정확 모드 (180s 캐시)
@@ -1240,10 +1241,12 @@ class PetWindow(QWidget):
                 rows = s.pop("rows", None) or []
                 # 같은 응답에 EMA 를 거듭 걸지 않게 마지막 '성공' 응답의 시각을 키로 넘긴다(macOS 판과 같다) —
                 # 캐시 적중도, 일시 실패로 유지한 직전 값도 같은 키라 다시 배우지 않는다.
+                # 캐시도 넘긴다: 로그를 읽는 동안 응답이 바뀌었으면 옛 행을 새 키로 배우지 않는다.
                 cp.learn_server_limits(oauth, codex, rows, codex_entries,
                                        model_kw=s.get("model_kw"),
                                        claude_fetch=cp._oauth_cache["ok_t"],
-                                       codex_fetch=cp._codex_cache["ok_t"])
+                                       codex_fetch=cp._codex_cache["ok_t"],
+                                       claude_cache=cp._oauth_cache, codex_cache=cp._codex_cache)
                 try:
                     mult = float(cp.RUNTIME.get("spike_mult", 1.0)) or 1.0
                 except (TypeError, ValueError):
@@ -1309,7 +1312,8 @@ class PetWindow(QWidget):
                     self._run_update_check()
             except Exception as e:
                 print(f"[update] periodic check failed: {type(e).__name__}", file=sys.stderr)
-        threading.Thread(target=work, daemon=True).start()
+        # 워커는 한 번에 하나(#44) — 돌고 있으면 띄우지 않고, 끝난 뒤 한 번 더 돈다.
+        cp.start_usage_refresh(self.state, work)
 
     def _color(self, h, a=1.0):
         c = QColor(h)
