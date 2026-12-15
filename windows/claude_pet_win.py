@@ -1241,10 +1241,12 @@ class PetWindow(QWidget):
                 rows = s.pop("rows", None) or []
                 # 같은 응답에 EMA 를 거듭 걸지 않게 마지막 '성공' 응답의 시각을 키로 넘긴다(macOS 판과 같다) —
                 # 캐시 적중도, 일시 실패로 유지한 직전 값도 같은 키라 다시 배우지 않는다.
+                # 캐시도 넘긴다: 로그를 읽는 동안 응답이 바뀌었으면 옛 행을 새 키로 배우지 않는다.
                 cp.learn_server_limits(oauth, codex, rows, codex_entries,
                                        model_kw=s.get("model_kw"),
                                        claude_fetch=cp._oauth_cache["ok_t"],
-                                       codex_fetch=cp._codex_cache["ok_t"])
+                                       codex_fetch=cp._codex_cache["ok_t"],
+                                       claude_cache=cp._oauth_cache, codex_cache=cp._codex_cache)
                 try:
                     mult = float(cp.RUNTIME.get("spike_mult", 1.0)) or 1.0
                 except (TypeError, ValueError):

@@ -66,7 +66,7 @@ invites the reader to reason from it.
 | --- | --- |
 | `claude_pet.py` | The application. Everything below the UI layer lives here too. |
 | `tests/test_log_estimate.py` | Unit tests for the Claude Code log parser that spike detection stands on (`parse_usage_entries`, `_weigh_usage`, `compute_usage`'s spike snapshot). The name is historical: nothing it covers produces a displayed number any more. |
-| `tests/test_refresh_pile_up.py` | Issue #44: the usage worker runs one at a time on both platforms (the real `refresh_` and `PetWindow.refresh` are taken out of the source and run with a blocking fake), and the incremental `parse_usage_entries` returns what a full parse returns while not decoding old lines again — unreadable files and CR line endings included. Also: a usage cache emptied while a fetch runs is asked again, and a late older fetch does not overwrite a newer one. Synthetic logs in a temp directory only. |
+| `tests/test_refresh_pile_up.py` | Issue #44: the usage worker runs one at a time on both platforms (the real `refresh_` and `PetWindow.refresh` are taken out of the source and run with a blocking fake), and the incremental `parse_usage_entries` returns what a full parse returns while not decoding old lines again — unreadable files and CR line endings included. Also: a usage cache emptied while a fetch runs is asked again, a late older fetch does not overwrite a newer one (also when both started at the same clock value), and rows are learned only with their own answer's key — real fetch and real learning in both platforms' workers. Synthetic logs in a temp directory only. |
 | `tests/test_codex_usage.py` | Codex usage rows, the Codex session-log parser (`parse_codex_entries`), `codex_spikes`, and the OpenAI cost client (`fetch_codex_cost`). It is in the Windows CI job's list, so it runs on real Windows too. |
 | `tests/test_server_only_usage.py` | Gates for the server-only change: no estimate anywhere, learned spike limits (`learn_limit`, `learn_lane`, `learn_server_limits`), per-provider spikes and API mode, the server-value reset jump, gauge filters, the two-section settings plan, the Codex menu items. |
 | `tests/test_settings_and_install.py` | Counterexample tests for the settings transaction, the bundled-pet seed, and the updater. Most are written to fail against a specific wrong implementation — read the test before changing the code it pins. |
@@ -948,11 +948,15 @@ gauges, show toggles, budgets, sensitivity, greeting and pet reset nothing — t
 from the values already fetched.
 
 **An emptied cache stays emptied (issue #44).** The usage worker runs one at a time, so a reset
-can arrive while a fetch is in flight. A fetch writes the cache's `t` only when it starts
-(`_usage_cache_begin()`); a failed one shortens `ttl`, not `t`. Its results are stored only if
-`t` still holds its own start time (`_usage_cache_store()`) — after a reset, or once a newer
-fetch has started, they are returned to the caller and not cached, so the next call asks the
-server again.
+can arrive while a fetch is in flight, and a sign-in fetches beside the worker. A fetch writes the
+cache's `t` (its start time, which decides freshness) and `fetch_id` (a process-wide number that
+tells apart two fetches that started at the same `time.time()` value) only when it starts
+(`_usage_cache_begin()`); a failed one shortens `ttl`, not `t`. Its results are stored only while
+the cache still holds both (`_usage_cache_store()`): after a reset, or once a newer fetch has
+started, they are returned to the caller and not cached. The call after a reset asks the server
+again. Once a newer fetch has started, calls within the cache's `ttl` (180 s, 60 s after most failures)
+get what the cache holds without a new request: the previous values while that fetch is in flight,
+its answer after it.
 
 **Onboarding is decided by the token, not by the logs.** `compute_onboard_state(oauth,
 has_token)` returns None in API mode, when there are server rows, or when a Claude OAuth
@@ -972,6 +976,14 @@ leave it alone). A provider whose key equals the one recorded at its last learni
 the EMA is not re-applied to a cached row nor to the last values kept through a transient failure.
 Do not key this on `t`: every attempt rewrites `t`, so a kept answer would be learned again. `None` (as `--report` passes) always learns. With no server rows at all,
 `--report` prints `r_no_server_rows`.
+
+**A row is learned only with its own answer's key.** The worker reads the logs between its fetch and
+`learn_server_limits()`, so it also passes the caches (`claude_cache=`, `codex_cache=`). A provider
+is learned only when its rows are the very object the cache holds at that moment. If another fetch
+(a sign-in's direct call) has replaced them, or this fetch's store was refused, the rows and `ok_t`
+belong to different answers: nothing is learned or recorded, and a later pass learns the newer
+answer once. The recorded key also carries `ok_id`, the successful fetch's number, so two answers
+with the same start time are both learned.
 
 **The token cache is source-aware and re-validates without prompting.** `_oauth_token_cache`
 records where the token came from (`src`: `file`, `cli`, `native`), the credentials file's

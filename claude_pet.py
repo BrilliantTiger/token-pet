@@ -27,6 +27,7 @@ import re
 import sys
 import glob
 import array
+import itertools
 import time
 import ctypes
 import hashlib
@@ -3336,7 +3337,7 @@ def _security_read_blob(timeout):
     except Exception:
         pass
     return None
-_oauth_cache = {"t": 0.0, "gauges": None, "ok_t": None}   # ok_t: 마지막 '성공' 응답 시각(급증 한도 학습 키)
+_oauth_cache = {"t": 0.0, "gauges": None, "ok_t": None}   # ok_t: 마지막 '성공' 응답 시각(급증 한도 학습 키, ok_id 는 그 조회 번호)
 # 토큰은 성공 시 메모리에 캐시 — 재조회 시 macOS 허용 프롬프트가 반복되기 때문.
 # 만료(401)로 실패할 때만 force=True로 다시 읽는다.
 # 못 읽으면 "포기"하지 않고 next_retry 이후 다시 시도한다 → 새로 설치/업데이트해
@@ -5212,20 +5213,27 @@ def summary_click_action(*, status_key, in_pill, click_count, moved):
             "no_providers": "settings"}.get(status_key)
 
 
-# 사용량 캐시(Claude·Codex)의 규율(#44): ``t`` 는 조회를 **시작할 때**와 **비울 때**(0)만 쓴다. 설정 저장·
-# 더블클릭·로그인이 도는 조회 도중에 비워도 그 조회가 덮어쓰지 않으므로, 다음 호출이 서버에 다시 묻는다.
+# 사용량 캐시(Claude·Codex)의 규율(#44): ``t``(조회 시작 시각, 신선도 판정용)와 ``fetch_id``(조회 번호)는 조회를
+# **시작할 때**만 쓰고, ``t`` 는 **비울 때**(0)도 쓴다. 설정 저장·더블클릭·로그인이 도는 조회 도중에 비우거나
+# 새 조회를 시작하면 옛 조회의 결과는 들어가지 않는다. 시작 시각이 같은 두 조회는 번호로 가른다.
 # 실패를 짧게 캐시하는 것은 ``t`` 가 아니라 ``ttl`` 로 한다.
+_usage_fetch_ids = itertools.count(1)      # next() 는 한 번의 C 호출이라 두 스레드가 같은 번호를 받지 않는다
+
+
 def _usage_cache_fresh(cache, now):
     return now - cache["t"] < cache.get("ttl", OAUTH_CACHE_SEC)
 
 
 def _usage_cache_begin(cache, now):
-    cache["ttl"], cache["t"] = OAUTH_CACHE_SEC, now   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    """조회 하나를 시작하고 (시작 시각, 번호) 를 돌려준다. 저장할 때 이 값을 넘긴다."""
+    stamp = (now, next(_usage_fetch_ids))
+    cache.update(ttl=OAUTH_CACHE_SEC, t=now, fetch_id=stamp[1])   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    return stamp
 
 
 def _usage_cache_store(cache, stamp, got):
-    """stamp 에 시작한 조회의 결과를 넣는다. 그 사이 캐시를 비웠거나 새 조회가 시작됐으면 넣지 않는다."""
-    if cache["t"] == stamp:
+    """stamp 조회의 결과를 넣는다. 그 사이 캐시를 비웠거나 새 조회가 시작됐으면 넣지 않는다."""
+    if (cache["t"], cache.get("fetch_id")) == stamp:
         cache.update(got)
 
 
@@ -5240,7 +5248,7 @@ def fetch_exact_usage():
     now = time.time()
     if _usage_cache_fresh(_oauth_cache, now):
         return _oauth_cache["gauges"]
-    _usage_cache_begin(_oauth_cache, now)
+    stamp = _usage_cache_begin(_oauth_cache, now)
     prev = _oauth_cache.get("gauges")
     got = {}                         # 캐시에 넣을 것 — 끝에 한 번에(_usage_cache_store)
     rows = _fetch_oauth_usage()
@@ -5255,12 +5263,12 @@ def fetch_exact_usage():
             # 리셋이 지난 레인만 빼고, 거른 결과를 캐시에도 넣어 다음 캐시 적중에도 빠져 있게 한다.
             kept = drop_reset_rows(prev)
             got["gauges"] = kept
-            _usage_cache_store(_oauth_cache, now, got)
+            _usage_cache_store(_oauth_cache, stamp, got)
             return kept
         if rows:
-            got["ok_t"] = now        # CLI 폴백(옵트인)이 낸 새 값도 성공이다
+            got["ok_t"], got["ok_id"] = stamp   # CLI 폴백(옵트인)이 낸 새 값도 성공이다
     else:
-        got["ok_t"] = now            # 성공 응답 — 이 시각이 급증 한도 학습 키다
+        got["ok_t"], got["ok_id"] = stamp       # 성공 응답 — 이 값이 급증 한도 학습 키다
         if not any(_label_order(r[0]) == 2 for r in rows):
             # OAuth 응답에 모델별 항목이 없으면 CLI에서 Fable 줄 보충
             cli = _fetch_cli_usage() or []
@@ -5271,7 +5279,7 @@ def fetch_exact_usage():
     if rows:
         rows = sorted(rows, key=lambda r: _label_order(r[0]))[:PILL_ROWS]
     got["gauges"] = rows
-    _usage_cache_store(_oauth_cache, now, got)
+    _usage_cache_store(_oauth_cache, stamp, got)
     return rows
 
 
@@ -5517,13 +5525,13 @@ def fetch_codex_usage():
     now = time.time()
     if _usage_cache_fresh(_codex_cache, now):
         return _codex_cache["rows"]
-    _usage_cache_begin(_codex_cache, now)
+    stamp = _usage_cache_begin(_codex_cache, now)
     prev = _codex_cache.get("rows")
     tok, acct = read_codex_auth(codex_auth_path())
     # 토큰이 아예 없으면 만료가 아니다(자격증명 없음 = 행도 상태도 없음) — 깃발을 내린다.
     CODEX_STATUS["auth_error"] = bool(tok) and CODEX_STATUS["auth_error"]
     if not tok:
-        _usage_cache_store(_codex_cache, now, {"rows": None})
+        _usage_cache_store(_codex_cache, stamp, {"rows": None})
         return None
     headers = {"Authorization": "Bearer " + tok,
                "Accept": "application/json",
@@ -5554,7 +5562,7 @@ def fetch_codex_usage():
     if err is None:
         CODEX_STATUS["auth_error"] = False
         CODEX_STATUS["last_error"] = None
-        got["ok_t"] = now
+        got["ok_t"], got["ok_id"] = stamp
     else:
         CODEX_STATUS["last_error"] = err
         if err in ("http:401", "http:403"):
@@ -5564,10 +5572,10 @@ def fetch_codex_usage():
             # 일시 실패 — 직전 서버 값 유지(ok_t 는 그대로 → 다시 배우지 않음), 리셋 지난 레인은 뺀다.
             kept = drop_reset_rows(prev)
             got["rows"] = kept               # 다음 캐시 적중에도 리셋 지난 레인은 빠져 있다
-            _usage_cache_store(_codex_cache, now, got)
+            _usage_cache_store(_codex_cache, stamp, got)
             return kept
     got["rows"] = rows
-    _usage_cache_store(_codex_cache, now, got)
+    _usage_cache_store(_codex_cache, stamp, got)
     _dbg("codex fetch: rows", len(rows or ()))
     return rows
 
@@ -7970,7 +7978,8 @@ def codex_spikes(entries, now, learned=None, mult=None):
 
 
 def learn_server_limits(oauth_rows, codex_rows, entries, codex_entries, learned=None,
-                        model_kw=None, claude_fetch=None, codex_fetch=None):
+                        model_kw=None, claude_fetch=None, codex_fetch=None,
+                        claude_cache=None, codex_cache=None):
     """서버 행(사용률·리셋 시각)과 같은 창의 로그로 레인별 급증 한도를 학습한다(사양 §3.3).
 
     Claude: 세션 행 → "session"(5시간), 주간 행 → "weekly"(7일), model_kw 패밀리의 모델별 행 →
@@ -7982,21 +7991,33 @@ def learn_server_limits(oauth_rows, codex_rows, entries, codex_entries, learned=
     학습 때와 같은 키면 그 제공자는 건너뛴다 — 30초 새로고침이 180초 캐시의 같은 행에 EMA 를
     몇 번이고 다시 걸지 않게(2026-10-05 2차). None 이면 언제나 배운다(--report 같은 1회 호출).
     키는 learned 안의 _LEARN_FETCH_SLOT 에 제공자별로 남는다(레인 이름과 겹치지 않는다).
+
+    claude_cache / codex_cache: 그 행을 꺼낸 사용량 캐시. 주면 행이 **지금** 캐시에 있는 바로 그 객체일
+    때만 배운다. 워커는 조회한 뒤 로그를 읽고서야 여기에 오므로, 그 사이 다른 조회(로그인 직후의 직접
+    호출 등)가 캐시를 바꿨거나 이 조회의 저장이 거절됐으면 행과 claude_fetch 는 다른 응답의 것이다.
+    그때는 배우지도 키를 적지도 않는다(새 응답은 뒤의 패스가 배운다). 학습 키에는 캐시의 ok_id 도
+    넣는다 — 같은 time.time() 값에 시작한 두 응답을 가른다. None 이면 따지지 않는다(--report).
     """
     learned = LEARNED_LIMITS if learned is None else learned
     seen = learned.setdefault(_LEARN_FETCH_SLOT, {})
 
-    def fresh(provider, key):
+    def fresh(provider, rows, key, cache, field):
+        if cache is not None:
+            ok_id = cache.get("ok_id")          # 아래 확인보다 먼저 읽는다
+            if cache.get(field) is not rows:
+                return False
         if key is None:
             return True
+        if cache is not None:
+            key = (key, ok_id)
         if provider in seen and seen[provider] == key:
             return False
         seen[provider] = key
         return True
 
-    if not fresh("claude", claude_fetch):
+    if not fresh("claude", oauth_rows, claude_fetch, claude_cache, "gauges"):
         oauth_rows = None
-    if not fresh("codex", codex_fetch):
+    if not fresh("codex", codex_rows, codex_fetch, codex_cache, "rows"):
         codex_rows = None
     done = set()
     for row in oauth_rows or ():
@@ -14987,10 +15008,12 @@ def run_gui():
                     rows = s.pop("rows", None) or []
                     # 같은 응답에 EMA 를 거듭 걸지 않게 마지막 '성공' 응답의 시각을 키로 넘긴다 —
                     # 캐시 적중(180초)도, 일시 실패로 유지한 직전 값도 같은 키라 다시 배우지 않는다.
+                    # 캐시도 넘긴다: 로그를 읽는 동안 응답이 바뀌었으면 옛 행을 새 키로 배우지 않는다.
                     learn_server_limits(oauth, codex, rows, codex_entries,
                                         model_kw=s.get("model_kw"),
                                         claude_fetch=_oauth_cache["ok_t"],
-                                        codex_fetch=_codex_cache["ok_t"])
+                                        codex_fetch=_codex_cache["ok_t"],
+                                        claude_cache=_oauth_cache, codex_cache=_codex_cache)
                     try:
                         mult = float(RUNTIME.get("spike_mult", 1.0)) or 1.0
                     except (TypeError, ValueError):
