@@ -90,6 +90,8 @@ invites the reader to reason from it.
 | `tests/test_waiting_session.py` | TOK-95: Claude Code 세션 알림. 훅 계획(이벤트·`async`·`timeout`, Windows 는 `shell: powershell`), `~/.claude/settings.json` 을 넣었다 빼면 바이트가 같다는 것(여러 원본, 잘못된 파일은 거절하고 그대로 둠, 모드·symlink 유지), 진짜 `/bin/sh`·PowerShell 로 훅 명령을 돌려 받는 쪽이 있든 없든 0 으로 곧 끝나는 것, 메모리 전용 `WaitBoard`, 필 `notice` 구간, 설정 키와 연결(AST). 임시 HOME 만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
 | `tests/test_waiting_folder.py` | TOK-115: 승인 대기 세션의 폴더 이름 — 기록의 `cwd` 끝 한 칸, 세션 값이 기록 폴더 밖을 못 가리킴, 보이는 대기만·대기 하나에 한 번·풀리면 버림, 폴더 코드가 쓰기·기록·전송을 하지 않음(AST), 훅 명령에 여전히 `cwd` 없음, 두 포트의 메뉴 연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_usage_bubble.py` | TOK-118: 토큰 소비 말풍선 — 시간당 합계, 28일 자르기, 기록 파일에 개인 값 없음, 평소 = 중위값(평균 아님, 이상값 시험), 근거가 적으면 판정 안 함, 대기 시간·다시 켠 뒤 반복 없음, Gemini 는 사용량 변화, 말풍선 문구가 잘리지 않음(AppKit·Qt 실측), 설정 키·연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_session_jump.py` | TOK-118: 승인 대기·작업 끝 — 짧은 필 글자(⏳ 대기 / ✓ 완료), 새로 생기면 말풍선 한 번(여럿은 하나로), 누르면 그 세션으로(하나면 바로·여럿이면 목록), Orca `terminal switch`·Terminal/iTerm AppleScript(tty 이스케이프)·앱 앞으로·Windows 창 찾기(대역), 닫힌 터미널·orca 없음·자동화 거절의 물러남, 훅 새 형식(tokenpet2)과 옛 형식, 켠 사용자의 settings.json 은 우리 줄만 바뀜, 데려갈 곳은 메모리에만. Windows CI 잡 목록에 있다. |
 | `windows/tests/test_win_ai_connect.py`, `windows/tests/test_win_gemini.py` | The port's wiring for the two above, by AST (PySide6 is not needed to run them). |
 | `verify_pet_payload.py` | Build gate: checks that the bundled `.claude_pet` payload actually landed in an artifact and matches the repo source byte for byte. It reads the expected file list out of `claude_pet.py`'s `BUNDLED_PET_README` / `BUNDLED_PET_IDS` / `BUNDLED_PET_FILES` via AST rather than importing it, so adding a pet cannot leave a hardcoded count checking the wrong number. Called by `release.sh` (`build`, and per-artifact before upload) and by `build_app.sh`. |
 | `verify_release_artifact.py` | Release gate: inspects the zip/dmg **that will be uploaded**, not a build directory. `scan` checks archive safety before any byte is extracted, `app` checks that the bundle's `Contents/Resources/claude_pet.py` is byte-identical to this checkout's and then hands the bundle to the updater's own preflight, `assets` checks the upload list against the updater's asset-name table. The code-hash check is the one the updater cannot do — it has no original to compare against, and a signature says *who built it*, never *what is inside*: a stale bundle re-signed today passes every other check. It **calls** `claude_pet`'s `_zip_members_are_safe` and `validate_update_app` rather than reimplementing them — which is why its diagnostics carry an `[update]` prefix. |
@@ -107,7 +109,7 @@ invites the reader to reason from it.
 | `release.sh` | Real release: py2app build → Developer ID sign → notarize → staple → zip/dmg. Beyond `build`, its subcommands are run by `release.yml` only. |
 | `setup.py` | py2app configuration. |
 | `launcher.c` | Tiny Mach-O launcher — the bundle executable must be Mach-O to be code-signable. |
-| `entitlements.plist` | Hardened-runtime entitlements for the **released** app (`release.sh`). An allowlist: only the two keys the bundled Python needs for its own code. No key that lets other code into the signed process (`tests/test_macos_entitlements.py` pins the list). |
+| `entitlements.plist` | Hardened-runtime entitlements for the **released** app (`release.sh`). An allowlist: the two keys the bundled Python needs for its own code, plus `com.apple.security.automation.apple-events` (TOK-118 — a session alert's click brings its Terminal/iTerm tab forward through AppleScript, which macOS asks the user to allow once). No key that lets other code into the signed process (`tests/test_macos_entitlements.py` pins the list). |
 | `entitlements-local.plist` | Entitlements for the fast local build only (`build_app.sh`), whose Python loads a framework and extension modules from outside the bundle. Never used for a release. |
 | `frames/` | Sprite frames for the built-in pet, plus `frames-manifest.json`. |
 | `fonts/` | `Pretendard-SemiBold.ttf` (OFL 1.1, licence beside it; the TrueType build, because the CFF build rendered roughly at small sizes on Windows) — the summary pill's typeface, bundled so every machine draws the same glyphs (the intent is that the Windows port, developed on the `windows` branch, loads the same file). `setup.py` ships it as a resource with `ATSApplicationFontsPath`, `build_app.sh` copies it in both `build()` and `update()`, and `verify_release_artifact.py` refuses an artifact without it. |
@@ -584,10 +586,12 @@ therefore also rewrites an empty README, and `run_gui()` calls it at startup.
 
 설정 창 오른쪽 칸의 "승인 대기 알림"(`wait_alert`)·"작업 끝 알림"(`done_alert`), 둘 다 기본 꺼짐. **켤 때만** `~/.claude/settings.json` 의 `hooks` 에 Token Pet 처리기(`WAIT_HOOK_EVENTS`, 명령 끝에 표식 `# token-pet-hook`)를 넣고, 둘 다 끄거나 완전 삭제할 때 **그 글자만** 뺀다 — 다른 훅·설정·공백·줄바꿈은 바이트 단위로 그대로다(`_jparse` 가 위치를 기억하고, 쓰기는 같은 폴더 임시 파일 → `os.replace`). JSON 이 아니면(주석·끝 쉼표 포함) 손대지 않고 저장을 거절한다(`s_err_hooks`).
 
-- **훅은 Claude Code 를 막지 않는다.** 처리기는 `async: true` 에 `timeout` 5초, 명령은 언제나 `exit 0`. stdin 에서 `session_id` 만 뽑아 `127.0.0.1:WAIT_HOOK_PORT`(47615) 로 UDP 한 줄(`tokenpet1 <kind> <sid>`)을 보낸다 — macOS 는 `/usr/bin` 의 grep·sed·nc, Windows 는 PowerShell `UdpClient`. 앱 경로를 담지 않아 앱을 지운 뒤 줄이 남아도 해가 없다.
-- **받는 값은 이벤트 종류와 세션 구분 값뿐**이고, `WaitBoard` 가 메모리에서만 센다. 파일에 남기지 않는다(테스트가 AST 로 고정). 폴더 이름은 훅으로 받지 않는다.
+- **훅은 Claude Code 를 막지 않는다.** 처리기는 `async: true` 에 `timeout` 5초, 명령은 언제나 `exit 0`. stdin 에서 `session_id` 만 뽑아 `127.0.0.1:WAIT_HOOK_PORT`(47615) 로 UDP 한 줄(`tokenpet2 <kind> <sid> <handle> <term> <tty>`, 모르는 칸은 `-`; 옛 형식 `tokenpet1 <kind> <sid>` 도 받는다)을 보낸다 — macOS 는 `/usr/bin` 의 grep·sed·nc, Windows 는 PowerShell `UdpClient`. 앱 경로를 담지 않아 앱을 지운 뒤 줄이 남아도 해가 없다.
+- **받는 값은 이벤트 종류, 세션 구분 값, 그 세션이 도는 곳(TOK-118)뿐**이다 — Orca 터미널이면 `ORCA_TERMINAL_HANDLE`, 터미널 앱(`TERM_PROGRAM`, Windows Terminal 이면 `WindowsTerminal`), 제어 터미널(macOS 는 `ps -o tty= -p $PPID`, Windows 는 `p<Claude Code 프로세스 번호>`). 모양이 틀린 값은 훅에서 `-` 가 된다. `WaitBoard` 가 메모리에서만 센다. 파일에 남기지 않는다(테스트가 AST 로 고정). 폴더 이름은 훅으로 받지 않는다. 훅 줄이 바뀌었으므로 앱 시작 때 `upgrade_wait_hooks()` 가 알림을 켠 사용자의 settings.json 에서 옛 형식 Token Pet 줄만 새 형식으로 바꾼다(다른 글자는 그대로).
 - **우클릭 메뉴 맨 위의 폴더 이름(TOK-115)**: 보이는 대기마다 `wait_session_folder()` 가 그 세션의 로컬 기록 `<LOG_DIRS>/<프로젝트>/<세션 id>.jsonl` 의 끝(없으면 앞) `WAIT_FOLDER_SCAN_BYTES` 에서 가장 최근 `"cwd"` 를 찾아 끝 한 칸만(`wait_folder_label()`, `WAIT_FOLDER_MAX` 글자) 가져온다. 메뉴를 열 때만, 대기 하나에 한 번 찾고(`WaitBoard.waiting_folders()`), 이름은 판(메모리)에만 들며 대기가 풀리면 버린다. 항목은 누를 수 없는 안내(`menu_wait_folder`, 같은 이름은 `×N`, `WAIT_FOLDER_MENU_MAX` 줄까지). macOS 는 `state["wait_folders"]` 훅, Windows 는 `_context_menu` 맨 앞. 훅 명령·UDP 통로는 그대로다.
-- 10초(`WAIT_GRACE_SEC`) 안에 풀린 대기는 보이지 않는다. 대기가 보이면 필 맨 앞에 `승인 대기 N`(`notice` 색), 접힌 필을 `WAIT_PEEK_SEC` 펼치고, 돌아다니기를 멈추고 손을 흔든다(`WAIT_REWAVE_SEC` 마다 다시). 작업 끝은 점프 한 번 + `끝남 N` 을 `DONE_SHOW_SEC`.
+- 10초(`WAIT_GRACE_SEC`) 안에 풀린 대기는 보이지 않는다. 대기가 보이면 필 맨 앞에 `⏳ 대기 N`(`notice` 색), 접힌 필을 `WAIT_PEEK_SEC` 펼치고, 돌아다니기를 멈추고 손을 흔든다(`WAIT_REWAVE_SEC` 마다 다시). 작업 끝은 점프 한 번 + `✓ 완료 N` 을 `DONE_SHOW_SEC`.
+- **새로 생기면 말풍선(TOK-118).** 새 대기·새 완료마다 한 번 `session_bubble_text()` — "Claude Code 가 답을 기다려요 · <폴더>" / "Claude Code 작업이 끝났어요 · <폴더>", 여럿이면 하나로 묶는다(`WaitBoard.step()` 의 `new_wait`/`new_done`). 토큰 소비 말풍선과 같은 부품(`bubble_show(..., kind="sessions")`).
+- **누르면 그 세션으로(TOK-118).** 세션 말풍선이나 필의 대기·완료를 누르면 `session_jump_plan()`: 하나면 `session_go()`, 여럿이면 목록(`session_list_titles()`: 폴더 · 상태 · 얼마 전). `session_go_plan()` 의 순서: Orca handle 과 PATH 의 `orca` → `orca terminal switch --terminal <handle>`(실패 = 닫힌 터미널 → 목록) + Orca 앞으로; Terminal·iTerm 과 tty → AppleScript 로 그 탭을 고르고 창을 맨 앞으로("none" = 탭이 닫혔다 → 목록, 오류 = 자동화 거절 → `SESSION_AUTOMATION["denied"]` 를 세우고 앱 앞으로까지, 설정 창 알림 탭 안내에 `s_auto_hint` 한 줄); 그 밖의 알려진 앱은 앱 앞으로까지; Windows 는 `win_window_for_pid()` 가 부모 사슬에서 터미널 호스트(`SESSION_WIN_HOSTS`)의 창을, 없으면 그 프로세스의 콘솔 창을 찾아 `SetForegroundWindow`. 데려가기는 데몬 스레드에서, 목록은 메인 스레드에서.
 - **[NEVER]** 테스트에서 진짜 `~/.claude/settings.json` 을 열거나 쓰지 않는다 — 모든 함수가 `path=` 를 받는다.
 
 ## Seeding the bundled pets
@@ -1548,17 +1552,21 @@ before, including once in v0.24's own draft.
    (0–100) in the "Alerts" column (the settings window's right-column Alerts tab); a bad value rejects the whole save with
    `s_err_leftover`.
 
-**The weekly pace word (TOK-94) is a word, never a number.** `pace_segment_marks()` takes the one
-weekly gauge of each provider (Claude's `_label_order` 1 row, `codex_weekly`, the Gemini bundle's
-weekly bucket — not per-model rows) and `weekly_pace(u, r, now)` compares the two server values:
-`e = 1 − (r − now) ÷ 7 days`, `p = u ÷ (e × 100)`; `p < 0.9` → `pace_slow` ("여유"), `p > 1.2` →
-`pace_fast` ("빠름"), anything between is not written, and nothing is written in the first day of
-the cycle, below 10 %, or when the reset is unknown, past or more than 7 days away. The word follows
-that gauge's countdown on the reset line as a `"sub"` run (with a single gauge it is inlined like
-the countdown), so label colours and the pet's mood are untouched. It assumes a 7-day cycle. Setting:
-`weekly_pace` (default on), "Alerts" column (the settings window's right-column Alerts tab). `tests/test_weekly_pace.py` runs
-the real `roam_summary_text` with the real geometry to show the longer line is neither cut nor
-clipped, one gauge included.
+**The token-burn speech bubble (TOK-118) replaced the weekly pace word (TOK-94).** Nothing about it is
+written on the pill. Per provider, `burn_tick()` keeps hourly cost-weighted totals from the same parsers
+(`parse_usage_entries`, `parse_codex_entries`) and, for Gemini, the rises of the agy `/usage` percentages it
+already reads (`GeminiBurnTracker` — Antigravity's local records hold no readable token counts). The totals live in
+`~/.claude_pet/usage_hours.json` (`burn_history_path()`), 28 days (`BURN_HISTORY_DAYS`), hour → number only —
+no body, path, session ID or project name — written atomically; the first launch backfills from the logs. "Usual"
+is the **median** of the active hours, never the mean (`burn_usual()`), excluding the last 24 h, and nothing is
+decided with fewer than `BURN_MIN_ACTIVE_HOURS` (24). "Fast" is the last hour ≥ `usage_bubble_mult` (default
+2.0) × usual and ≥ `BURN_FLOOR`; then the pet waves and the pill's place shows one bubble line
+("Claude Code 토큰 소비가 평소보다 빨라요") for `BUBBLE_SHOW_SEC`, closed by a click; once per provider per
+`BURN_COOLDOWN_SEC` (3 h), surviving a restart (`spoke` in the same file). The 5-minute spike alert is unchanged.
+The worker reaches it only through the app's `state["usage_burn"]` hook (`burn_refresh_step()`), so a windowless
+test's hand-made state reads and writes nothing. Settings: `usage_bubble` (default on — the old `weekly_pace`
+key is neither read nor deleted) and `usage_bubble_mult` (1 < m ≤ 10, else `s_err_bubble`), Alerts tab.
+`tests/test_usage_bubble.py` holds it.
 
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that

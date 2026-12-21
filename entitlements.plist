@@ -9,5 +9,8 @@
          tests/test_macos_entitlements.py 가 고정하고, 서명된 산출물은 ci/release_mac_hardening_check.py 가 본다. -->
     <key>com.apple.security.cs.allow-jit</key><true/>
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+    <!-- 승인 대기·작업 끝 알림을 누르면 그 터미널 탭으로(TOK-118): Terminal·iTerm 에 Apple 이벤트를 보낸다.
+         사용자가 처음 한 번 macOS 의 자동화 허락 창에서 허락해야 하고, 남의 코드를 들이는 권한이 아니다. -->
+    <key>com.apple.security.automation.apple-events</key><true/>
 </dict>
 </plist>

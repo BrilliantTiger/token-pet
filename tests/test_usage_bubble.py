@@ -354,7 +354,8 @@ class Settings(unittest.TestCase):
         for src, pre in ((APP, ""), (WIN, "cp.")):
             self.assertIn('t("s_usage_bubble")', src)
             self.assertIn('"usage_bubble_mult"', src)
-            self.assertIn(pre + "burn_tick(", src)
+            self.assertIn(pre + "burn_refresh_step(", src)
+            self.assertIn('"usage_burn"', src)       # 워커는 앱이 건 훅으로만 부른다(창 없는 시험은 읽지도 쓰지도 않는다)
             self.assertIn(pre + "bubble_segment(", src)
             self.assertIn(pre + "bubble_dismiss(", src)
             self.assertIn(pre + "burn_bubble_text(", src)

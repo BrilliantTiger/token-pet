@@ -51,7 +51,11 @@ NO_LIBRARY_VALIDATION = "com.apple.security.cs.disable-library-validation"
 DYLD_VARIABLES = "com.apple.security.cs.allow-dyld-environment-variables"
 GET_TASK_ALLOW = "com.apple.security.get-task-allow"
 
-ALLOWED = {JIT, UNSIGNED_MEMORY}
+# 승인 대기·작업 끝 알림을 누르면 그 터미널 탭으로(TOK-118) — Terminal·iTerm 에 Apple 이벤트를 보낸다.
+# 남의 코드를 프로세스 안으로 들이는 권한이 아니고, 쓸 때마다 macOS 의 자동화 허락을 거친다.
+APPLE_EVENTS = "com.apple.security.automation.apple-events"
+
+ALLOWED = {JIT, UNSIGNED_MEMORY, APPLE_EVENTS}
 LOCAL_BUILD_ONLY = ALLOWED | {NO_LIBRARY_VALIDATION, DYLD_VARIABLES}
 
 

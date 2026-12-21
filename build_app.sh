@@ -44,6 +44,7 @@ write_plist() {
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>ATSApplicationFontsPath</key><string>fonts</string>
+    <key>NSAppleEventsUsageDescription</key><string>Token Pet brings the terminal tab of a Claude Code session forward when you click its alert.</string>
 </dict>
 </plist>
 PLIST
