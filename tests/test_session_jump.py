@@ -244,9 +244,11 @@ class Hook(unittest.TestCase):
             c = cp.wait_hook_command("wait", plat)
             self.assertIn("tokenpet2", c)
             self.assertIn("ORCA_TERMINAL_HANDLE", c)
-            self.assertIn("TERM_PROGRAM", c)
+            self.assertIn("WT_SESSION" if plat == "win32" else "TERM_PROGRAM", c)
             self.assertIn("ParentProcessId" if plat == "win32" else "ps -o tty=", c)
             self.assertIn(cp.WAIT_HOOK_MARK, c)
+        # Windows 의 미리보기가 설정 창 높이에 들어가야 한다(TOK-116 실측) — 명령이 다시 불어나지 않게.
+        self.assertLessEqual(len(cp.wait_hook_command("wait", "win32")), 560)
 
     def _run_sh(self, env_extra):
         if sys.platform == "win32" or not os.path.exists("/usr/bin/nc"):
@@ -319,6 +321,22 @@ def _room():
     return cp.SESSION_BUBBLE_MAX_W - 2 * cp.PILL_PAD
 
 
+def _register_font_ctypes(path):
+    """Pretendard 를 이 프로세스에 등록한다 — CoreText 의 C 함수를 ctypes 로 직접 부른다(CI 의 파이썬에는
+    pyobjc 의 CoreText 모듈이 없다). 앱은 번들의 ATSApplicationFontsPath 나 CoreText 모듈로 같은 일을 한다."""
+    import ctypes
+    cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    ct = ctypes.CDLL("/System/Library/Frameworks/CoreText.framework/CoreText")
+    cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
+    cf.CFURLCreateFromFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long,
+                                                           ctypes.c_bool]
+    ct.CTFontManagerRegisterFontsForURL.restype = ctypes.c_bool
+    ct.CTFontManagerRegisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    raw = os.fsencode(str(path))
+    url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), False)
+    ct.CTFontManagerRegisterFontsForURL(url, 1, None)     # 이미 등록돼 있으면 False — 상관없다
+
+
 class FitsOnMacOS(unittest.TestCase):
     def test_texts_fit(self):
         if sys.platform != "darwin":
@@ -326,14 +344,13 @@ class FitsOnMacOS(unittest.TestCase):
             self.skipTest("AppKit only on macOS")
         try:
             from AppKit import NSFont, NSAttributedString, NSFontAttributeName
-            from CoreText import CTFontManagerRegisterFontsForURL
-            from Foundation import NSURL
         except ImportError:
             if IN_CI:
                 raise
             self.skipTest("pyobjc missing")
-        CTFontManagerRegisterFontsForURL(NSURL.fileURLWithPath_(str(FONT)), 1, None)
+        _register_font_ctypes(FONT)
         font = NSFont.fontWithName_size_("Pretendard-SemiBold", 11)
+        self.assertIsNotNone(font, "Pretendard 를 등록하지 못했다 — 잴 수 없다")
         bad = []
         for lang, name, text in _texts():
             w = NSAttributedString.alloc().initWithString_attributes_(text, {NSFontAttributeName: font}).size().width

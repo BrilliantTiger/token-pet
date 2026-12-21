@@ -382,19 +382,33 @@ def _skip_loudly(test, why):
 FONT = ROOT / "fonts" / "Pretendard-SemiBold.ttf"
 
 
+def _register_font_ctypes(path):
+    """Pretendard 를 이 프로세스에 등록한다 — CoreText 의 C 함수를 ctypes 로 직접 부른다(CI 의 파이썬에는
+    pyobjc 의 CoreText 모듈이 없다). 앱은 번들의 ATSApplicationFontsPath 나 CoreText 모듈로 같은 일을 한다."""
+    import ctypes
+    cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    ct = ctypes.CDLL("/System/Library/Frameworks/CoreText.framework/CoreText")
+    cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
+    cf.CFURLCreateFromFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long,
+                                                           ctypes.c_bool]
+    ct.CTFontManagerRegisterFontsForURL.restype = ctypes.c_bool
+    ct.CTFontManagerRegisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    raw = os.fsencode(str(path))
+    url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), False)
+    ct.CTFontManagerRegisterFontsForURL(url, 1, None)     # 이미 등록돼 있으면 False — 상관없다
+
+
 class FitsOnMacOS(unittest.TestCase):
     def test_bubble_text_fits_in_one_line(self):
         if sys.platform != "darwin":
             _skip_loudly(self, "AppKit measurement runs on macOS only")
         try:
             from AppKit import NSFont, NSAttributedString, NSFontAttributeName
-            from CoreText import CTFontManagerRegisterFontsForURL
-            from Foundation import NSURL
         except ImportError:
             if IN_CI:
                 raise
             _skip_loudly(self, "pyobjc is not installed")
-        CTFontManagerRegisterFontsForURL(NSURL.fileURLWithPath_(str(FONT)), 1, None)
+        _register_font_ctypes(FONT)
         font = NSFont.fontWithName_size_("Pretendard-SemiBold", 11)
         self.assertIsNotNone(font, "번들 글꼴이 등록되지 않았다")
         room = cp.BUBBLE_MAX_W - 2 * cp.PILL_PAD

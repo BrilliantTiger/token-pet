@@ -2851,7 +2851,7 @@ class SettingsDialog(QDialog):
         wnote.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wnote.setStyleSheet("color: palette(placeholder-text); font-size: 10pt;")
         wnote.setText(self._wrap_words(
-            t("s_wait_note") + ("\n" + t("s_auto_hint") if cp.SESSION_AUTOMATION["denied"] else ""), wnote))
+            t("s_auto_hint") if cp.SESSION_AUTOMATION["denied"] else t("s_wait_note"), wnote))
         wprev = tab_label(cp.wait_hook_preview(), "wait_preview")
         wprev.setWordWrap(True)
         wprev.setAlignment(Qt.AlignLeft | Qt.AlignTop)

@@ -2121,15 +2121,13 @@ def wait_hook_command(kind, platform=None, port=WAIT_HOOK_PORT):
     platform = platform or sys.platform
     port = int(port)
     if platform == "win32":
-        # 어디서 도는지(TOK-118): Orca handle, 터미널(Windows Terminal 이면 WindowsTerminal), 이 훅을 띄운
-        # Claude Code 의 프로세스 번호("p<번호>"). 모양이 틀린 값은 "-" 로 보낸다.
+        # 어디서 도는지(TOK-118): Orca handle, 터미널(Windows Terminal 이면 WindowsTerminal, 아니면 "-" — 창은 프로세스
+        # 사슬로 찾으므로 TERM_PROGRAM 은 쓰지 않는다), 이 훅을 띄운 Claude Code 의 프로세스 번호("p<번호>").
         return ("$ErrorActionPreference='SilentlyContinue'; $t=[Console]::In.ReadToEnd(); "
                 "if($t -match '\"session_id\"\\s*:\\s*\"([A-Za-z0-9_-]{1,128})\"'){ $s=$Matches[1]; "
                 "$h=$env:ORCA_TERMINAL_HANDLE; if($h -notmatch '^[A-Za-z0-9_-]{1,128}$'){$h='-'}; "
-                "$g=$env:TERM_PROGRAM; if($env:WT_SESSION){$g='WindowsTerminal'}; "
-                "$g=($g -replace '[^A-Za-z0-9._-]','') ; if($g.Length -gt 64){$g=$g.Substring(0,64)}; if(-not $g){$g='-'}; "
-                "$y='-'; $pp=(Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; "
-                "if($pp){$y='p'+$pp}; "
+                "$g='-'; if($env:WT_SESSION){$g='WindowsTerminal'}; "
+                "$y='p'+(gcim Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; "
                 "$u=New-Object System.Net.Sockets.UdpClient; "
                 "$b=[Text.Encoding]::ASCII.GetBytes('%s %s '+$s+' '+$h+' '+$g+' '+$y); "
                 "[void]$u.Send($b,$b.Length,'127.0.0.1',%d); $u.Close() }; exit 0 # %s"
@@ -7276,13 +7274,13 @@ ALERTS_TAB_LAYOUT = (
     ("leftover_hours", "field", None, 670, 140, 60, 22),
     ("leftover_pct_label", "label", "s_leftover_pct", 460, 168, 200, 20),
     ("leftover_pct", "field", None, 670, 170, 60, 22),
-    ("usage_bubble", "check", "s_usage_bubble", 440, 198, SETTINGS_TAB_W, 22),
-    ("usage_bubble_mult_label", "label", "s_usage_bubble_mult", 460, 228, 200, 20),
-    ("usage_bubble_mult", "field", None, 670, 230, 60, 22),
-    ("wait_head", "head", "s_wait_sec", 440, 262, SETTINGS_TAB_W, 20),
-    ("wait_alert", "check", "s_wait_alert", 440, 290, SETTINGS_TAB_W, 22),
-    ("done_alert", "check", "s_done_alert", 440, 314, SETTINGS_TAB_W, 22),
-    ("wait_note", "note", "s_wait_note", 440, 390, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px)
+    ("usage_bubble", "check", "s_usage_bubble", 440, 196, SETTINGS_TAB_W, 22),
+    ("usage_bubble_mult_label", "label", "s_usage_bubble_mult", 460, 224, 200, 20),
+    ("usage_bubble_mult", "field", None, 670, 226, 60, 22),
+    ("wait_head", "head", "s_wait_sec", 440, 256, SETTINGS_TAB_W, 20),
+    ("wait_alert", "check", "s_wait_alert", 440, 282, SETTINGS_TAB_W, 22),
+    ("done_alert", "check", "s_done_alert", 440, 306, SETTINGS_TAB_W, 22),
+    ("wait_note", "note", "s_wait_note", 440, 380, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px). 자동화가 거절되면 s_auto_hint
     ("wait_preview", "preview", None, 440, None, SETTINGS_TAB_W, None),
 )
 _SETTINGS_PREVIEW_BOTTOM = 12
@@ -15560,8 +15558,7 @@ def run_gui():
         wait_cb = tab_check(t("s_wait_alert"), "wait_alert", config_bool(RUNTIME.get("wait_alert"), False))
         done_cb = tab_check(t("s_done_alert"), "done_alert", config_bool(RUNTIME.get("done_alert"), False))
         # 자동화(Apple 이벤트)가 거절된 적이 있으면 한 줄 안내(TOK-118) — 터미널 탭까지 가려면 허용이 필요하다
-        wnote = tab_label(t("s_wait_note") + ("\n" + t("s_auto_hint") if SESSION_AUTOMATION["denied"] else ""),
-                          "wait_note")
+        wnote = tab_label(t("s_auto_hint") if SESSION_AUTOMATION["denied"] else t("s_wait_note"), "wait_note")
         wnote.setFont_(NSFont.systemFontOfSize_(10))
         wnote.setTextColor_(NSColor.secondaryLabelColor())
         wnote.cell().setWraps_(True)
