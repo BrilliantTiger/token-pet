@@ -137,6 +137,10 @@ jobs:
         run: python -c "import PIL; from PIL import Image; print('Pillow', PIL.__version__)"
       - name: Run gating contract — windows pet image formats
         run: python -m unittest discover -s windows/tests -t . -v -p "test_win_pet_image_formats.py"
+      # 작은 펫의 필이 창 안에 있는지(TOK-56) — 아래 포트 스위트는 continue-on-error 라 거기서 빨개도 잡이 초록이다.
+      # 이 파일은 PySide6 없이 AST 로 도는 순수 기하 시험이라 따로 막는 게이트로 돌린다.
+      - name: Run gating contract — small pet pill stays in the window
+        run: python -m unittest discover -s windows/tests -t . -v -p "test_win_small_pill.py"
       # 포트 자신의 스위트는 **진짜 윈도우에서 통과하지 않는다** — 이 CI 가 처음
       # 드러냈다(run 35452309458):
       #   ModuleNotFoundError: No module named 'fcntl'  (test_win_autostart, test_win_update)

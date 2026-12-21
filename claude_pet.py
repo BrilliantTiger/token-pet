@@ -4306,7 +4306,7 @@ def _run_in_terminal(cmd):
     들어오므로 방금 설치한 claude 도 바로 잡힌다. 스크립트는 끝나면 자신을 지운다.
     """
     import tempfile
-    fd, path = tempfile.mkstemp(suffix=".command", prefix="claudepet-")
+    fd, path = tempfile.mkstemp(suffix=".command", prefix="token-pet-")  # 창 제목이 된다(TOK-22)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write("#!/bin/bash\n" + _SSL_UNSET_SH + cmd + '\nrm -f -- "$0"\n')
     os.chmod(path, 0o755)
