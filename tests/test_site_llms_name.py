@@ -17,12 +17,24 @@ Wrong implementations these are written against: the old name left in the body; 
 removed entirely (no bridge line); the bridge line written twice or in a second file section;
 asset file names renamed along with the product name.
 
+Follow-up (2026-12-21, after v1.3.0): the two files described v1.1.0 — Claude Code and Codex
+only, "other AI services are not supported" — while the app has read Gemini since v1.2.0 and
+gained AI connections (v1.2.0) and the Alerts tab (v1.3.0).  So, per file, also:
+
+* the reference release named near the top is at least 1.3.0, not above this tree's
+  ``APP_VERSION``, and has its section in ``RELEASE_NOTES.md``;
+* Gemini, the Antigravity CLI (``agy``), "AI connections" and the Alerts tab are described;
+* the sentence that only Claude Code and Codex are supported is gone ("It monitors Claude Code and
+  Codex; other AI services are not supported").
+
 Stdlib only; reads the files as text.
 """
+import re
 import unittest
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
 FILES = ("llms.txt", "llms-full.txt")
 OLD, NEW = "Claude Pet", "Token Pet"
 KEPT_ASSETS = ("ClaudePet.dmg", "ClaudePet-universal.dmg", "ClaudePet.app",
@@ -54,6 +66,32 @@ class LlmsName(unittest.TestCase):
                 self.assertIn(asset, text, f"{name}: {asset}")
             for wrong in ("TokenPet.dmg", "TokenPet.app", "token-pet-win"):
                 self.assertNotIn(wrong, text, f"{name}: {wrong}")
+
+
+def _vt(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+class LlmsDescribeTheCurrentRelease(unittest.TestCase):
+    def test_reference_release(self):
+        app = re.search(r'^APP_VERSION = "([0-9.]+)"', (ROOT / "claude_pet.py").read_text(encoding="utf-8"), re.M).group(1)
+        notes = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        for name in FILES:
+            head = "\n".join(_lines(name)[:8])
+            m = re.search(r"Reference(?: release)?: v(\d+\.\d+\.\d+)", head)
+            self.assertIsNotNone(m, name)
+            v = m.group(1)
+            self.assertGreaterEqual(_vt(v), (1, 3, 0), name)
+            self.assertLessEqual(_vt(v), _vt(app), name)
+            self.assertIn(f"**v{v}**", notes, name)
+
+    def test_current_features_are_described(self):
+        for name in FILES:
+            text = "\n".join(_lines(name))
+            for word in ("Gemini", "Antigravity", "agy", "AI connections", "Alerts"):
+                self.assertIn(word, text, f"{name}: {word}")
+            self.assertNotIn("Claude Code and Codex; other AI services are not supported", text, name)
+            self.assertNotIn("Claude Code and Codex usage in one compact pill", text, name)
 
 
 if __name__ == "__main__":
