@@ -6833,10 +6833,46 @@ def start_gemini_refresh(state, runtime=None):
 #   6. 로그(_dbg)에는 종류·상태·종료 코드만 — 주소(서명된 쿼리가 붙는다)·경로·토큰은 남기지 않는다.
 
 CLI_PROVIDERS = ("claude", "codex", "gemini")
-# 설정 창의 셋째 칸 "알림"(TOK-92·93·94) — 왼쪽 칸은 높이 예산(656)을 다 썼고 오른쪽 칸 아래는 세션 알림(TOK-95)이 쓴다.
-# 높이는 늘릴 수 없어 폭을 늘렸다: 820 → 1200(최소 화면 1366 안). 두 플랫폼이 같은 좌표를 쓴다.
-ALERTS_COL_X = 840
-ALERTS_COL_W = 340
+# 설정 창 오른쪽 칸의 탭(TOK-116, 연규님 결정 2026-12-17: 폭 820 유지, 알림은 탭으로). 창은 820 × 652 이고 오른쪽 칸
+# (440..820)은 "AI 연결"·"알림" 두 탭이다. 알림 탭에는 리셋 반응·남는 한도·주간 페이스(TOK-92·93·94)와
+# Claude Code 세션 알림(TOK-95)이 들어간다. 자리는 이 표 하나에서 두 포트가 함께 읽는다(AppKit 좌표: y 는 아래에서).
+SETTINGS_TABS = (("ai", "ai_sec"), ("alerts", "s_sec_alerts"))   # (탭 이름, 제목 TR 키) — 첫째가 처음 보이는 탭
+SETTINGS_TAB_X = 440
+SETTINGS_TAB_W = 372        # 440..812 — 스페인어 체크 글자(약 362pt)가 들어가는 폭
+# (위젯 이름, 종류, TR 키, x, PHT 에서 뺀 y, 폭, 높이). wait_preview 는 아래 끝까지 늘어난다(settings_tab_rect).
+ALERTS_TAB_LAYOUT = (
+    ("reset_react", "check", "s_reset_react", 440, 78, SETTINGS_TAB_W, 22),
+    ("leftover_alert", "check", "s_leftover_alert", 440, 108, SETTINGS_TAB_W, 22),
+    ("leftover_hours_label", "label", "s_leftover_hours", 460, 138, 200, 20),
+    ("leftover_hours", "field", None, 670, 140, 60, 22),
+    ("leftover_pct_label", "label", "s_leftover_pct", 460, 168, 200, 20),
+    ("leftover_pct", "field", None, 670, 170, 60, 22),
+    ("weekly_pace", "check", "s_weekly_pace", 440, 198, SETTINGS_TAB_W, 22),
+    ("wait_head", "head", "s_wait_sec", 440, 240, SETTINGS_TAB_W, 20),
+    ("wait_alert", "check", "s_wait_alert", 440, 268, SETTINGS_TAB_W, 22),
+    ("done_alert", "check", "s_done_alert", 440, 292, SETTINGS_TAB_W, 22),
+    ("wait_note", "note", "s_wait_note", 440, 368, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px)
+    ("wait_preview", "preview", None, 440, None, SETTINGS_TAB_W, None),
+)
+_SETTINGS_PREVIEW_BOTTOM = 12
+
+
+def settings_tab_bar_rect(pht):
+    """탭 막대의 (x, y, 폭, 높이) — AppKit 좌표(y 는 아래에서). 예전 칸 제목 자리(PHT − 40)에 놓인다."""
+    return (SETTINGS_TAB_X, pht - 42, SETTINGS_TAB_W, 24)
+
+
+def settings_tab_rect(name, pht):
+    """알림 탭 위젯 하나의 (x, y, 폭, 높이) — AppKit 좌표. 두 포트가 이것만 쓴다(Windows 는 y 를 뒤집는다)."""
+    for n, _kind, _key, x, top, w, h in ALERTS_TAB_LAYOUT:
+        if n != name:
+            continue
+        if top is None:              # 훅 미리 보기: 설명 아래 8 부터 창 아래 끝(12)까지
+            note = settings_tab_rect("wait_note", pht)
+            return (x, _SETTINGS_PREVIEW_BOTTOM, w, note[1] - 8 - _SETTINGS_PREVIEW_BOTTOM)
+        return (x, pht - top, w, h)
+    raise KeyError(name)
+
 AI_ROW_PITCH = 100          # 설정 "AI 연결" 한 줄의 높이(pt) — 이름·상태·안내(세 줄까지)가 들어가는 최소에 가깝게
 AI_PROVIDER_NAMES = {"claude": "Claude Code", "codex": "Codex (ChatGPT)", "gemini": "Gemini (Antigravity)"}
 _CLI_EXE = {"claude": "claude", "codex": "codex", "gemini": "agy"}
@@ -12802,7 +12838,7 @@ def run_gui():
             NSApplication, NSWindow, NSPanel, NSView, NSColor, NSImage, NSFont,
             NSBezierPath, NSMakeRect, NSMakePoint, NSMakeSize,
             NSScreen, NSTimer, NSEvent, NSWorkspace,
-            NSMenu, NSMenuItem, NSTextField, NSSecureTextField, NSPopUpButton,
+            NSMenu, NSMenuItem, NSTextField, NSSecureTextField, NSPopUpButton, NSSegmentedControl,
             NSAlert,
             NSButton, NSWindowStyleMaskBorderless, NSWindowStyleMaskTitled,
             NSWindowStyleMaskClosable, NSBackingStoreBuffered,
@@ -14376,7 +14412,9 @@ def run_gui():
             status, button, hint = ai_connect_text(row)
             w["status"].setStringValue_(status)
             w["hint"].setStringValue_(hint)
-            w["button"].setHidden_(button is None)
+            # 단추는 "AI 연결" 탭이 보일 때만(TOK-116) — 알림 탭 위로 떠오르지 않게
+            tabs = ui.get("tabs")
+            w["button"].setHidden_(button is None or (tabs is not None and tabs.selectedSegment() != 0))
             if button is not None:
                 w["button"].setTitle_(button)
 
@@ -14394,7 +14432,8 @@ def run_gui():
         # 들어가고(Gemini 는 표시와 게이지만), 보정·한도·고급 창은 2026-10-05 에 없어졌다.
         # 폭: 왼쪽 420 은 예전 그대로(제공자 구역·공통), 오른쪽 400 이 "AI 연결" 구역이다 — 높이 예산을
         # 다 썼기 때문에 아래가 아니라 옆에 둔다.
-        PWID, PHT = 1200, 652   # 맨 아래 체크(인사)가 y=72 — 저장 버튼(12..42) 위. 폭은 셋째 칸(알림)까지
+        # 오른쪽 칸은 "AI 연결"·"알림" 두 탭이다(TOK-116 — 폭 820 유지). 알림 탭의 자리는 코어 표 ALERTS_TAB_LAYOUT.
+        PWID, PHT = 820, 652   # 맨 아래 체크(인사)가 y=72 — 저장 버튼(12..42) 위
         panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, PWID, PHT),
             NSWindowStyleMaskTitled | NSWindowStyleMaskClosable,
@@ -14531,11 +14570,24 @@ def run_gui():
         y -= 32
         greet = check(t("s_greet"), 20, y, 380, RUNTIME.get("greet"))
 
-        # ── AI 연결 (오른쪽 칸) — 줄마다 이름·상태·버튼 하나·안내 한 줄. 글자와 버튼은 ai_connect_row 가
+        # ── 오른쪽 칸의 탭 막대(TOK-116) — "AI 연결" | "알림". 누르면 settingsTab_ 이 한쪽 위젯만 보인다 ──
+        tab_widgets = {name: [] for name, _key in SETTINGS_TABS}
+        bx, by, bw, bh = settings_tab_bar_rect(PHT)
+        tabs = NSSegmentedControl.alloc().initWithFrame_(NSMakeRect(bx, by, bw, bh))
+        tabs.setSegmentCount_(len(SETTINGS_TABS))
+        tab_titles = {"ai_sec": t("ai_sec"), "s_sec_alerts": t("s_sec_alerts")}
+        for i, (_name, key) in enumerate(SETTINGS_TABS):
+            tabs.setLabel_forSegment_(tab_titles[key], i)
+        if tabs.respondsToSelector_("setSegmentDistribution:"):
+            tabs.setSegmentDistribution_(2)          # NSSegmentDistributionFillEqually — 칸 폭을 반씩
+        tabs.setSelectedSegment_(0)
+        tabs.setTarget_(handler)
+        tabs.setAction_("settingsTab:")
+        cv.addSubview_(tabs)
+
+        # ── AI 연결 탭 — 줄마다 이름·상태·버튼 하나·안내 한 줄. 글자와 버튼은 ai_connect_row 가
         #    정하고 ai_rows_refresh 가 1초마다 고친다. ──
         ax = 440
-        head = label(t("ai_sec"), ax, PHT - 40, 300)
-        head.setFont_(NSFont.boldSystemFontOfSize_(13))
         ai_rows = {}
         for n, p in enumerate(CLI_PROVIDERS):
             top = PHT - 78 - n * AI_ROW_PITCH
@@ -14556,43 +14608,59 @@ def run_gui():
             if hint_l.respondsToSelector_("setLineBreakStrategy:"):
                 hint_l.setLineBreakStrategy_(0xFFFF)      # NSLineBreakStrategyStandard — 한글 낱말 우선 포함
             ai_rows[p] = {"status": status_l, "button": btn, "hint": hint_l}
+            tab_widgets["ai"] += [name, status_l, btn, hint_l]
 
-        # ── Claude Code 세션 알림 (오른쪽 칸, AI 연결 아래 — TOK-95) — 켤 때만 훅을 넣는다. 넣을 내용을 그대로 보인다 ──
-        wy = PHT - 78 - len(CLI_PROVIDERS) * AI_ROW_PITCH - 20
-        whead = label(t("s_wait_sec"), ax, wy, 360)
+        # ── 알림 탭(TOK-116) — 리셋 반응·남는 한도·주간 페이스(TOK-92·93·94)와 Claude Code 세션 알림(TOK-95).
+        #    자리는 코어 표(settings_tab_rect) 하나에서 읽는다 — Windows 판도 같은 표다. ──
+        def at(name):
+            return settings_tab_rect(name, PHT)
+
+        def tab_check(title, name, on):
+            x, y, w, _h = at(name)
+            return check(title, x, y, w, on)
+
+        def tab_label(text, name):
+            x, y, w, h = at(name)
+            return label(text, x, y, w, h)
+
+        def tab_field(name, value):
+            x, y, w, _h = at(name)
+            return field(x, y, w, value)
+
+        reset_react = tab_check(t("s_reset_react"), "reset_react",
+                                config_bool(RUNTIME.get("reset_react"), True))
+        # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
+        leftover = tab_check(t("s_leftover_alert"), "leftover_alert",
+                             config_bool(RUNTIME.get("leftover_alert"), True))
+        lo_hours_l = tab_label(t("s_leftover_hours"), "leftover_hours_label")
+        f_lo_hours = tab_field("leftover_hours",
+                               f"{_leftover_number(RUNTIME.get('leftover_hours'), LEFTOVER_HOURS):g}")
+        lo_pct_l = tab_label(t("s_leftover_pct"), "leftover_pct_label")
+        f_lo_pct = tab_field("leftover_pct",
+                             f"{_leftover_number(RUNTIME.get('leftover_pct'), LEFTOVER_PCT):g}")
+        # 주간 페이스(TOK-94)
+        weekly_pace = tab_check(t("s_weekly_pace"), "weekly_pace",
+                                config_bool(RUNTIME.get("weekly_pace"), True))
+        # Claude Code 세션 알림(TOK-95) — 켤 때만 훅을 넣는다. 넣을 내용을 그대로 보인다
+        whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setFont_(NSFont.boldSystemFontOfSize_(13))
-        wait_cb = check(t("s_wait_alert"), ax, wy - 28, 360, config_bool(RUNTIME.get("wait_alert"), False))
-        done_cb = check(t("s_done_alert"), ax, wy - 52, 360, config_bool(RUNTIME.get("done_alert"), False))
-        wnote = label(t("s_wait_note"), ax, wy - 108, 360, 52)
+        wait_cb = tab_check(t("s_wait_alert"), "wait_alert", config_bool(RUNTIME.get("wait_alert"), False))
+        done_cb = tab_check(t("s_done_alert"), "done_alert", config_bool(RUNTIME.get("done_alert"), False))
+        wnote = tab_label(t("s_wait_note"), "wait_note")
         wnote.setFont_(NSFont.systemFontOfSize_(10))
         wnote.setTextColor_(NSColor.secondaryLabelColor())
         wnote.cell().setWraps_(True)
         if wnote.respondsToSelector_("setLineBreakStrategy:"):
             wnote.setLineBreakStrategy_(0xFFFF)
-        wprev = label(wait_hook_preview(), ax, 12, 360, wy - 116)
+        wprev = tab_label(wait_hook_preview(), "wait_preview")
         wprev.setFont_(NSFont.monospacedSystemFontOfSize_weight_(8.5, 0.0))
         wprev.setTextColor_(NSColor.secondaryLabelColor())
         wprev.cell().setWraps_(True)
         wprev.setSelectable_(True)
-
-        # ── 알림 (셋째 칸 — TOK-92·93·94. 오른쪽 칸은 AI 연결과 세션 알림이 다 쓴다) ──
-        nx = ALERTS_COL_X
-        alerts_head = label(t("s_sec_alerts"), nx, PHT - 40, 300)
-        alerts_head.setFont_(NSFont.boldSystemFontOfSize_(13))
-        reset_react = check(t("s_reset_react"), nx, PHT - 78, ALERTS_COL_W,
-                            config_bool(RUNTIME.get("reset_react"), True))
-        # 주간 페이스(TOK-94)
-        weekly_pace = check(t("s_weekly_pace"), nx, PHT - 198, ALERTS_COL_W,
-                            config_bool(RUNTIME.get("weekly_pace"), True))
-        # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
-        leftover = check(t("s_leftover_alert"), nx, PHT - 108, ALERTS_COL_W,
-                         config_bool(RUNTIME.get("leftover_alert"), True))
-        label(t("s_leftover_hours"), nx + 20, PHT - 138, 200)
-        f_lo_hours = field(nx + 230, PHT - 140, 60,
-                           f"{_leftover_number(RUNTIME.get('leftover_hours'), LEFTOVER_HOURS):g}")
-        label(t("s_leftover_pct"), nx + 20, PHT - 168, 200)
-        f_lo_pct = field(nx + 230, PHT - 170, 60,
-                         f"{_leftover_number(RUNTIME.get('leftover_pct'), LEFTOVER_PCT):g}")
+        tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
+                                  weekly_pace, whead, wait_cb, done_cb, wnote, wprev]
+        for w_ in tab_widgets["alerts"]:
+            w_.setHidden_(True)                          # 처음엔 "AI 연결" 탭
 
         vl = label(f"Token Pet v{APP_VERSION}", 20, 18, 200)
         vl.setTextColor_(NSColor.secondaryLabelColor())
@@ -14616,10 +14684,22 @@ def run_gui():
                    "weekly_pace": weekly_pace,
                    "leftover_alert": leftover,
                    "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
+                   "tabs": tabs, "tab_widgets": tab_widgets,
                    "pet": pet_pop, "pet_ids": pet_ids})
         ai_rows_refresh()
         panel.makeKeyAndOrderFront_(None)
         NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+
+    def show_settings_tab(index):
+        """설정 창 오른쪽 칸의 탭 하나만 보인다(TOK-116). 값은 그대로 — 저장은 숨은 탭의 위젯도 읽는다."""
+        groups = ui.get("tab_widgets") or {}
+        names = [name for name, _key in SETTINGS_TABS]
+        active = names[index] if 0 <= index < len(names) else names[0]
+        for name, widgets in groups.items():
+            for w_ in widgets:
+                w_.setHidden_(name != active)
+        if active == "ai":
+            ai_rows_refresh()        # 숨어 있던 동안의 단추 표시를 지금 상태로
 
     def close_main_panel():
         """설정 창을 닫는 유일한 경로(저장 성공, X 버튼). 창과 참조는 같이 죽는다."""
@@ -14629,6 +14709,8 @@ def run_gui():
             p.orderOut_(None)
         ui["panel"] = None        # 다음에 열 때 새 언어로 재구성
         ui["ai_rows"] = None
+        ui["tabs"] = None
+        ui["tab_widgets"] = None
 
     def settings_error(msg):
         """저장 실패 안내. 패널은 열어 둔 채, 설정/RUNTIME/state 는 그대로 둔다."""
@@ -14718,6 +14800,9 @@ def run_gui():
     class Handler(NSObject):
         def openSettings_(self, sender):
             open_settings()
+
+        def settingsTab_(self, sender):
+            show_settings_tab(int(sender.selectedSegment()))
 
         def togglePanel_(self, sender):
             toggle = state.get("roam_toggle")      # 요약 중엔 요약 ↔ 전체, 아니면 평소 선택 반전

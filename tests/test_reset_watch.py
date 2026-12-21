@@ -335,8 +335,8 @@ class SettingsTests(unittest.TestCase):
         self.assertNotIn("5", cp.TR["ko"]["s_reset_react"], "'5시간'이라고 부르지 않는다")
 
     def test_panel_height_unchanged(self):
-        # 높이는 그대로 652(≤ 656). 폭은 셋째 칸(알림)을 위해 1200 — main 의 TOK-95 가 오른쪽 칸 아래를 쓴 뒤.
-        self.assertIn("PWID, PHT = 1200, 652", APP)
+        # 높이는 그대로 652(≤ 656). 폭은 820 — 알림은 오른쪽 칸의 탭으로(TOK-116, 연규님 결정 2026-12-17).
+        self.assertIn("PWID, PHT = 820, 652", APP)
 
 
 class WiringTests(unittest.TestCase):

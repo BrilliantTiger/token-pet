@@ -80,7 +80,7 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal  # n
 from PySide6.QtGui import (QAction, QColor, QCursor, QFont, QFontDatabase, QFontMetrics,  # noqa: E402
                            QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QLabel, QLineEdit,  # noqa: E402
-                               QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QWidget)
+                               QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QTabBar, QWidget)
 # 제공자 마크(SVG)를 **명시적으로** 렌더한다. QPixmap(path) 로 qsvg 이미지 플러그인에 맡기지
 # 않는 이유는 둘이다: PyInstaller 의 import 분석은 명시적 import 는 보지만 플러그인 경유는
 # 못 보고, openai.svg 는 fill="currentColor" 라 우리가 색을 정해 주지 않으면 검정으로
@@ -2430,7 +2430,7 @@ class SettingsDialog(QDialog):
     Codex 구역(같은 모양), Gemini 구역(표시 + 게이지 셋), 공통(급증 민감도·인사), 저장·버전 순서이고 높이 예산 ≤ 656 도 그대로다
     (CLAUDE.md Danger zone). 보정·한도·고급 창은 2026-10-05 에 없어졌다.
     """
-    PWID, PHT = 1200, 652     # 셋째 칸(알림, TOK-92·93·94)까지 — macOS 판과 같다
+    PWID, PHT = 820, 652      # 오른쪽 칸은 "AI 연결"·"알림" 두 탭(TOK-116) — macOS 판과 같다
 
     def __init__(self, win):
         super().__init__(None, Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint | Qt.WindowStaysOnTopHint)
@@ -2559,10 +2559,21 @@ class SettingsDialog(QDialog):
         y -= 32
         greet = check(t("s_greet"), 20, y, 380, R.get("greet"))
 
-        # ── AI 연결 (오른쪽 칸, macOS 판과 같은 좌표) — 글자와 버튼은 cp.ai_connect_row 가 정한다 ──
+        # ── 오른쪽 칸의 탭 막대(TOK-116, macOS 판 NSSegmentedControl 과 같은 자리) — "AI 연결" | "알림" ──
+        self.tab_widgets = {name: [] for name, _key in cp.SETTINGS_TABS}
+        bx, by, bw, bh = cp.settings_tab_bar_rect(self.PHT)
+        tabs = QTabBar(self)
+        tabs.setExpanding(True)
+        tabs.setDrawBase(False)
+        tab_titles = {"ai_sec": t("ai_sec"), "s_sec_alerts": t("s_sec_alerts")}
+        for _name, key in cp.SETTINGS_TABS:
+            tabs.addTab(tab_titles[key])
+        tabs.setGeometry(bx, self.PHT - by - bh, bw, bh)
+        tabs.currentChanged.connect(self.show_tab)
+        self.tabs = tabs
+
+        # ── AI 연결 탭 (macOS 판과 같은 좌표) — 글자와 버튼은 cp.ai_connect_row 가 정한다 ──
         ax = 440
-        head = label(t("ai_sec"), ax, self.PHT - 40, 300)
-        head.setStyleSheet("font-weight: bold;")
         ai_rows = {}
         for n, p in enumerate(cp.CLI_PROVIDERS):
             top = self.PHT - 78 - n * cp.AI_ROW_PITCH
@@ -2577,43 +2588,58 @@ class SettingsDialog(QDialog):
             hint_l.setAlignment(Qt.AlignLeft | Qt.AlignTop)
             hint_l.setStyleSheet("color: palette(placeholder-text);")
             ai_rows[p] = {"status": status_l, "button": btn, "hint": hint_l}
+            self.tab_widgets["ai"] += [name, status_l, btn, hint_l]
         self.ai_rows = ai_rows
 
-        # ── Claude Code 세션 알림 (오른쪽 칸, AI 연결 아래 — macOS 판과 같은 좌표, TOK-95) ──
-        wy = self.PHT - 78 - len(cp.CLI_PROVIDERS) * cp.AI_ROW_PITCH - 20
-        whead = label(t("s_wait_sec"), ax, wy, 360)
+        # ── 알림 탭(TOK-116) — 리셋 반응·남는 한도·주간 페이스(TOK-92·93·94)와 Claude Code 세션 알림(TOK-95).
+        #    자리는 macOS 판과 같은 코어 표(cp.settings_tab_rect) 하나에서 읽는다 ──
+        def at(name):
+            return cp.settings_tab_rect(name, self.PHT)
+
+        def tab_check(title, name, on):
+            x, y, w, _h = at(name)
+            return check(title, x, y, w, on)
+
+        def tab_label(text, name):
+            x, y, w, h = at(name)
+            return label(text, x, y, w, h)
+
+        def tab_field(name, value):
+            x, y, w, _h = at(name)
+            return field(x, y, w, value)
+
+        reset_react = tab_check(t("s_reset_react"), "reset_react",
+                                cp.config_bool(R.get("reset_react"), True))
+        # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
+        leftover = tab_check(t("s_leftover_alert"), "leftover_alert",
+                             cp.config_bool(R.get("leftover_alert"), True))
+        lo_hours_l = tab_label(t("s_leftover_hours"), "leftover_hours_label")
+        f_lo_hours = tab_field("leftover_hours",
+                               f"{cp._leftover_number(R.get('leftover_hours'), cp.LEFTOVER_HOURS):g}")
+        lo_pct_l = tab_label(t("s_leftover_pct"), "leftover_pct_label")
+        f_lo_pct = tab_field("leftover_pct",
+                             f"{cp._leftover_number(R.get('leftover_pct'), cp.LEFTOVER_PCT):g}")
+        # 주간 페이스(TOK-94)
+        weekly_pace = tab_check(t("s_weekly_pace"), "weekly_pace",
+                                cp.config_bool(R.get("weekly_pace"), True))
+        # Claude Code 세션 알림(TOK-95)
+        whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setStyleSheet("font-weight: bold;")
-        wait_cb = check(t("s_wait_alert"), ax, wy - 28, 360, cp.config_bool(R.get("wait_alert"), False))
-        done_cb = check(t("s_done_alert"), ax, wy - 52, 360, cp.config_bool(R.get("done_alert"), False))
-        wnote = label("", ax, wy - 108, 360, 52)
+        wait_cb = tab_check(t("s_wait_alert"), "wait_alert", cp.config_bool(R.get("wait_alert"), False))
+        done_cb = tab_check(t("s_done_alert"), "done_alert", cp.config_bool(R.get("done_alert"), False))
+        wnote = tab_label("", "wait_note")
         wnote.setWordWrap(False)
         wnote.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wnote.setStyleSheet("color: palette(placeholder-text); font-size: 10pt;")
         wnote.setText(self._wrap_words(t("s_wait_note"), wnote))
-        wprev = label(cp.wait_hook_preview(), ax, 12, 360, wy - 116)
+        wprev = tab_label(cp.wait_hook_preview(), "wait_preview")
         wprev.setWordWrap(True)
         wprev.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wprev.setTextInteractionFlags(Qt.TextSelectableByMouse)
         wprev.setStyleSheet("color: palette(placeholder-text); font-family: Consolas, monospace; font-size: 8pt;")
-
-        # ── 알림 (셋째 칸 — TOK-92·93·94, macOS 판과 같은 좌표) ──
-        nx = cp.ALERTS_COL_X
-        alerts_head = label(t("s_sec_alerts"), nx, self.PHT - 40, 300)
-        alerts_head.setStyleSheet("font-weight: bold;")
-        reset_react = check(t("s_reset_react"), nx, self.PHT - 78, cp.ALERTS_COL_W,
-                            cp.config_bool(R.get("reset_react"), True))
-        # 주간 페이스(TOK-94)
-        weekly_pace = check(t("s_weekly_pace"), nx, self.PHT - 198, cp.ALERTS_COL_W,
-                            cp.config_bool(R.get("weekly_pace"), True))
-        # 리셋 전 남는 한도(TOK-93) — 켜고 끄기와 두 값(몇 시간 전·몇 % 이하)
-        leftover = check(t("s_leftover_alert"), nx, self.PHT - 108, cp.ALERTS_COL_W,
-                         cp.config_bool(R.get("leftover_alert"), True))
-        label(t("s_leftover_hours"), nx + 20, self.PHT - 138, 200)
-        f_lo_hours = field(nx + 230, self.PHT - 140, 60,
-                           f"{cp._leftover_number(R.get('leftover_hours'), cp.LEFTOVER_HOURS):g}")
-        label(t("s_leftover_pct"), nx + 20, self.PHT - 168, 200)
-        f_lo_pct = field(nx + 230, self.PHT - 170, 60,
-                         f"{cp._leftover_number(R.get('leftover_pct'), cp.LEFTOVER_PCT):g}")
+        self.tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
+                                       weekly_pace, whead, wait_cb, done_cb, wnote, wprev]
+        self.show_tab(0)                                 # 처음엔 "AI 연결" 탭
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
         self.ai_timer.start(1000)
@@ -2640,6 +2666,16 @@ class SettingsDialog(QDialog):
         scr = win.screen() or QApplication.primaryScreen()        # macOS panel.center()
         a = scr.availableGeometry()
         self.move(a.center().x() - self.PWID // 2, a.center().y() - self.PHT // 2)
+
+    def show_tab(self, index):
+        """오른쪽 칸의 탭 하나만 보인다(TOK-116, macOS 판 show_settings_tab). 값은 그대로 — 저장은 숨은 탭도 읽는다."""
+        names = [name for name, _key in cp.SETTINGS_TABS]
+        active = names[index] if 0 <= index < len(names) else names[0]
+        for name, widgets in self.tab_widgets.items():
+            for w in widgets:
+                w.setVisible(name == active)
+        if active == "ai" and getattr(self, "ai_rows", None):
+            self.ai_rows_refresh()       # 단추는 상태에 따라 다시 숨긴다
 
     @staticmethod
     def _wrap_words(text, lbl):
@@ -2668,7 +2704,8 @@ class SettingsDialog(QDialog):
             status, button, hint = cp.ai_connect_text(row)
             w["status"].setText(status)
             w["hint"].setText(self._wrap_words(hint, w["hint"]))
-            w["button"].setVisible(button is not None)
+            # 단추는 "AI 연결" 탭이 보일 때만(TOK-116) — 알림 탭 위로 떠오르지 않게
+            w["button"].setVisible(button is not None and self.tabs.currentIndex() == 0)
             if button is not None:
                 w["button"].setText(button)
 
