@@ -2,11 +2,11 @@
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-Ready-to-use custom pets for **claude-pet**.
+Ready-to-use custom pets for **Token Pet**.
 Four companions are included: **Dog · Fox · Scorpion · Elephant**.
 
 > ℹ️ **The app installs these for you — you normally don't have to copy anything.**
-> claude-pet loads custom pets from your home directory, `~/.claude_pet/pets/`. This tree ships
+> Token Pet loads custom pets from your home directory, `~/.claude_pet/pets/`. This tree ships
 > inside the app, and **on every launch the app seeds whatever is missing** from your home folder:
 > the four `README*.md` files into `~/.claude_pet/`, and each pet into `~/.claude_pet/pets/<name>/`.
 >
