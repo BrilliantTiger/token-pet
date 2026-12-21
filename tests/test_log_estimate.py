@@ -24,6 +24,7 @@ def usage_record(
     cache_read_input_tokens=0,
     cache_creation=None,
     is_sidechain=False,
+    content=None,
 ):
     usage = {
         "input_tokens": input_tokens,
@@ -33,17 +34,20 @@ def usage_record(
     }
     if cache_creation is not None:
         usage["cache_creation"] = cache_creation
+    message = {
+        "id": message_id,
+        "model": model,
+        "role": "assistant",
+        "usage": usage,
+    }
+    if content is not None:
+        message["content"] = content
     return {
         "type": "assistant",
         "timestamp": timestamp.isoformat().replace("+00:00", "Z"),
         "requestId": request_id,
         "isSidechain": is_sidechain,
-        "message": {
-            "id": message_id,
-            "model": model,
-            "role": "assistant",
-            "usage": usage,
-        },
+        "message": message,
     }
 
 
