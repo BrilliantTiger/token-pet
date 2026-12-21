@@ -1,0 +1,33 @@
+name: indexnow
+
+# 사이트가 새로 배포되면 그 배포가 바꾼 페이지를 IndexNow 로 알린다(TOK-19). 사이트는 GitHub Pages 가 main 의 docs/ 를
+# 직접 빌드하는 방식(legacy)이라, 빌드가 끝날 때마다 page_build 이벤트가 난다. 그 빌드의 커밋을 받아 첫 부모와 비교하고,
+# docs/sitemap.xml 에 있는 페이지만 보낸다(자산이 바뀌면 홈). 사이트를 건드리지 않은 머지는 아무것도 보내지 않는다.
+# 키 파일은 docs/<32자>.txt. 비밀값은 없다 — IndexNow 키는 사이트에 공개되는 값이다.
+# 막는 게이트가 아니다: main 에 들어간 뒤에 돈다. 429 는 경고로 남기고 통과, 그 밖의 거절은 실패로 보인다.
+on:
+  page_build:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: IndexNow — pages this build changed
+    if: github.event.build.status == 'built'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.build.commit }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Notify IndexNow
+        env:
+          BUILD_COMMIT: ${{ github.event.build.commit }}
+        run: python3 ci/indexnow.py --commit "$BUILD_COMMIT"
