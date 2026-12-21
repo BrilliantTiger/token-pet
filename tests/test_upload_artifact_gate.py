@@ -163,6 +163,13 @@ REPO_ARTIFACTS = (REPO / "ClaudePet.app",
                   REPO / "release" / "ClaudePet-universal.dmg")
 
 
+# Tracked files of this checkout that the harness reads (TOK-75). Only their
+# existence is compared: another agent may legitimately edit them meanwhile,
+# but nothing in this module may delete or move them.
+REPO_SOURCES = (RELEASE_SH, RELEASE_VERIFIER, APP_SOURCE,
+                REPO / "verify_pet_payload.py", REPO / "build_app.sh")
+
+
 def snapshot(paths):
     out = {}
     for p in paths:
@@ -243,6 +250,7 @@ class SandboxedShell(unittest.TestCase):
         self.assertSandboxed(self.env)
         self.before = snapshot(SENTINELS)
         self.before_repo = snapshot(REPO_ARTIFACTS)
+        self.before_sources = {str(p): p.exists() for p in REPO_SOURCES}
         self.addCleanup(self.assertNothingEscaped)
 
     # ---------- environment ----------
@@ -276,6 +284,11 @@ class SandboxedShell(unittest.TestCase):
                 after_repo[path], state,
                 f"{path} changed while this test ran - a fragment built, "
                 "packaged or installed something in the real repository")
+        for path, existed in self.before_sources.items():
+            self.assertEqual(
+                Path(path).exists(), existed,
+                f"{path} appeared or vanished while this test ran - the "
+                "harness reached into the checkout (TOK-75)")
 
     def zsh(self, script, cwd=None, env=None, timeout=60):
         """Run `script` in a no-rc zsh under the sandbox environment.
@@ -424,6 +437,8 @@ class _Gate(SandboxedShell):
     #: a tool's own failure code, which is what a plain `exit 1` would be.
     POISON_RC = 97
     POISON_MARK = "POISONED-TOOL-REACHED"
+    #: What the `rm` / `mv` / `rmdir` guard prints when it refuses (TOK-75).
+    OUTSIDE_MARK = "OUTSIDE-SANDBOX-REFUSED"
 
     def poison(self, name):
         """A tool that must never be reached unconfigured, made to shout."""
@@ -1462,6 +1477,67 @@ class HarnessContainmentTests(_Gate):
         self.assertTrue(
             any(l.startswith("mktemp ") for l in self.logged().splitlines()),
             f"the gate never invoked mktemp: {self.logged()!r}")
+
+    def test_rm_outside_the_sandbox_is_refused(self):
+        """TOK-75: a fragment's `rm` cannot reach a path outside the sandbox.
+
+        On CI the working tree's `release.sh` vanished in the middle of this
+        module once, and every later case failed in `setUp`. The fragments
+        clean up with a plain `rm -rf "$tmp"`, and that used to be the real
+        `/bin/rm`: whatever `$tmp` held, it deleted. The victim here lives in
+        a directory of its own beside the sandbox, so a real `rm` deletes it
+        and a guarded one refuses.
+        """
+        outside = Path(tempfile.mkdtemp(prefix="gate-victim-")).resolve()
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        victim = outside / "release.sh"
+        victim.write_text("keep me\n")
+        r = self.zsh(f'rm -rf {shlex.quote(str(victim))} '
+                     f'{shlex.quote(str(outside))}; echo "RC=$?"')
+        self.assertTrue(victim.exists(),
+                        f"rm deleted a file outside the sandbox: {r.stdout}{r.stderr}")
+        self.assertIn("RC=1", r.stdout, r.stdout + r.stderr)
+        self.assertIn(self.OUTSIDE_MARK, r.stdout + r.stderr)
+
+    def test_rm_refuses_the_repository(self):
+        """The place that was actually hit: a file in this checkout.
+
+        A throwaway file of its own, not `release.sh`: before the guard this
+        case really deletes its victim, and it must not take the module down
+        with it while it shows that.
+        """
+        fd, name = tempfile.mkstemp(prefix=".tok75-victim-", dir=str(REPO))
+        os.close(fd)
+        victim = Path(name)
+        self.addCleanup(lambda: victim.unlink(missing_ok=True))
+        r = self.zsh(f'rm -f {shlex.quote(str(victim))}; echo "RC=$?"')
+        self.assertTrue(victim.exists(), "rm deleted a file in the checkout")
+        self.assertIn("RC=1", r.stdout, r.stdout + r.stderr)
+        self.assertIn(self.OUTSIDE_MARK, r.stdout + r.stderr)
+
+    def test_mv_cannot_carry_a_file_in_from_outside(self):
+        outside = Path(tempfile.mkdtemp(prefix="gate-victim-")).resolve()
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        victim = outside / "keep.txt"
+        victim.write_text("keep me\n")
+        r = self.zsh(f'mv {shlex.quote(str(victim))} {shlex.quote(str(self.td / "x"))}; '
+                     'echo "RC=$?"')
+        self.assertTrue(victim.exists(), "mv moved a file from outside the sandbox")
+        self.assertIn("RC=1", r.stdout, r.stdout + r.stderr)
+
+    def test_rm_inside_the_sandbox_still_deletes(self):
+        """Discrimination: a guard that refused everything would pass the above."""
+        d = self.td / "tmp" / "scratch"
+        (d / "sub").mkdir(parents=True)
+        (d / "sub" / "f").write_text("x")
+        link = self.td / "tmp" / "link"
+        link.symlink_to(RELEASE_SH)
+        r = self.zsh(f'rm -rf {shlex.quote(str(d))} && rm -f {shlex.quote(str(link))}; '
+                     'echo "RC=$?"')
+        self.assertIn("RC=0", r.stdout, r.stdout + r.stderr)
+        self.assertFalse(d.exists())
+        self.assertFalse(os.path.lexists(link))
+        self.assertTrue(RELEASE_SH.exists(), "removing a link removed its target")
 
     def test_mktemp_refuses_to_run_without_a_TMPDIR(self):
         """The failure mode the shim exists for, exercised directly.
