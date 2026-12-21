@@ -23,7 +23,12 @@ PORT = os.path.join(ROOT, "windows", "claude_pet_win.py")
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import claude_pet as cp  # noqa: E402
+if sys.platform == "win32":
+    # 진짜 Windows 에는 fcntl 이 없다 — 코어 import 의 주인(win_core)이 호환층을 먼저 깔고 가져온다.
+    from windows.win_core import import_core  # noqa: E402
+    cp = import_core()
+else:
+    import claude_pet as cp  # noqa: E402
 
 
 def _methods(*names):
