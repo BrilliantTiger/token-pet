@@ -1,14 +1,15 @@
-# Claude Pet
+# Token Pet
 
-> Claude Pet is a free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code and Codex usage in one compact pill: Claude Code's session and weekly usage, Codex's limits (today a single weekly limit), and their reset times. The numbers are always the values the providers' servers report; there is no local estimate.
+> Token Pet is a free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code and Codex usage in one compact pill: Claude Code's session and weekly usage, Codex's limits (today a single weekly limit), and their reset times. The numbers are always the values the providers' servers report; there is no local estimate.
 
 Reference: v1.1.0, published 2026-10-06T00:25:29Z (2026-10-06 09:25 KST). Reference updated: 2026-10-06.
 
 ## Quick answers
 
-- What is Claude Pet? A free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code and Codex usage percentages and reset times in one small pill.
-- How do I check my Claude Code usage limit on the desktop? Install Claude Pet and sign in to Claude Code on the same computer; the pill shows session and weekly usage with reset countdowns, using the percentages Anthropic's server reports.
-- How do I check my Codex usage limit? Claude Pet reads it from OpenAI's server with the existing Codex login and shows the account's limits (today a single weekly limit) and the time until reset.
+- What is Token Pet? A free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code and Codex usage percentages and reset times in one small pill.
+- Is Token Pet the same app as Claude Pet? Yes. The app was called Claude Pet until v1.2.0 and is shown as Token Pet since v1.2.1; installed copies update in place, and the download file names (ClaudePet.dmg and the others) are unchanged.
+- How do I check my Claude Code usage limit on the desktop? Install Token Pet and sign in to Claude Code on the same computer; the pill shows session and weekly usage with reset countdowns, using the percentages Anthropic's server reports.
+- How do I check my Codex usage limit? Token Pet reads it from OpenAI's server with the existing Codex login and shows the account's limits (today a single weekly limit) and the time until reset.
 - Does it need an API key? No. It uses the existing Claude Code or Codex login. An Anthropic or OpenAI Admin API key is only for the optional organization cost mode of that provider.
 - Which computers? macOS 12+ (Apple Silicon and Intel) and Windows 10/11 x64. No Windows ARM build.
 - Is it free? Yes, free and open source under MIT. Sponsoring is optional.
@@ -47,7 +48,7 @@ Local logs are read on the computer, for spike detection only. The existing Clau
 
 The website at token-pet.brillianttiger.io is separate from the app: it uses Google Analytics on every page to count visits and how the page is used (clicks, scrolling, demos), and the app never contacts it. See https://token-pet.brillianttiger.io/privacy.html
 
-Claude Pet is open source under the MIT License. It is an independent project by Yeongyu Yang (uygnoey), not affiliated with or endorsed by Anthropic or OpenAI. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI.
+Token Pet is open source under the MIT License. It is an independent project by Yeongyu Yang (uygnoey), not affiliated with or endorsed by Anthropic or OpenAI. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI.
 
 ## Links
 
@@ -65,12 +66,12 @@ Claude Pet is open source under the MIT License. It is an independent project by
 
 ## 한국어 요약
 
-Claude Pet은 Mac과 Windows에서 Claude Code와 Codex 사용량을 작은 요약 필로 보여 주는 무료 오픈소스(MIT) 데스크톱 펫입니다. Claude Code는 세션·주간 사용률을, Codex는 계정에 있는 한도(지금은 주간 한도 하나)를 리셋 시간과 함께 보여 줍니다. macOS 12 이상(Apple Silicon·Intel), Windows 10/11 x64를 지원하며, Claude Code 또는 Codex 로그인이 필요합니다. 사용량 숫자는 언제나 Anthropic·OpenAI 서버 값이고, 로컬 로그는 이 컴퓨터에서 급증 감지에만 씁니다. 두 플랫폼 모두 앱 안에서 업데이트를 확인하고 설치합니다. Windows 배포본은 서명이 없어 보안 경고가 나타날 수 있습니다.
+Token Pet은 Mac과 Windows에서 Claude Code와 Codex 사용량을 작은 요약 필로 보여 주는 무료 오픈소스(MIT) 데스크톱 펫입니다. Claude Code는 세션·주간 사용률을, Codex는 계정에 있는 한도(지금은 주간 한도 하나)를 리셋 시간과 함께 보여 줍니다. macOS 12 이상(Apple Silicon·Intel), Windows 10/11 x64를 지원하며, Claude Code 또는 Codex 로그인이 필요합니다. 사용량 숫자는 언제나 Anthropic·OpenAI 서버 값이고, 로컬 로그는 이 컴퓨터에서 급증 감지에만 씁니다. 두 플랫폼 모두 앱 안에서 업데이트를 확인하고 설치합니다. Windows 배포본은 서명이 없어 보안 경고가 나타날 수 있습니다.
 
 ## 日本語の概要
 
-Claude Pet は、macOS と Windows で Claude Code と Codex の使用量を小さなピルひとつで表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code か Codex のログインが必要です。使用量の数値は常に Anthropic・OpenAI のサーバーの値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
+Token Pet は、macOS と Windows で Claude Code と Codex の使用量を小さなピルひとつで表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code か Codex のログインが必要です。使用量の数値は常に Anthropic・OpenAI のサーバーの値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
 
 ## Resumen en español
 
-Claude Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code y Codex en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code o Codex. Las cifras de uso siempre son los valores de los servidores de Anthropic y OpenAI; los registros locales solo se leen en este equipo para detectar picos.
+Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code y Codex en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code o Codex. Las cifras de uso siempre son los valores de los servidores de Anthropic y OpenAI; los registros locales solo se leen en este equipo para detectar picos.
