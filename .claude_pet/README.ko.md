@@ -2,11 +2,11 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [Español](README.es.md)
 
-**claude-pet** 에서 바로 쓸 수 있는 완성된 커스텀 펫 모음입니다.
+**Token Pet** 에서 바로 쓸 수 있는 완성된 커스텀 펫 모음입니다.
 현재 4종이 들어 있습니다: **Dog · Fox · Scorpion · Elephant**.
 
 > ℹ️ **앱이 알아서 넣어 줍니다 — 직접 복사할 필요는 없습니다.**
-> claude-pet은 커스텀 펫을 홈 디렉토리 `~/.claude_pet/pets/` 에서 로드합니다. 이 트리는 앱에
+> Token Pet은 커스텀 펫을 홈 디렉토리 `~/.claude_pet/pets/` 에서 로드합니다. 이 트리는 앱에
 > 동봉돼 배포되며, **앱을 실행할 때마다 홈에 없는 것만 채워 넣습니다**:
 > `README*.md` 4개는 `~/.claude_pet/` 바로 아래로, 각 펫은 `~/.claude_pet/pets/<이름>/` 으로.
 >
