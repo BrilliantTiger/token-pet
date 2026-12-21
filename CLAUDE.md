@@ -87,6 +87,7 @@ invites the reader to reason from it.
 | `tests/test_gemini_windows.py` | The Windows side of Gemini reading, run on macOS by switching `sys.platform` and on real Windows in CI: where `agy.exe` is looked for, the credential probe's answer format, the `rundll32.exe` stand-in, `taskkill`. |
 | `tests/test_cli_state_matrix.py` | The provider × state × action scenario table (TOK-62): Claude Code / Codex / Gemini × not installed, installed only, signed in and readable, signed in with a certificate / network / server error, sign-in demanded — and for each, the settings row, what starting the flow launches, and whether values show. Fake CLIs run as real processes, and the Gemini sign-in window's script is actually executed (bash, PowerShell on Windows) per language and per `agy` ending. It is in the Windows CI job's list. The standard it pins: with sign-in data present the app never offers or opens a sign-in — it reads; a failed read is retried, not turned into [Sign in]. Since TOK-63 it also holds the shape of the line for all three providers and both adapters: session then weekly whatever order the server sends, no value shown twice, and no "5 hours" wording in anything a user reads. |
 | `tests/test_waiting_session.py` | TOK-95: Claude Code 세션 알림. 훅 계획(이벤트·`async`·`timeout`, Windows 는 `shell: powershell`), `~/.claude/settings.json` 을 넣었다 빼면 바이트가 같다는 것(여러 원본, 잘못된 파일은 거절하고 그대로 둠, 모드·symlink 유지), 진짜 `/bin/sh`·PowerShell 로 훅 명령을 돌려 받는 쪽이 있든 없든 0 으로 곧 끝나는 것, 메모리 전용 `WaitBoard`, 필 `notice` 구간, 설정 키와 연결(AST). 임시 HOME 만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
 | `windows/tests/test_win_ai_connect.py`, `windows/tests/test_win_gemini.py` | The port's wiring for the two above, by AST (PySide6 is not needed to run them). |
 | `verify_pet_payload.py` | Build gate: checks that the bundled `.claude_pet` payload actually landed in an artifact and matches the repo source byte for byte. It reads the expected file list out of `claude_pet.py`'s `BUNDLED_PET_README` / `BUNDLED_PET_IDS` / `BUNDLED_PET_FILES` via AST rather than importing it, so adding a pet cannot leave a hardcoded count checking the wrong number. Called by `release.sh` (`build`, and per-artifact before upload) and by `build_app.sh`. |
 | `verify_release_artifact.py` | Release gate: inspects the zip/dmg **that will be uploaded**, not a build directory. `scan` checks archive safety before any byte is extracted, `app` checks that the bundle's `Contents/Resources/claude_pet.py` is byte-identical to this checkout's and then hands the bundle to the updater's own preflight, `assets` checks the upload list against the updater's asset-name table. The code-hash check is the one the updater cannot do — it has no original to compare against, and a signature says *who built it*, never *what is inside*: a stale bundle re-signed today passes every other check. It **calls** `claude_pet`'s `_zip_members_are_safe` and `validate_update_app` rather than reimplementing them — which is why its diagnostics carry an `[update]` prefix. |
@@ -1469,7 +1470,7 @@ before, including once in v0.24's own draft.
    passed puts that gauge's countdown in `"sub_hi"` for the same time (sessions included — a
    natural roll to the next window is not a move). A gauge missing from a round keeps its last
    reading, so a failed fetch is skipped rather than compared. The `reset_react` setting
-   (default on, "Alerts" column — the settings window's third column) turns all of this
+   (default on, "Alerts" column — the settings window's right-column Alerts tab) turns all of this
    off; the session jump does not depend on it. A reset line holding a `"sub_hi"` run is still a
    reset line — every font decision goes through `summary_sub_line()` / `SUMMARY_SUB_KINDS`.
 
@@ -1483,7 +1484,7 @@ before, including once in v0.24's own draft.
    writes no new number. The wave is the same `waving` animation as the mouse greeting; only
    the highlighted countdown tells them apart, and it only starts when no other animation is
    playing. Settings: `leftover_alert`, `leftover_hours` (0 < h ≤ 168), `leftover_pct`
-   (0–100) in the "Alerts" column (the settings window's third column); a bad value rejects the whole save with
+   (0–100) in the "Alerts" column (the settings window's right-column Alerts tab); a bad value rejects the whole save with
    `s_err_leftover`.
 
 **The weekly pace word (TOK-94) is a word, never a number.** `pace_segment_marks()` takes the one
@@ -1494,7 +1495,7 @@ weekly bucket — not per-model rows) and `weekly_pace(u, r, now)` compares the 
 the cycle, below 10 %, or when the reset is unknown, past or more than 7 days away. The word follows
 that gauge's countdown on the reset line as a `"sub"` run (with a single gauge it is inlined like
 the countdown), so label colours and the pet's mood are untouched. It assumes a 7-day cycle. Setting:
-`weekly_pace` (default on), "Alerts" column (the settings window's third column). `tests/test_weekly_pace.py` runs
+`weekly_pace` (default on), "Alerts" column (the settings window's right-column Alerts tab). `tests/test_weekly_pace.py` runs
 the real `roam_summary_text` with the real geometry to show the longer line is neither cut nor
 clipped, one gauge included.
 
@@ -1539,12 +1540,18 @@ govern:
   limit and so never spikes. That is the intended failure mode — no alert beats a wrong
   alert — and it must not be "fixed" by putting a default limit back.
 
-**2. The settings panel is a fixed-size view with hand-placed coordinates.** It is 1200 × 652
-(`PWID, PHT`). The left 420 holds the provider sections; the middle 400 (440–820) is the **AI
-connections** column with the Claude Code session alerts (TOK-95) below it; the right 360 from
-`ALERTS_COL_X` (840) is the **Alerts** column of TOK-92/93/94 — added because neither the height
-budget nor the middle column had room left. The AI column (see [Installing and signing in](#installing-and-signing-in-to-the-three-clis-from-the-app)),
-placed beside rather than below because the height budget is spent. The left column has two
+**2. The settings panel is a fixed-size view with hand-placed coordinates.** It is 820 × 652
+(`PWID, PHT`). The left 420 holds the provider sections; the right column (440–820) is **two tabs**
+(TOK-116, 연규님 결정 2026-12-17: "폭 820 유지, 알림 설정은 탭으로") — `SETTINGS_TABS`: **AI connections**
+(`ai_sec`, shown first) and **Alerts** (`s_sec_alerts`), switched by an `NSSegmentedControl` on macOS
+(`Handler.settingsTab_` → `show_settings_tab`) and a `QTabBar` on Windows (`SettingsDialog.show_tab`), both at
+`settings_tab_bar_rect()`. The Alerts tab holds TOK-92/93/94's switches and fields and the Claude Code session
+alerts (TOK-95) with the hook preview; every place in it comes from one core table, `ALERTS_TAB_LAYOUT` via
+`settings_tab_rect()`, that both ports read. Switching tabs only hides widgets — Save still reads the hidden tab —
+and the AI row buttons stay hidden while the Alerts tab shows. `tests/test_settings_tabs.py` measures every
+Alerts-tab text in four languages with the real widgets (AppKit in the macOS job, Qt on real Windows) against
+its width; Spanish needed `SETTINGS_TAB_W` = 372. The AI column (see [Installing and signing in](#installing-and-signing-in-to-the-three-clis-from-the-app))
+sits beside rather than below because the height budget is spent. The left column has two
 provider sections of the same shape — `s_sec_claude` and `s_sec_codex`, each with
 `s_show_in_pill` (`show_claude` / `show_codex`), a data-source popup (`mode` /
 `codex_mode`), gauge checkboxes (`claude_gauges` over `CLAUDE_GAUGES` in a 2 × 2 grid,
@@ -1558,7 +1565,7 @@ same coordinates (Qt flips y), the same keys and the same `PWID, PHT`.
 1366×768, which leaves roughly 673 points once the menu bar and Dock are removed. An
 earlier version reserved space for hidden fields and reached 732, pushing Save and the
 title bar off a 768-tall screen. Every widget is placed by hand, so adding a row means
-recomputing every widget below it. The width, 1200, still fits the same 1366-wide screen. The AI
+recomputing every widget below it. The width, 820, fits the same 1366-wide screen. The AI
 connections rows sit `AI_ROW_PITCH` apart, and their hint text is wrapped by whole words —
 a line-break strategy on macOS, `SettingsDialog._wrap_words()` on Windows — because both
 toolkits otherwise break Korean in the middle of a word. The rows are not saved settings: they are redrawn once a second from
