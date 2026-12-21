@@ -214,10 +214,30 @@ def check_iterm():
 
 
 # ── Windows ──────────────────────────────────────────────────────────────────────────
+def windows_desktop_locked():
+    """잠긴 화면(또는 입력 데스크톱이 없는 세션)에서는 Windows 가 어떤 창도 앞으로 보내지 않는다 → 이유 또는 None."""
+    import ctypes
+    u32 = ctypes.windll.user32
+    u32.OpenInputDesktop.restype = ctypes.c_void_p
+    h = u32.OpenInputDesktop(0, False, 0x0100)          # DESKTOP_SWITCHDESKTOP
+    if not h:
+        return "입력 데스크톱을 열 수 없다(화면 잠김 또는 다른 세션)"
+    try:
+        if not u32.SwitchDesktop(ctypes.c_void_p(h)):
+            return "화면이 잠겨 있다(SwitchDesktop 실패)"
+    finally:
+        u32.CloseDesktop(ctypes.c_void_p(h))
+    return None
+
+
 def check_windows_console():
     import ctypes
     u32 = ctypes.windll.user32
     procs = []
+    locked = windows_desktop_locked()
+    if locked:
+        report("console", None, "확인 못함 — %s. 이 PC 에 로그인한 화면이 풀려 있어야 창을 앞으로 보낼 수 있다" % locked)
+        return
     try:
         conhost = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "conhost.exe")
         cmd = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe")
