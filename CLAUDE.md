@@ -90,6 +90,7 @@ invites the reader to reason from it.
 | `tests/test_waiting_session.py` | TOK-95: Claude Code 세션 알림. 훅 계획(이벤트·`async`·`timeout`, Windows 는 `shell: powershell`), `~/.claude/settings.json` 을 넣었다 빼면 바이트가 같다는 것(여러 원본, 잘못된 파일은 거절하고 그대로 둠, 모드·symlink 유지), 진짜 `/bin/sh`·PowerShell 로 훅 명령을 돌려 받는 쪽이 있든 없든 0 으로 곧 끝나는 것, 메모리 전용 `WaitBoard`, 필 `notice` 구간, 설정 키와 연결(AST). 임시 HOME 만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
 | `tests/test_waiting_folder.py` | TOK-115: 승인 대기 세션의 폴더 이름 — 기록의 `cwd` 끝 한 칸, 세션 값이 기록 폴더 밖을 못 가리킴, 보이는 대기만·대기 하나에 한 번·풀리면 버림, 폴더 코드가 쓰기·기록·전송을 하지 않음(AST), 훅 명령에 여전히 `cwd` 없음, 두 포트의 메뉴 연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_first_run.py` | TOK-49: the first-run window — shown only when there is no config file at launch (`first_run_due`, decided before anything can create the file), default ticks, what [Start] / [Later] save, the one-at-a-time install-and-sign-in queue (`start_first_run_connects`), the four-language hints, `FIRST_RUN_LAYOUT` inside the window with no overlap, and every text measured with AppKit (macOS job) and Qt (Windows job). In the Windows CI job's list. |
 | `windows/tests/test_win_ai_connect.py`, `windows/tests/test_win_gemini.py` | The port's wiring for the two above, by AST (PySide6 is not needed to run them). |
 | `verify_pet_payload.py` | Build gate: checks that the bundled `.claude_pet` payload actually landed in an artifact and matches the repo source byte for byte. It reads the expected file list out of `claude_pet.py`'s `BUNDLED_PET_README` / `BUNDLED_PET_IDS` / `BUNDLED_PET_FILES` via AST rather than importing it, so adding a pet cannot leave a hardcoded count checking the wrong number. Called by `release.sh` (`build`, and per-artifact before upload) and by `build_app.sh`. |
 | `verify_release_artifact.py` | Release gate: inspects the zip/dmg **that will be uploaded**, not a build directory. `scan` checks archive safety before any byte is extracted, `app` checks that the bundle's `Contents/Resources/claude_pet.py` is byte-identical to this checkout's and then hands the bundle to the updater's own preflight, `assets` checks the upload list against the updater's asset-name table. The code-hash check is the one the updater cannot do — it has no original to compare against, and a signature says *who built it*, never *what is inside*: a stale bundle re-signed today passes every other check. It **calls** `claude_pet`'s `_zip_members_are_safe` and `validate_update_app` rather than reimplementing them — which is why its diagnostics carry an `[update]` prefix. |
@@ -1322,6 +1323,19 @@ token.
   success test is the sign-in fingerprint *changing* (`_gemini_login_marker()`). After
   `GEMINI_LOGIN_HINT_SEC` the row merely turns into "Try again"; a sign-in finished later is
   still picked up by the ordinary read.
+
+**The first-run window (TOK-49)** asks once, when the app starts with no `~/.claude_pet.json`
+(`first_run_due(cfg, config_file_exists())`, read right after `load_config()`), which AIs the user
+uses: Claude, ChatGPT (Codex), Gemini (Antigravity), each with one line saying what will be shown
+(`first_hint_*`). Ticked by default: a provider whose CLI is found or that is signed in, else
+Claude alone. [Start] writes `show_claude` / `show_codex` / `show_gemini` and `onboarded`
+(`apply_first_run`), then runs `run_ai_connect` for the chosen providers that are not connected,
+**one after another** (`start_first_run_connects` — never two browser windows at once; a provider
+already running or cancelled is skipped, a failure moves on), and opens the settings window, whose
+"AI connections" tab shows the progress. [Later] and the X write `onboarded` only. An existing user
+has a config file and never sees it. The places come from one core table, `FIRST_RUN_LAYOUT`
+(`first_run_rect()`), that both ports read: macOS `open_first_run` / `close_first_run` in
+`run_gui`, Windows `FirstRunDialog` / `PetWindow.close_first_run`.
 
 **"Connected" means the usage can be read now**, not that sign-in data exists
 (`cli_logged_in()`): Claude — a token and no `OAUTH_STATUS["auth_error"]`; Codex — a token

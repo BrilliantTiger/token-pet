@@ -66,6 +66,15 @@ class WhenTheWindowShows(unittest.TestCase):
         self.assertFalse(cp.first_run_due({}, True))
         self.assertFalse(cp.first_run_due({"pet": "cat"}, True))
 
+    def test_config_file_exists_reads_config_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "cfg.json")
+            with mock.patch.object(cp, "CONFIG_PATH", path):
+                self.assertFalse(cp.config_file_exists())
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("{}")
+                self.assertTrue(cp.config_file_exists())
+
     def test_an_answered_window_is_not_asked_again(self):
         self.assertFalse(cp.first_run_due({cp.FIRST_RUN_KEY: True}, False))
         self.assertTrue(cp.first_run_due({cp.FIRST_RUN_KEY: "false"}, False))
@@ -343,7 +352,7 @@ class FitsOnWindows(unittest.TestCase):
 class MacWiring(unittest.TestCase):
     def test_run_gui_decides_before_anything_writes_and_opens_later(self):
         _n, seg = _node(MAC, "run_gui")
-        self.assertIn("first_run_due(cfg, os.path.exists(CONFIG_PATH))", seg)
+        self.assertIn("first_run_due(cfg, config_file_exists())", seg)
         i_due = seg.index("first_run_due(")
         self.assertLess(i_due, seg.index("seed_bundled_pet_assets()"),
                         "decide right after load_config, before anything can create the file")
@@ -368,7 +377,7 @@ class MacWiring(unittest.TestCase):
 class WindowsWiring(unittest.TestCase):
     def test_main_decides_before_anything_writes_and_opens_after_show(self):
         _n, seg = _node(WIN, "main")
-        self.assertIn("cp.first_run_due(cfg, os.path.exists(cp.CONFIG_PATH))", seg)
+        self.assertIn("cp.first_run_due(cfg, cp.config_file_exists())", seg)
         self.assertLess(seg.index("first_run_due("), seg.index("seed_bundled_pets()"))
         self.assertTrue("_open_first_run" in seg, "missing: %s" % ("_open_first_run",))
 

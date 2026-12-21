@@ -2305,6 +2305,41 @@ class PetWindow(QWidget):
             except Exception:
                 pass
 
+    # ── 첫 실행 화면 (TOK-49, macOS 판 open_first_run / close_first_run 과 같은 흐름) ──
+    def _open_first_run(self):
+        if self.ui.get("first_panel"):
+            self.ui["first_panel"].raise_()
+            self.ui["first_panel"].activateWindow()
+            return
+        dlg = FirstRunDialog(self)
+        self.ui["first_panel"] = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def close_first_run(self, chosen):
+        """첫 실행 창을 닫는 유일한 경로. chosen=None 은 [나중에]·X — 표시 설정은 그대로, 다시 묻지 않게만 적는다."""
+        dlg = self.ui.get("first_panel")
+        if not dlg:
+            return
+        logged = getattr(dlg, "logged", {}) or {}
+        self.ui["first_panel"] = None
+        dlg.blockSignals(True)
+        dlg.hide()
+        dlg.deleteLater()
+        if not cp.apply_first_run(chosen, self.cfg, apply_fn=cp.apply_config):
+            cp._dbg("first run: answer not saved")
+        self.update()
+        if chosen is not None:
+            queue = cp.first_run_queue(chosen, logged)
+            for q in queue:
+                self.ai_cancel[q].clear()
+            # 하나씩 차례로 설치·로그인한다. 진행 상황과 [취소]는 설정 창의 "AI 연결" 칸이 보여 준다.
+            if cp.start_first_run_connects(queue, self.ai_jobs, {q: self.ai_cancel[q].is_set for q in queue},
+                                           done=self._ai_done):
+                self._open_settings()
+        self.refresh()
+
     # ── 설정 창 (macOS 판 open_settings / save_settings 와 같은 좌표·계약) ──
     def _open_settings(self):
         self.roam_display.reset()              # 설정 창은 명시적 중단: 요약 래치 해제
@@ -2420,6 +2455,73 @@ class PetWindow(QWidget):
         self.close_main_panel()
         self.refresh()
         self.update()
+
+
+class FirstRunDialog(QDialog):
+    """첫 실행 화면 — 쓰는 AI 고르기(TOK-49). macOS 판 open_first_run 과 같은 코어 표(cp.FIRST_RUN_LAYOUT)를
+    읽고, AppKit 의 y(아래에서)를 Qt 의 위쪽 = FIRST_RUN_H − y − h 로 뒤집는다. [시작]·[나중에]·X 는 모두
+    PetWindow.close_first_run 으로 간다."""
+
+    def __init__(self, win):
+        super().__init__(None, Qt.Dialog | Qt.WindowTitleHint | Qt.WindowCloseButtonHint | Qt.WindowStaysOnTopHint)
+        self.win = win
+        t = cp.t
+        self.setWindowTitle("Token Pet")
+        self.setWindowIcon(app_icon())
+        self.setFixedSize(cp.FIRST_RUN_W, cp.FIRST_RUN_H)
+        installed, logged = {}, {}
+        for p in cp.CLI_PROVIDERS:
+            try:
+                installed[p] = bool(cp.find_cli(p))
+                logged[p] = bool(cp.cli_logged_in(p))
+            except Exception as e:
+                cp._dbg("first run: state read failed", p, type(e).__name__)
+                installed.setdefault(p, False)
+                logged[p] = False
+        self.logged = logged
+        picks = cp.first_run_defaults(installed, logged)
+        self.checks = {}
+        for name, kind, key, *_rest in cp.FIRST_RUN_LAYOUT:
+            x, y, w, h = cp.first_run_rect(name)
+            top = cp.FIRST_RUN_H - y - h
+            if kind == "check":
+                b = QCheckBox(t(key), self)
+                b.setGeometry(x, top, w, h)
+                b.setChecked(bool(picks.get(name)))
+                self.checks[name] = b
+            elif kind == "button":
+                b = QPushButton(t(key), self)
+                b.setGeometry(x, top, w, h)
+                if name == "start":
+                    b.setDefault(True)
+                    b.clicked.connect(lambda: win.close_first_run(
+                        {p: c.isChecked() for p, c in self.checks.items()}))
+                else:
+                    b.clicked.connect(lambda: win.close_first_run(None))
+            else:
+                lbl = QLabel("", self)
+                lbl.setGeometry(x, top, w, h)
+                f = QFont(lbl.font())
+                if kind == "head":
+                    f.setPointSize(12)
+                    f.setBold(True)
+                else:
+                    f.setPointSize(10 if kind == "lead" else 9)
+                lbl.setFont(f)
+                lbl.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+                lbl.setWordWrap(False)              # 줄은 낱말 단위로 직접 끊는다(한글을 글자 가운데서 끊지 않게)
+                if kind == "note":
+                    lbl.setStyleSheet("color: palette(placeholder-text);")
+                lbl.setText(t(key) if kind == "head" else SettingsDialog._wrap_words(t(key), lbl))
+        scr = win.screen() or QApplication.primaryScreen()
+        a = scr.availableGeometry()
+        self.move(a.center().x() - cp.FIRST_RUN_W // 2, a.center().y() - cp.FIRST_RUN_H // 2)
+
+    def closeEvent(self, e):
+        # X 는 [나중에]와 같다 (macOS 판 windowWillClose_ → close_first_run(None))
+        if self.win.ui.get("first_panel") is self:
+            self.win.close_first_run(None)
+        e.accept()
 
 
 class SettingsDialog(QDialog):
@@ -2863,6 +2965,8 @@ def main():
     app.setApplicationName("Token Pet")
     app.setWindowIcon(app_icon())             # 설정 창·알림 창의 제목줄·작업표시줄 아이콘도 같은 그림
     cfg = cp.load_config()
+    # 첫 실행 화면(TOK-49)을 띄울지 — 무엇이든 설정 파일을 만들기 **전에** 한 번 판단한다(macOS 판과 같다).
+    first_run = cp.first_run_due(cfg, cp.config_file_exists())
     cp.apply_config(cfg)
     if not cp.RUNTIME.get("lang"):            # 저장된 언어가 없으면 Windows UI 언어를 따른다
         code = windows_ui_lang()
@@ -2893,6 +2997,8 @@ def main():
     win.show()
     tray = make_tray(app, win)  # noqa: F841  (GC 방지)
     win.tray = tray                            # 비모달 알림(트레이 풍선)의 출구
+    if first_run:
+        QTimer.singleShot(1000, win._open_first_run)   # 펫이 먼저 뜨고 나서 한 번 (macOS 판과 같다)
     return app.exec()
 
 
