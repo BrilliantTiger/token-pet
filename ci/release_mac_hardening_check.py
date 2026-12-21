@@ -114,9 +114,23 @@ def machine_restricts_dyld(home):
     return rc == 0 and not dyld_obeyed(err)
 
 
+def info_plist_problems(app):
+    """번들의 Info.plist 에 자동화 허락 문구(NSAppleEventsUsageDescription)가 있는가(TOK-120). 없으면 하드닝
+    런타임 앱의 Apple 이벤트(Terminal·iTerm 의 그 탭으로)는 허락 창 없이 거절된다."""
+    try:
+        with open(os.path.join(app, "Contents", "Info.plist"), "rb") as f:
+            info = plistlib.load(f)
+    except Exception as e:
+        return ["Contents/Info.plist could not be read (%s)" % type(e).__name__]
+    text = info.get("NSAppleEventsUsageDescription")
+    if not isinstance(text, str) or not text.strip():
+        return ["Info.plist lacks NSAppleEventsUsageDescription — Apple events to Terminal/iTerm would be refused"]
+    return []
+
+
 def check_app(app, declared, work):
     """풀어 놓은 ClaudePet.app 하나 → 문제 목록."""
-    problems = []
+    problems = list(info_plist_problems(app))
     macos = os.path.join(app, "Contents", "MacOS")
     try:
         names = sorted(n for n in os.listdir(macos)

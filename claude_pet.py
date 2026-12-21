@@ -1027,7 +1027,7 @@ def discover_pets():
 SESSION_HOURS = 5
 REFRESH_SEC = 30
 
-APP_VERSION = "1.4.0"                # CFBundleShortVersionString 과 일치해야 한다
+APP_VERSION = "1.4.1"                # CFBundleShortVersionString 과 일치해야 한다
 GITHUB_REPO = "BrilliantTiger/token-pet"  # 자동 업데이트 확인용
 UPDATE_CHECK_SEC = 3600             # 새 릴리즈 확인 주기(1시간). 시작 시엔 확인하지 않고 한 주기 뒤부터 — run_gui 참조
 _upd_cache = {"t": 0.0, "busy": False}
@@ -2760,8 +2760,27 @@ SESSION_LIST_MAX = 12               # 누르면 뜨는 목록의 줄 수 상한
 SESSION_TERM_APPS = {
     "Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code",
     "ghostty": "Ghostty", "WarpTerminal": "Warp", "WezTerm": "WezTerm", "Hyper": "Hyper",
-    "Tabby": "Tabby", "zed": "Zed", "cursor": "Cursor",
+    "Tabby": "Tabby", "zed": "Zed", "cursor": "Cursor", "Orca": "Orca",
 }
+# 앱 이름 → 번들 ID. 이름은 기기마다 다를 수 있어(iTerm.app 의 AppleScript 이름은 "iTerm2" 가 아닐 수 있다)
+# 아는 앱은 번들 ID 로 부르고 띄운다(TOK-120).
+SESSION_APP_IDS = {
+    "Terminal": "com.apple.Terminal", "iTerm": "com.googlecode.iterm2", "Orca": "com.stablyai.orca",
+    "Visual Studio Code": "com.microsoft.VSCode", "Ghostty": "com.mitchellh.ghostty", "Warp": "dev.warp.Warp-Stable",
+    "WezTerm": "com.github.wez.wezterm", "Cursor": "com.todesktop.230313mzl4w4u92",
+}
+# 어디서 도는지 모르는 세션(옛 형식 이벤트 등) — 돌고 있는 터미널 앱 중 이 순서로 첫째를 앞으로(TOK-120).
+# (pgrep 이 보는 프로세스 이름, 앱 이름)
+SESSION_GUESS_APPS = (("Orca", "Orca"), ("iTerm2", "iTerm"), ("Terminal", "Terminal"),
+                      ("ghostty", "Ghostty"), ("stable", "Warp"), ("wezterm-gui", "WezTerm"))
+# GUI 앱의 PATH(/usr/bin:/bin:/usr/sbin:/sbin)에는 orca 가 없다 — 알려진 자리에서도 찾는다(TOK-120).
+ORCA_CLI_PLACES_MAC = ("/Applications/Orca.app/Contents/Resources/bin/orca",
+                       "~/Applications/Orca.app/Contents/Resources/bin/orca",
+                       "/opt/homebrew/bin/orca", "/usr/local/bin/orca", "~/.local/bin/orca")
+ORCA_CLI_PLACES_WIN = (r"%LOCALAPPDATA%\Programs\Orca\resources\bin\orca.cmd",
+                       r"%LOCALAPPDATA%\Programs\Orca\resources\bin\orca.exe",
+                       r"%ProgramFiles%\Orca\resources\bin\orca.cmd",
+                       r"%ProgramFiles%\Orca\resources\bin\orca.exe")
 # Windows: Claude Code 의 부모 사슬에서 창을 가진 이 프로그램을 만나면 그 창을 앞으로.
 SESSION_WIN_HOSTS = ("windowsterminal.exe", "code.exe", "cursor.exe", "wezterm-gui.exe", "alacritty.exe",
                      "conemu64.exe", "conemu.exe", "mintty.exe", "tabby.exe", "hyper.exe", "orca.exe")
@@ -2836,7 +2855,7 @@ def session_tab_script(app, tty_path):
     찾으면 "ok", 없으면 "none" 을 돌려준다."""
     q = _applescript_str(tty_path)
     if app == "Terminal":
-        return ('tell application "Terminal"\n'
+        return ('tell application id "com.apple.Terminal"\n'
                 '  repeat with w in windows\n'
                 '    repeat with tb in tabs of w\n'
                 '      if tty of tb is %s then\n'
@@ -2850,7 +2869,7 @@ def session_tab_script(app, tty_path):
                 'end tell\n'
                 'return "none"' % q)
     if app == "iTerm":
-        return ('tell application "iTerm2"\n'
+        return ('tell application id "com.googlecode.iterm2"\n'
                 '  repeat with w in windows\n'
                 '    repeat with tb in tabs of w\n'
                 '      repeat with se in sessions of tb\n'
@@ -2869,82 +2888,153 @@ def session_tab_script(app, tty_path):
     return None
 
 
-def find_orca_cli():
-    """PATH 의 orca CLI(없으면 None)."""
-    return shutil.which("orca")
+def find_orca_cli(platform=None, env=None, which=None, isfile=None):
+    """orca CLI 의 경로(없으면 None). PATH 먼저, 그다음 알려진 자리(Orca.app 번들 안 포함) — 서명된 앱은
+    GUI 의 짧은 PATH 로 뜨므로 PATH 만 보면 Orca 안의 세션으로 갈 수 없었다(TOK-120)."""
+    platform = platform or sys.platform
+    env = os.environ if env is None else env
+    which = which or (lambda n: shutil.which(n, path=env.get("PATH")))
+    isfile = isfile or (lambda p: os.path.isfile(p) and (platform == "win32" or os.access(p, os.X_OK)))
+    found = which("orca")
+    if found:
+        return found
+    if platform == "win32":
+        places = []
+        for p in ORCA_CLI_PLACES_WIN:
+            var = p[1:p.index("%", 1)]
+            if env.get(var):
+                places.append(env[var] + p[p.index("%", 1) + 1:])
+    else:
+        home = env.get("HOME") or os.path.expanduser("~")
+        places = [home + p[1:] if p.startswith("~") else p for p in ORCA_CLI_PLACES_MAC]
+    for p in places:
+        if isfile(p):
+            return p
+    return None
+
+
+def _mac_open_app(app):
+    """macOS 에서 그 앱을 앞으로 하는 argv — 아는 앱은 번들 ID 로."""
+    bid = SESSION_APP_IDS.get(app)
+    return ["/usr/bin/open", "-b", bid] if bid else ["/usr/bin/open", "-a", app]
 
 
 def session_go_plan(s, platform=None, orca=None):
     """세션 하나 → 해 볼 단계들 [(역할, argv)]. 역할:
-      switch  Orca 터미널로 바꾸기 — 실패(닫힌 터미널 등)면 목록으로
-      front   switch 가 된 뒤 그 앱을 앞으로(실패해도 됨)
-      tab     정확한 탭으로 가는 AppleScript — "ok" 면 끝, "none"(닫혔다)이면 목록, 오류(권한 거절)면 다음 단계
+      switch  Orca 터미널로 바꾸기 — 실패(닫힌 터미널 등)해도 다음 단계(Orca 앱 앞으로)로 간다
+      tab     정확한 탭으로 가는 AppleScript — "ok" 면 끝, "none"(닫혔다)·오류(권한 거절)면 다음 단계
       app     그 앱을 앞으로 — 되면 끝
+      guess   어디서 도는지 모른다 — argv 는 [(프로세스 이름, 앱 이름)], 돌고 있는 첫째 앱을 앞으로
       window  Windows: Claude Code 프로세스 번호에서 창을 찾아 앞으로 — argv 대신 번호
-    아무것도 없으면 [] (부른 쪽이 목록을 띄운다)."""
+    갈 곳이 하나도 없으면 [] — '조용히 아무것도 안 함'을 줄이려고 macOS 는 언제나 guess 까지 간다."""
     platform = platform or sys.platform
     handle, term, tty = s.get("handle"), s.get("term"), s.get("tty")
+    steps = []
     if handle and orca:
-        steps = [("switch", [orca, "terminal", "switch", "--terminal", handle])]
-        if platform == "darwin":
-            steps.append(("front", ["/usr/bin/open", "-a", "Orca"]))
-        return steps
+        steps.append(("switch", [orca, "terminal", "switch", "--terminal", handle]))
     if platform == "win32":
         if isinstance(tty, str) and re.fullmatch(r"p[0-9]{1,10}", tty):
-            return [("window", int(tty[1:]))]
-        return []
+            steps.append(("window", int(tty[1:])))
+        return steps
+    if handle or term == "Orca":
+        steps.append(("app", _mac_open_app("Orca")))
+        return steps
     app = SESSION_TERM_APPS.get(term or "")
     if not app:
-        return []
-    steps = []
+        steps.append(("guess", list(SESSION_GUESS_APPS)))
+        return steps
     path = session_tty_path(tty)
     script = session_tab_script(app, path) if path else None
     if script:
         steps.append(("tab", ["/usr/bin/osascript", "-e", script]))
-    steps.append(("app", ["/usr/bin/open", "-a", app]))
+    steps.append(("app", _mac_open_app(app)))
     return steps
 
 
 def session_go(s, run=None, platform=None, orca="find", focus=None):
-    """세션 하나로 데려간다 → True(그 창·앱을 앞으로 했다) / False(부른 쪽이 목록을 띄운다).
-    run 은 subprocess.run 모양, focus(pid) 는 Windows 창 찾기 — 시험은 대역을 넘긴다."""
+    """세션 하나로 데려간다 → True(그 탭·창·앱을 앞으로 했다) / False(갈 곳이 없었다).
+    run 은 subprocess.run 모양, focus(pid) 는 Windows 창 찾기 — 시험은 대역을 넘긴다.
+    단계마다 결과를 앱 로그에 남긴다(역할·종료 코드만 — handle·경로·tty 는 남기지 않는다)."""
     run = run or subprocess.run
     platform = platform or sys.platform
     if orca == "find":
-        orca = find_orca_cli()
+        orca = find_orca_cli(platform)
+    if s.get("handle") and not orca:
+        _dbg("session go: orca cli not found")
+    went = False
+    kw = {"creationflags": _spawn_no_window_flags()} if platform == "win32" else {}
+
+    def call(argv):
+        try:
+            return run(argv, capture_output=True, timeout=10, env=child_env(), **kw)
+        except Exception as e:
+            _dbg("session go: step failed", type(e).__name__)
+            return None
+
     for role, argv in session_go_plan(s, platform, orca):
         if role == "window":
             try:
-                return bool((focus or win_focus_pid)(argv))
-            except Exception:
-                return False
-        try:
-            r = run(argv, capture_output=True, timeout=10, env=child_env(),
-                    **({"creationflags": _spawn_no_window_flags()} if platform == "win32" else {}))
-        except Exception as e:
-            _dbg("session go: step failed", role, type(e).__name__)
-            if role == "switch":
-                return False
+                ok = bool((focus or win_focus_pid)(argv))
+            except Exception as e:
+                _dbg("session go: window failed", type(e).__name__)
+                ok = False
+            _dbg("session go: window", ok)
+            return ok or went
+        if role == "guess":
+            for proc, app in argv:
+                r = call(["/usr/bin/pgrep", "-xq", proc])
+                if r is not None and getattr(r, "returncode", 1) == 0:
+                    r = call(_mac_open_app(app))
+                    ok = r is not None and getattr(r, "returncode", 1) == 0
+                    _dbg("session go: guess", app, ok)
+                    if ok:
+                        return True
+            _dbg("session go: no terminal app running")
             continue
-        rc = getattr(r, "returncode", 1)
+        r = call(argv)
+        rc = getattr(r, "returncode", 1) if r is not None else None
+        _dbg("session go:", role, "rc", rc)
         if role == "switch":
-            if rc != 0:
-                return False                   # 닫힌 터미널 — 조용히 목록으로
+            went = rc == 0                    # 실패(닫힌 터미널)해도 Orca 앱은 앞으로
             continue
-        if role == "front":
-            return True
         if role == "tab":
-            out = (getattr(r, "stdout", b"") or b"")
+            out = (getattr(r, "stdout", b"") or b"") if r is not None else b""
             out = out.decode("utf-8", "replace") if isinstance(out, bytes) else str(out)
             if rc == 0 and out.strip() == "ok":
                 return True
-            if rc == 0:
-                return False                   # 그 탭이 없다(닫혔다) — 목록으로
-            SESSION_AUTOMATION["denied"] = True  # 자동화 권한 거절 등 — 앱까지만
-            continue
-        if role == "app":
-            return rc == 0
-    return False
+            if rc != 0:
+                SESSION_AUTOMATION["denied"] = True  # 자동화 권한 거절 등 — 앱까지만
+            continue                           # 탭이 닫혔거나 거절 — 앱까지는 간다
+        if role == "app" and rc == 0:
+            return True
+    if not went:
+        _dbg("session go: nowhere to go")
+    return went
+
+
+def session_qmenu(parent, rows, now, go, menu_cls):
+    """Windows: 세션 목록 QMenu(menu_cls 는 PySide6 의 QMenu — 코어는 Qt 를 임포트하지 않는다).
+    항목마다 triggered → go(그 세션). 시험은 진짜 QMenu 로 trigger() 한다(TOK-120)."""
+    m = menu_cls(parent)
+    for title, one in zip(session_list_titles(rows, now), rows):
+        act = m.addAction(title)
+        act.triggered.connect(lambda _c=False, o=one: go(o))
+    return m
+
+
+def build_session_menu(rows, target, now, action="sessionPick:"):
+    """macOS: 세션 목록 NSMenu — 줄마다 tag = 순번, target·action 은 부른 쪽 것. 고르면 target 의
+    sessionPick_ 이 tag 로 그 세션을 데려간다(TOK-120: 시험은 진짜 NSMenu 로 누른다)."""
+    from AppKit import NSMenu, NSMenuItem
+    m = NSMenu.alloc().init()
+    m.setAutoenablesItems_(False)
+    for i, title in enumerate(session_list_titles(rows, now)):
+        it = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, action, "")
+        it.setTag_(i)
+        it.setTarget_(target)
+        it.setEnabled_(True)
+        m.addItem_(it)
+    return m
 
 
 def win_window_for_pid(pid, procs, windows_of, console_window_of=None, depth=10):
@@ -3028,6 +3118,13 @@ def win_focus_pid(pid):
         try:
             u32.BringWindowToTop(hwnd)
             ok = bool(u32.SetForegroundWindow(hwnd))
+            if not ok or u32.GetForegroundWindow() != hwnd:
+                # 앞으로 가져오기 잠금(우리 앱이 방금 입력을 받은 앱이 아닐 때) — ALT 를 한 번 눌렀다 떼면 풀린다(TOK-120).
+                u32.keybd_event(0x12, 0, 0, 0)
+                u32.keybd_event(0x12, 0, 2, 0)
+                u32.BringWindowToTop(hwnd)
+                ok = bool(u32.SetForegroundWindow(hwnd)) or u32.GetForegroundWindow() == hwnd
+            _dbg("session go: windows focus", ok)
         finally:
             if attached:
                 u32.AttachThreadInput(me, ft, False)
@@ -15145,23 +15242,15 @@ def run_gui():
             return
         one = plan[1]
 
-        def go():
-            if not session_go(one):
-                AppHelper.callAfter(show_session_list, [one])
-        threading.Thread(target=go, daemon=True, name="session-go").start()
+        # 하나면 목록 없이 바로 그 세션으로(TOK-120). 갈 곳이 없으면 session_go 가 이유를 로그에 남긴다.
+        threading.Thread(target=lambda: session_go(one), daemon=True, name="session-go").start()
     state["session_jump"] = session_jump
     session_pick = {"rows": []}
 
     def show_session_list(rows):
         """세션 목록 메뉴(폴더 · 상태 · 얼마 전) — 고르면 그 세션으로."""
         session_pick["rows"] = list(rows)
-        m = NSMenu.alloc().init()
-        m.setAutoenablesItems_(False)
-        for i, title in enumerate(session_list_titles(rows, _time.monotonic())):
-            it = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, "sessionPick:", "")
-            it.setTag_(i)
-            it.setTarget_(handler)
-            m.addItem_(it)
+        m = build_session_menu(rows, handler, _time.monotonic())
         pr = view.pillRect()
         at = NSMakePoint(pr[0], pr[1]) if pr else NSMakePoint(0, 0)
         state["menu_open"] = True

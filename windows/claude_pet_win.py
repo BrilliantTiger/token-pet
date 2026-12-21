@@ -1105,19 +1105,13 @@ class PetWindow(QWidget):
             self._show_session_list(plan[1])
             return
         one = plan[1]
-
-        def go():
-            if not cp.session_go(one):
-                self._session_list_pending = [one]
-        threading.Thread(target=go, daemon=True, name="session-go").start()
+        # 하나면 목록 없이 바로 그 세션(창)으로(TOK-120). 갈 곳이 없으면 session_go 가 이유를 로그에 남긴다.
+        threading.Thread(target=lambda: cp.session_go(one), daemon=True, name="session-go").start()
 
     def _show_session_list(self, rows):
         """세션 목록(폴더 · 상태 · 얼마 전) — 고르면 그 세션으로."""
-        m = QMenu(self)
-        for title, one in zip(cp.session_list_titles(rows, time.monotonic()), rows):
-            act = m.addAction(title)
-            act.triggered.connect(lambda _c=False, o=one: threading.Thread(
-                target=lambda: cp.session_go(o), daemon=True, name="session-go").start())
+        m = cp.session_qmenu(self, rows, time.monotonic(), lambda o: threading.Thread(
+            target=lambda: cp.session_go(o), daemon=True, name="session-go").start(), QMenu)
         m.exec(QCursor.pos())
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──

@@ -137,10 +137,15 @@ class Jump(Lang):
     def test_orca_steps(self):
         steps = cp.session_go_plan(self.S1, "darwin", orca="/opt/orca")
         self.assertEqual(steps[0], ("switch", ["/opt/orca", "terminal", "switch", "--terminal", "term_abc"]))
-        self.assertEqual(steps[1], ("front", ["/usr/bin/open", "-a", "Orca"]))
-        self.assertEqual(cp.session_go_plan(self.S1, "darwin", orca=None), [], "orca 없음 → 목록")
+        self.assertEqual(steps[1], ("app", ["/usr/bin/open", "-b", "com.stablyai.orca"]))
+        self.assertEqual(cp.session_go_plan(self.S1, "darwin", orca=None),
+                         [("app", ["/usr/bin/open", "-b", "com.stablyai.orca"])], "orca 를 못 찾아도 Orca 앱은 앞으로")
+        self.assertEqual(cp.session_go_plan(dict(self.S2, term="Orca"), "darwin"),
+                         [("app", ["/usr/bin/open", "-b", "com.stablyai.orca"])], "TERM_PROGRAM=Orca")
         w = cp.session_go_plan(self.S1, "win32", orca="C:/orca.exe")
         self.assertEqual(w, [("switch", ["C:/orca.exe", "terminal", "switch", "--terminal", "term_abc"])])
+        w = cp.session_go_plan(dict(self.S1, tty="p42"), "win32", orca="C:/orca.exe")
+        self.assertEqual([r for r, _a in w], ["switch", "window"], "Windows: switch 뒤 그 창을 앞으로")
 
     def test_terminal_tab_steps(self):
         s = dict(self.S2, tty="ttys003")
@@ -149,15 +154,18 @@ class Jump(Lang):
         self.assertEqual(steps[0][1][:2], ["/usr/bin/osascript", "-e"])
         self.assertIn('tty of tb is "/dev/ttys003"', steps[0][1][2])
         self.assertIn("set index of w to 1", steps[0][1][2])
-        self.assertEqual(steps[1], ("app", ["/usr/bin/open", "-a", "Terminal"]))
+        self.assertEqual(steps[1], ("app", ["/usr/bin/open", "-b", "com.apple.Terminal"]))
+        self.assertIn('tell application id "com.apple.Terminal"', steps[0][1][2])
         it = cp.session_go_plan(dict(s, term="iTerm.app"), "darwin")
-        self.assertIn('tell application "iTerm2"', it[0][1][2])
+        self.assertIn('tell application id "com.googlecode.iterm2"', it[0][1][2],
+                      "iTerm.app 의 AppleScript 이름은 기기마다 달라 번들 ID 로 부른다")
         self.assertIn('tty of se is "/dev/ttys003"', it[0][1][2])
-        self.assertEqual(it[1], ("app", ["/usr/bin/open", "-a", "iTerm"]))
-        self.assertEqual(cp.session_go_plan(self.S2, "darwin"), [("app", ["/usr/bin/open", "-a", "Terminal"])])
+        self.assertEqual(it[1], ("app", ["/usr/bin/open", "-b", "com.googlecode.iterm2"]))
+        self.assertEqual(cp.session_go_plan(self.S2, "darwin"), [("app", ["/usr/bin/open", "-b", "com.apple.Terminal"])])
         self.assertEqual(cp.session_go_plan(dict(s, term="vscode"), "darwin"),
-                         [("app", ["/usr/bin/open", "-a", "Visual Studio Code"])], "탭을 못 찾는 앱은 앱까지")
-        self.assertEqual(cp.session_go_plan(dict(s, term="weird"), "darwin"), [])
+                         [("app", ["/usr/bin/open", "-b", "com.microsoft.VSCode"])], "탭을 못 찾는 앱은 앱까지")
+        self.assertEqual(cp.session_go_plan(dict(s, term="weird"), "darwin"),
+                         [("guess", list(cp.SESSION_GUESS_APPS))], "모르는 터미널 → 돌고 있는 터미널 앱")
 
     def test_applescript_escapes(self):
         self.assertEqual(cp._applescript_str('a"b\\c'), '"a\\"b\\\\c"')
@@ -179,18 +187,120 @@ class Jump(Lang):
 
         self.assertTrue(cp.session_go(self.S1, run=runner([(0, b""), (0, b"")]), platform="darwin", orca="/opt/orca"))
         self.assertEqual(calls[0][:3], ["/opt/orca", "terminal", "switch"])
-        self.assertFalse(cp.session_go(self.S1, run=runner([(1, b"")]), platform="darwin", orca="/opt/orca"),
-                         "닫힌 터미널 → 목록")
-        self.assertFalse(cp.session_go(self.S1, run=runner([]), platform="darwin", orca=None), "orca 없음 → 목록")
+        self.assertTrue(cp.session_go(self.S1, run=runner([(1, b""), (0, b"")]), platform="darwin", orca="/opt/orca"),
+                        "닫힌 터미널이어도 Orca 앱은 앞으로")
+        self.assertEqual(calls[-1], ["/usr/bin/open", "-b", "com.stablyai.orca"])
+        self.assertTrue(cp.session_go(self.S1, run=runner([(0, b"")]), platform="darwin", orca=None),
+                        "orca 를 못 찾아도 Orca 앱은 앞으로")
         tab = dict(self.S2, tty="ttys003")
         self.assertTrue(cp.session_go(tab, run=runner([(0, b"ok\n")]), platform="darwin"))
-        self.assertFalse(cp.session_go(tab, run=runner([(0, b"none\n")]), platform="darwin"), "탭이 닫혔다 → 목록")
+        self.assertTrue(cp.session_go(tab, run=runner([(0, b"none\n"), (0, b"")]), platform="darwin"),
+                        "탭이 닫혔다 → 앱까지")
         cp.SESSION_AUTOMATION["denied"] = False
         self.addCleanup(cp.SESSION_AUTOMATION.__setitem__, "denied", False)
         self.assertTrue(cp.session_go(tab, run=runner([(1, b""), (0, b"")]), platform="darwin"),
                         "자동화 거절 → 앱까지")
         self.assertTrue(cp.SESSION_AUTOMATION["denied"])
-        self.assertEqual(calls[-1], ["/usr/bin/open", "-a", "Terminal"])
+        self.assertEqual(calls[-1], ["/usr/bin/open", "-b", "com.apple.Terminal"])
+
+    def test_old_event_still_brings_a_terminal_forward(self):
+        """TOK-120: handle·터미널을 모르는 옛 형식 이벤트도 조용히 끝나지 않는다 — 돌고 있는 터미널 앱을 앞으로."""
+        old = {"sid": "o", "state": "done", "since": 1.0, "folder": None, "handle": None, "term": None, "tty": None}
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+            rc = 0 if argv[:3] == ["/usr/bin/pgrep", "-xq", "iTerm2"] or argv[0] == "/usr/bin/open" else 1
+            return subprocess.CompletedProcess(argv, rc, stdout=b"", stderr=b"")
+        self.assertTrue(cp.session_go(old, run=run, platform="darwin", orca=None))
+        self.assertEqual(calls[-1], ["/usr/bin/open", "-b", "com.googlecode.iterm2"])
+        none = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout=b"", stderr=b"")
+        self.assertFalse(cp.session_go(old, run=none, platform="darwin", orca=None), "도는 터미널이 없다")
+
+    def test_finds_orca_without_path(self):
+        """TOK-120: 서명된 앱은 GUI 의 짧은 PATH 로 뜬다 — Orca.app 번들 안의 orca 를 찾아야 한다."""
+        with tempfile.TemporaryDirectory() as d:
+            exe = os.path.join(d, "Applications", "Orca.app", "Contents", "Resources", "bin", "orca")
+            places = (exe, "~/nowhere/orca")
+            orig = cp.ORCA_CLI_PLACES_MAC
+            cp.ORCA_CLI_PLACES_MAC = places
+            self.addCleanup(setattr, cp, "ORCA_CLI_PLACES_MAC", orig)
+            env = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": d}
+            self.assertIsNone(cp.find_orca_cli("darwin", env=env, which=lambda n: None,
+                                               isfile=lambda p: os.path.isfile(p)))
+            os.makedirs(os.path.dirname(exe))
+            Path(exe).write_text("#!/bin/sh\n", encoding="utf-8")
+            os.chmod(exe, 0o755)
+            self.assertEqual(cp.find_orca_cli("darwin", env=env, which=lambda n: None,
+                                              isfile=lambda p: os.path.isfile(p)), exe)
+        self.assertEqual(orig[0], "/Applications/Orca.app/Contents/Resources/bin/orca")
+        self.assertEqual(cp.find_orca_cli("darwin", env={}, which=lambda n: "/x/orca"), "/x/orca", "PATH 가 먼저")
+        win = cp.find_orca_cli("win32", env={"LOCALAPPDATA": "C:\\L"}, which=lambda n: None,
+                               isfile=lambda p: p.endswith("orca.cmd"))
+        self.assertEqual(win, "C:\\L\\Programs\\Orca\\resources\\bin\\orca.cmd")
+
+    def test_one_session_goes_straight_there(self):
+        """TOK-120: 하나면 필·말풍선 어디를 눌러도 목록 없이 바로 — 실패해도 목록 하나짜리를 띄우지 않는다."""
+        for src, fn in ((APP, "session_jump"), (WIN, "_session_jump")):
+            node = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == fn)
+            body = ast.get_source_segment(src, node)
+            self.assertIn("session_go(one)", body, fn)
+            self.assertNotIn("[one]", body, fn + ": 하나짜리 목록으로 떨어지지 않는다")
+        # 필 클릭과 말풍선 클릭이 같은 session_jump 를 부른다
+        self.assertEqual(APP.count('state["session_jump"]()'), 2)
+
+    def test_mac_menu_pick_goes(self):
+        """TOK-120: 진짜 NSMenu 를 만들어 항목을 누르면 target 의 sessionPick_ 이 그 줄의 세션으로 간다."""
+        if sys.platform != "darwin":
+            sys.stderr.write("\n[test_session_jump] SKIP: AppKit only on macOS\n")
+            self.skipTest("AppKit only on macOS")
+        try:
+            import objc
+            from Foundation import NSObject
+        except ImportError:
+            if IN_CI:
+                raise
+            self.skipTest("pyobjc missing")
+        picked = []
+        rows = [self.S1, self.S2]
+
+        class Picker(NSObject):
+            def sessionPick_(self, sender):
+                picked.append(rows[int(sender.tag())])
+        from AppKit import NSApplication
+        NSApplication.sharedApplication()          # 메뉴의 action 은 NSApp 을 거쳐 target 에 간다 — 앱에는 늘 있다
+        target = Picker.alloc().init()
+        m = cp.build_session_menu(rows, target, 200.0)
+        self.assertEqual(m.numberOfItems(), 2)
+        m.performActionForItemAtIndex_(1)
+        self.assertEqual(picked, [self.S2])
+        # 앱의 Handler.sessionPick_ 은 session_pick_row → session_go 로 간다
+        self.assertIn("session_pick_row(int(sender.tag()))", APP)
+        node = next(n for n in ast.walk(ast.parse(APP)) if isinstance(n, ast.FunctionDef) and n.name == "session_pick_row")
+        self.assertIn("session_go(one)", ast.get_source_segment(APP, node))
+        self.assertIn("build_session_menu(rows, handler", APP)
+        del objc
+
+    def test_win_menu_pick_goes(self):
+        """TOK-120: 진짜 QMenu 의 항목을 trigger() 하면 그 줄의 세션으로 간다."""
+        self.assertIn("cp.session_qmenu(self, rows", WIN)
+        if sys.platform != "win32":
+            sys.stderr.write("\n[test_session_jump] SKIP: Qt menu only on real Windows\n")
+            self.skipTest("Qt only on Windows")
+        try:
+            from PySide6.QtWidgets import QApplication, QMenu
+        except ImportError:
+            if IN_CI:
+                raise
+            self.skipTest("PySide6 missing")
+        app = QApplication.instance() or QApplication([])
+        got = []
+        m = cp.session_qmenu(None, [self.S1, self.S2], 200.0, got.append, QMenu)
+        acts = m.actions()
+        self.assertEqual(len(acts), 2)
+        acts[1].trigger()
+        self.assertEqual(got, [self.S2])
+        del app
 
     def test_windows_window_search(self):
         procs = {10: (9, "claude.exe"), 9: (8, "pwsh.exe"), 8: (7, "OpenConsole.exe"), 7: (1, "WindowsTerminal.exe"),
@@ -228,12 +338,37 @@ class Jump(Lang):
         for name in ("setup.py", "build_app.sh"):
             self.assertIn("NSAppleEventsUsageDescription", (ROOT / name).read_text(encoding="utf-8"), name)
 
+    def test_release_check_needs_apple_events_text(self):
+        """TOK-120: 서명된 릴리스 zip 을 보는 CI 검사가 Info.plist 의 자동화 문구를 요구한다."""
+        import importlib.util
+        import plistlib
+        spec = importlib.util.spec_from_file_location("rmhc", ROOT / "ci" / "release_mac_hardening_check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as d:
+            app = Path(d) / "ClaudePet.app"
+            (app / "Contents").mkdir(parents=True)
+            self.assertTrue(mod.info_plist_problems(str(app)), "Info.plist 없음")
+            (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"CFBundleName": "ClaudePet"}))
+            self.assertTrue(mod.info_plist_problems(str(app)), "문구 없음")
+            (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"NSAppleEventsUsageDescription": "x"}))
+            self.assertEqual(mod.info_plist_problems(str(app)), [])
+        self.assertIn("problems = list(info_plist_problems(app))", (ROOT / "ci" / "release_mac_hardening_check.py").read_text(encoding="utf-8"))
+
+    def test_real_machine_jobs_run_the_e2e(self):
+        """TOK-120: 실기기 job 이 실제 터미널 e2e 를 돌린다(대역만으로 끝내지 않는다)."""
+        wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        mac = wf[wf.index("  real-macos:"):wf.index("  real-windows:")]
+        win = wf[wf.index("  real-windows:"):]
+        self.assertIn("python3 ci/session_jump_e2e.py", mac)
+        self.assertIn("python ci/session_jump_e2e.py", win)
+
     def test_wiring(self):
         for src, pre in ((APP, ""), (WIN, "cp.")):
             self.assertIn(pre + "session_bubble_text(", src)
             self.assertIn(pre + "session_jump_plan(", src)
             self.assertIn(pre + "session_go(", src)
-            self.assertIn(pre + "session_list_titles(", src)
+            self.assertIn("session_list_titles(" if not pre else "cp.session_qmenu(", src)
             self.assertIn(pre + "upgrade_wait_hooks(", src)
             self.assertIn(pre + "SESSION_AUTOMATION", src)
 
