@@ -257,6 +257,9 @@ jobs:
       # 러너의 파이썬을 그대로 쓴다(setup-python 은 러너에 툴캐시를 깐다). 코어는 stdlib 만으로 뜬다.
       - name: Installed CLIs and sign-in state
         run: python3 ci/real_machine_check.py
+      # 누르면 그 세션으로(TOK-120) — 이 기기의 실제 Orca·Terminal·iTerm 에 시험 탭을 띄워 앱 코드로 옮겨 가 본다.
+      - name: Session jump on real terminals
+        run: python3 ci/session_jump_e2e.py
 
   real-windows:
     name: Real Windows — installed CLIs, real sign-in
@@ -276,3 +279,6 @@ jobs:
           persist-credentials: false
       - name: Installed CLIs and sign-in state
         run: python ci/real_machine_check.py
+      # 누르면 그 세션으로(TOK-120) — 실제 콘솔 창 둘을 띄워 뒤의 창을 앱 코드로 앞으로.
+      - name: Session jump on real console windows
+        run: python ci/session_jump_e2e.py

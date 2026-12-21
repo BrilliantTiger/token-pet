@@ -1,4 +1,23 @@
-"""Static release-preparation gates for v1.4.0.
+"""Static release-preparation gates for v1.4.1.
+
+Status as of 2026-12-21 (TOK-120): v1.4.0 is published — tag ``v1.4.0``, GitHub release
+"Token Pet v1.4.0" (not a draft, published 2026-12-21T08:33:35Z).  From the ``**v1.4.0**``
+heading to the end, ``git show v1.4.0:RELEASE_NOTES.md`` and this tree's file are the same
+27637 bytes, so that suffix is frozen and pinned (``PUBLISHED_V140_AND_OLDER_SHA256``) beside
+the older pins.  The single unpublished section above it is ``**v1.4.1**``, and
+``APP_VERSION`` is ``"1.4.1"`` — a fix bump (연규님, 2026-12-21: 누르면 그 세션으로가 1개일 때도
+목록이 뜨고, 목록에서 골라도 아무 데도 가지 않았다 → 고쳐서 바로 릴리스).
+
+``StagedV140NotesFormatTests`` became ``PublishedV140NotesContractTests`` with its method
+names unchanged; three assertions were re-scoped because they compared against "the current
+version" (the numbers-are-the-version check, the heading check, the Windows version).
+``StagedV141NotesFormatTests`` holds the new section to CLAUDE.md's format and to what it
+must say.  The behaviour itself is gated in tests/test_session_jump.py and, on the real
+machines, ci/session_jump_e2e.py.
+
+The paragraphs below are the v1.4.0 module's docstring, kept as it was reviewed.
+
+Static release-preparation gates for v1.4.0.
 
 Status as of 2026-12-21 (TOK-119): v1.3.0 is published — tag ``v1.3.0``, GitHub release
 "Token Pet v1.3.0" (not a draft, published 2026-12-21T03:52:45Z).  From the ``**v1.3.0**``
@@ -591,6 +610,12 @@ PUBLISHED_V110_AND_OLDER_SHA256 = (
 # v1.3.0-and-older: from the ``**v1.3.0**`` heading through EOF, computed from the tag's tree
 # (`git show v1.3.0:RELEASE_NOTES.md`, suffix 26981 bytes) and identical in the working tree
 # before the v1.4.0 section is staged above it; `gh release view v1.3.0` is not a draft.
+# v1.4.0-and-older: from the ``**v1.4.0**`` heading through EOF, computed from the tag's tree
+# (`git show v1.4.0:RELEASE_NOTES.md`, suffix 27637 bytes) and identical in the working tree
+# before the v1.4.1 section is staged above it; `gh release view v1.4.0` is not a draft.
+PUBLISHED_V140_AND_OLDER_SHA256 = (
+    "9e3fab4597bc2c1683d959718d040cf869b77537521b8c8e70943708aaabbf98"
+)
 PUBLISHED_V130_AND_OLDER_SHA256 = (
     "6389b93ffdf5066d909c8fc5f47fa9583b784a97e01543f19fc7209a1554a252"
 )
@@ -1053,16 +1078,16 @@ def _guards(root: ast.AST, node: ast.AST) -> list[ast.AST]:
 
 
 class VersionAndPinContractTests(unittest.TestCase):
-    def test_v140_version_and_final_source_pins_propagate(self):
+    def test_v141_version_and_final_source_pins_propagate(self):
         problems: list[str] = []
 
         versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
-        if versions != ["1.4.0"]:
-            problems.append(f"APP_VERSION must be one literal '1.4.0', got {versions!r}")
+        if versions != ["1.4.1"]:
+            problems.append(f"APP_VERSION must be one literal '1.4.1', got {versions!r}")
 
         verifier_text = RELEASE_VERIFIER.read_text(encoding="utf-8")
-        if "--expect-version 1.4.0" not in verifier_text:
-            problems.append("verify_release_artifact.py usage must show --expect-version 1.4.0")
+        if "--expect-version 1.4.1" not in verifier_text:
+            problems.append("verify_release_artifact.py usage must show --expect-version 1.4.1")
         # A bare version-number substring check would false-positive here: "1.0" is a
         # literal prefix of "1.0.1" (as "0.26" was of "0.26.1", and "1.1" is of "1.1.0"), so a naive
         # `f"--expect-version {stale}" in text` would flag the very string this test just
@@ -1077,12 +1102,13 @@ class VersionAndPinContractTests(unittest.TestCase):
         # before), "1.2.2" left, and "1.2.3", "1.2.20" and "1.2.02" joined.  For 1.3.0 "1.2.2"
         # came back (the version before), "1.3.0" left, and the wrong bumps "1.3", "1.3.1",
         # "1.3.00", "1.30.0" and "1.4.0" joined.  For 1.4.0 "1.3.0" came back, "1.4.0" left,
-        # and the wrong bumps "1.4", "1.4.1", "1.4.00", "1.40.0" and "1.5.0" joined.
-        for stale in ("1.3.0", "1.2.2", "1.2.1", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0", "0.26.1",
+        # and the wrong bumps "1.4", "1.4.1", "1.4.00", "1.40.0" and "1.5.0" joined.  For 1.4.1 "1.4.0"
+        # came back, "1.4.1" left, and the wrong bumps "1.4.2", "1.4.10" and "1.4.01" joined.
+        for stale in ("1.4.0", "1.3.0", "1.2.2", "1.2.1", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0", "0.26.1",
                       "0.26", "0.25", "0.24", "1.0", "1.1", "1.1.3", "1.2", "1.2.3", "2.0.0",
                       "1.2.00", "1.2.10", "1.2.01", "1.2.20", "1.2.02",
                       "1.3", "1.3.1", "1.3.00", "1.30.0",
-                      "1.4", "1.4.1", "1.4.00", "1.40.0", "1.5.0"):
+                      "1.4", "1.4.00", "1.40.0", "1.5.0", "1.4.2", "1.4.10", "1.4.01"):
             if re.search(rf"--expect-version {re.escape(stale)}(?!\.?\d)", verifier_text):
                 problems.append(
                     f"verify_release_artifact.py still advertises --expect-version {stale}"
@@ -1278,7 +1304,18 @@ class PublishedNotesImmutabilityTests(unittest.TestCase):
             "published v1.3.0-and-older bytes were rewritten or dropped",
         )
 
-    def test_v140_is_the_only_unpublished_heading_and_sits_directly_above_v130(self):
+    def test_published_v140_and_older_bytes_are_untouched(self):
+        raw = RELEASE_NOTES.read_bytes()
+        published_marker = b"**v1.4.0**"
+        self.assertEqual(raw.count(published_marker), 1, "published v1.4.0 heading changed")
+        published_suffix = raw[raw.index(published_marker) :]
+        self.assertEqual(
+            hashlib.sha256(published_suffix).hexdigest(),
+            PUBLISHED_V140_AND_OLDER_SHA256,
+            "published v1.4.0-and-older bytes were rewritten or dropped",
+        )
+
+    def test_v141_is_the_only_unpublished_heading_and_sits_directly_above_v140(self):
         """Rivals this heading-shape regex must not miss: a stale two-part-only pattern
         (``\\d+\\.\\d+``) silently fails to match a three-part heading like
         ``**v0.26.1**`` at all — a regex bug that would have made every assertion below
@@ -1294,11 +1331,11 @@ class PublishedNotesImmutabilityTests(unittest.TestCase):
         self.assertTrue(headings, "changelog has no release heading")
         self.assertEqual(
             headings[:2],
-            ["1.4.0", "1.3.0"],
-            "the unpublished v1.4.0 section must sit directly above the published "
-            f"v1.3.0 heading, with nothing newer above it; got {headings[:2]!r}",
+            ["1.4.1", "1.4.0"],
+            "the unpublished v1.4.1 section must sit directly above the published "
+            f"v1.4.0 heading, with nothing newer above it; got {headings[:2]!r}",
         )
-        self.assertEqual(headings.count("1.4.0"), 1, "v1.4.0 heading must appear once")
+        self.assertEqual(headings.count("1.4.1"), 1, "v1.4.1 heading must appear once")
 
 
 class PublishedV023NotesContractTests(unittest.TestCase):
@@ -4566,7 +4603,7 @@ class PublishedV120NotesContractTests(unittest.TestCase):
         # Re-scoped again for v1.2.2: v1.2.1 was published above it, so it is the third.
         # And for v1.3.0: v1.2.2 was published above that, so it is the fourth.
         # And for v1.4.0: v1.3.0 was published above that, so it is the fifth.
-        heading = _changelog_sections(self.text)[4][0]
+        heading = _changelog_sections(self.text)[5][0]
         self.assertEqual(heading, "1.2.0")
 
     def test_v120_gemini_usage_comes_from_antigravity_on_macos_and_windows(self):
@@ -4864,7 +4901,7 @@ class PublishedV121NotesContractTests(unittest.TestCase):
         # APP_VERSION has moved on (StagedV122NotesFormatTests holds that check now).
         # And for v1.3.0: v1.2.2 was published above it, so it is the third.
         # And for v1.4.0: v1.3.0 was published above that, so it is the fourth.
-        heading = _changelog_sections(self.text)[3][0]
+        heading = _changelog_sections(self.text)[4][0]
         self.assertEqual(heading, "1.2.1")
 
     def test_v121_says_the_name_is_token_pet_and_nothing_is_lost(self):
@@ -4954,7 +4991,7 @@ class PublishedV122NotesContractTests(unittest.TestCase):
         # Re-scoped for v1.3.0: v1.2.2 is published, so it is the second section and
         # APP_VERSION has moved on (StagedV130NotesFormatTests holds that check now).
         # Re-scoped again for v1.4.0: v1.3.0 is published too, so v1.2.2 is the third.
-        heading = _changelog_sections(self.text)[2][0]
+        heading = _changelog_sections(self.text)[3][0]
         self.assertEqual(heading, "1.2.2")
 
     def test_v122_gemini_reads_session_then_weekly_and_the_duplicate_line_is_gone(self):
@@ -5051,7 +5088,7 @@ class PublishedV130NotesContractTests(unittest.TestCase):
     def test_v130_heading_and_version_are_the_bump(self):
         # Re-scoped for v1.4.0: v1.3.0 is published, so it is the second section and
         # APP_VERSION has moved on (StagedV140NotesFormatTests holds that check now).
-        heading = _changelog_sections(self.text)[1][0]
+        heading = _changelog_sections(self.text)[2][0]
         self.assertEqual(heading, "1.3.0")
 
     def test_v130_every_quote_is_the_tab_the_app_shows(self):
@@ -5112,8 +5149,9 @@ class PublishedV130NotesContractTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
 
-class StagedV140NotesFormatTests(unittest.TestCase):
-    """The unpublished v1.4.0 section: CLAUDE.md's format, and what it must say — the
+class PublishedV140NotesContractTests(unittest.TestCase):
+    """The published v1.4.0 section (frozen above). Was ``StagedV140NotesFormatTests``; the version
+    checks are re-scoped to the section's own number. Originally: CLAUDE.md's format, and what it must say — the
     first-run window that asks which AIs the user uses and installs / signs in only those, one
     after another, and is not shown to an existing user; the token-burn speech bubble; the
     waiting / done session bubbles and the click that takes the user to that session; the pace
@@ -5154,9 +5192,7 @@ class StagedV140NotesFormatTests(unittest.TestCase):
             match = re.search(pattern, self.body.replace("`", ""), re.I)
             if match:
                 problems.append(f"remove {label}: {match.group(0)!r}")
-        rest = self.body
-        for version in _literal_assignments(APP_SOURCE, "APP_VERSION"):
-            rest = rest.replace(str(version), " ")
+        rest = self.body.replace("1.4.0", " ")       # re-scoped: the section's own version
         leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", rest)))
         if leftover:
             problems.append(f"the notes carry numbers this tree cannot audit: {leftover!r}")
@@ -5165,10 +5201,9 @@ class StagedV140NotesFormatTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v140_heading_and_version_are_the_bump(self):
-        versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
-        heading = _changelog_sections(self.text)[0][0]
-        self.assertEqual(versions, [heading],
-                         f"the staged heading is v{heading}; APP_VERSION is {versions!r}")
+        # Re-scoped for v1.4.1: v1.4.0 is published, so it is the second section and
+        # APP_VERSION has moved on (StagedV141NotesFormatTests holds that check now).
+        heading = _changelog_sections(self.text)[1][0]
         self.assertEqual(heading, "1.4.0")
 
     def test_v140_first_run_asks_once_and_only_new_users_see_it(self):
@@ -5237,6 +5272,90 @@ class StagedV140NotesFormatTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v140_windows_ships_the_same_version(self):
+        problems: list[str] = []
+        windows = self._bullets(r"Windows")
+        versions = ["1.4.0"]                         # re-scoped: the section's own version
+        named = [m.group(1) for b in windows for m in re.finditer(r"(\d+\.\d+(?:\.\d+)?)", b)]
+        if not windows:
+            problems.append("no bullet mentions Windows")
+        elif any([v] != versions for v in named):
+            problems.append(f"the Windows bullet names {named!r}; APP_VERSION is {versions!r}")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+
+class StagedV141NotesFormatTests(unittest.TestCase):
+    """The unpublished v1.4.1 section: CLAUDE.md's format, and what it must say — one session
+    goes straight there with no list, picking from the list really goes there (Orca sessions to
+    their terminal tab), an unknown session still brings the terminal app forward, nothing to do,
+    and Windows ships the same number.  The behaviour is gated in tests/test_session_jump.py and
+    ci/session_jump_e2e.py; this class ties the prose to it."""
+
+    def setUp(self):
+        text = RELEASE_NOTES.read_text(encoding="utf-8")
+        self.text = text
+        self.visible = _notes_block(text, "**v1.4.1**", "**v1.4.0**")
+        self.top_level, self.nested, self.bullets = _bullet_shape(self.visible)
+        self.body = "\n".join(self.bullets)
+
+    def _bullets(self, pattern: str) -> list[str]:
+        return [b for b in self.bullets if re.search(pattern, b)]
+
+    def test_v141_notes_follow_the_three_bullet_450_character_format(self):
+        problems: list[str] = []
+        if len(self.top_level) != 3:
+            problems.append(f"v1.4.1 must have exactly 3 top-level bullets, got {len(self.top_level)}")
+        if self.nested:
+            problems.append("v1.4.1 must not contain nested bullets")
+        normalized_body = " ".join(self.visible.split())
+        if len(normalized_body) > 450:
+            problems.append(f"v1.4.1 Korean body is {len(normalized_body)} Unicode characters; max is 450")
+        for index, bullet in enumerate(self.bullets, 1):
+            if not re.search(r"[가-힣]", bullet):
+                problems.append(f"bullet {index} must be Korean")
+            count = len(_sentences(bullet))
+            if not 1 <= count <= 2:
+                problems.append(f"bullet {index} has {count} sentences; CLAUDE.md allows 1-2")
+        for label, pattern in FORBIDDEN_NOTE_PATTERNS.items():
+            match = re.search(pattern, self.body.replace("`", ""), re.I)
+            if match:
+                problems.append(f"remove {label}: {match.group(0)!r}")
+        rest = self.body
+        for version in _literal_assignments(APP_SOURCE, "APP_VERSION"):
+            rest = rest.replace(str(version), " ")
+        leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", rest)))
+        if leftover:
+            problems.append(f"the notes carry numbers this tree cannot audit: {leftover!r}")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v141_heading_and_version_are_the_bump(self):
+        versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
+        heading = _changelog_sections(self.text)[0][0]
+        self.assertEqual(versions, [heading],
+                         f"the staged heading is v{heading}; APP_VERSION is {versions!r}")
+        self.assertEqual(heading, "1.4.1")
+
+    def test_v141_the_jump_matches_the_app(self):
+        """Rivals: notes promising a jump the app does not make — one session still opening a
+        list, an Orca session the app cannot reach without orca on PATH."""
+        import claude_pet
+        problems: list[str] = []
+        one = {"sid": "a", "state": "done", "since": 1.0, "folder": None, "handle": "term_x", "term": "Orca", "tty": None}
+        if claude_pet.session_jump_plan([one]) != ("go", one):
+            problems.append("one session must go straight there")
+        if not self._bullets(r"하나뿐이면.*목록 없이 바로"):
+            problems.append("a bullet must say one session goes straight there with no list")
+        if not self._bullets(r"목록에서.*고르면.*실제로.*Orca.*터미널 탭"):
+            problems.append("a bullet must say picking from the list goes there, Orca sessions included")
+        if not callable(getattr(claude_pet, "find_orca_cli", None)) or \
+                "/Applications/Orca.app/Contents/Resources/bin/orca" not in claude_pet.ORCA_CLI_PLACES_MAC:
+            problems.append("the app must find orca inside Orca.app, not only on PATH")
+        if not self._bullets(r"알 수 없을 때도.*터미널 앱을 앞으로"):
+            problems.append("a bullet must say an unknown session still brings the terminal app forward")
+        if not self._bullets(r"할 일은 없"):
+            problems.append("a bullet must say there is nothing for the user to do")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v141_windows_ships_the_same_version(self):
         problems: list[str] = []
         windows = self._bullets(r"Windows")
         versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
