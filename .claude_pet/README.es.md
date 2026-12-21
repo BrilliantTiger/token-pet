@@ -2,11 +2,11 @@
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **Español**
 
-Mascotas personalizadas listas para usar con **claude-pet**.
+Mascotas personalizadas listas para usar con **Token Pet**.
 Se incluyen cuatro compañeros: **Dog · Fox · Scorpion · Elephant**.
 
 > ℹ️ **La app las instala por ti: normalmente no tienes que copiar nada.**
-> claude-pet carga las mascotas personalizadas desde tu directorio de inicio, `~/.claude_pet/pets/`.
+> Token Pet carga las mascotas personalizadas desde tu directorio de inicio, `~/.claude_pet/pets/`.
 > Este árbol se distribuye dentro de la app y **en cada arranque la app copia lo que falte** en tu
 > carpeta de inicio: los cuatro `README*.md` en `~/.claude_pet/` y cada mascota en
 > `~/.claude_pet/pets/<nombre>/`.

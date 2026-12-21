@@ -1,4 +1,4 @@
-# ClaudePet for Windows (개발 중)
+# Token Pet for Windows
 
 macOS 판과 실행 조건을 같게 맞추는 Windows 이식입니다. 설계와 단계는
 `docs-design/windows-port-plan-20260911.md` 를 따릅니다. 이 폴더의 코드는 `claude_pet.py` 를 **그대로 import** 해
