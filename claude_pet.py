@@ -1219,6 +1219,7 @@ TR = {
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
     "wait_n": "Waiting {n}", "done_n": "Done {n}",
+    "menu_wait_folder": "⏳ Waiting for approval · {name}",
     "s_err_hooks": "Couldn't update ~/.claude/settings.json (it may not be valid JSON), so nothing was saved.",
     "s_budget": "API monthly budget ($)", "s_save": "Save", "s_language": "Language",
     "s_pet": "Pet",
@@ -1344,6 +1345,7 @@ TR = {
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
     "wait_n": "승인 대기 {n}", "done_n": "끝남 {n}",
+    "menu_wait_folder": "⏳ 승인 대기 · {name}",
     "s_err_hooks": "~/.claude/settings.json 을 고칠 수 없어 저장하지 않았습니다(JSON 형식이 아닐 수 있습니다).",
     "s_budget": "API 월 예산 ($)", "s_save": "저장", "s_language": "언어",
     "s_pet": "펫",
@@ -1467,6 +1469,7 @@ TR = {
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
     "wait_n": "承認待ち {n}", "done_n": "完了 {n}",
+    "menu_wait_folder": "⏳ 承認待ち · {name}",
     "s_err_hooks": "~/.claude/settings.json を変更できなかったため保存しませんでした（JSON 形式でない可能性があります）。",
     "s_budget": "API 月次予算 ($)", "s_save": "保存", "s_language": "言語",
     "s_pet": "ペット",
@@ -1592,6 +1595,7 @@ TR = {
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
     "wait_n": "Esperando {n}", "done_n": "Terminado {n}",
+    "menu_wait_folder": "⏳ Esperando aprobación · {name}",
     "s_err_hooks": "No se pudo modificar ~/.claude/settings.json (puede que no sea JSON válido); no se guardó nada.",
     "s_budget": "Presupuesto API ($)", "s_save": "Guardar", "s_language": "Idioma",
     "s_pet": "Mascota",
@@ -2023,6 +2027,9 @@ WAIT_PEEK_SEC = 8          # 접힌 필을 잠시 펼쳐 보이는 시간
 DONE_SHOW_SEC = 180        # "끝남 N" 을 두는 시간
 WAIT_MAX_SESSIONS = 64     # 기억하는 세션 수 상한(메모리만)
 _WAIT_SID_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+WAIT_FOLDER_MAX = 40           # 메뉴에 보일 폴더 이름의 최대 글자 수(넘으면 …)
+WAIT_FOLDER_MENU_MAX = 8       # 메뉴 맨 위에 올릴 폴더 줄 수 상한
+WAIT_FOLDER_SCAN_BYTES = 65536 # 기록 파일의 끝(없으면 앞)에서 cwd 를 찾을 때 읽는 양
 _WAIT_MSG_RE = re.compile(r"tokenpet1 (wait|resume|done|end) ([A-Za-z0-9_-]{1,128})")
 
 
@@ -2430,10 +2437,88 @@ def parse_wait_message(data):
     return (m.group(1), m.group(2)) if m else None
 
 
+def wait_folder_label(cwd):
+    """경로 → 메뉴에 보일 폴더 이름(끝 한 칸) 또는 None. '/' 와 '\\' 둘 다 구분자로 본다(Windows 기록).
+    제어 문자는 버리고 WAIT_FOLDER_MAX 글자에서 자른다."""
+    if not isinstance(cwd, str):
+        return None
+    parts = [p for p in re.split(r"[\\/]+", cwd) if p]
+    if not parts:
+        return None
+    name = "".join(ch for ch in parts[-1] if ch.isprintable()).strip()
+    if not name:
+        return None
+    if len(name) > WAIT_FOLDER_MAX:
+        name = name[:WAIT_FOLDER_MAX - 1] + "…"
+    return name
+
+
+def _transcript_folder(path):
+    """기록 파일 하나에서 가장 최근 "cwd" 의 폴더 이름. 끝부분을 먼저, 없으면 앞부분을 본다. 읽기만 한다."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - WAIT_FOLDER_SCAN_BYTES))
+            tail = f.read(WAIT_FOLDER_SCAN_BYTES)
+            head = b""
+            if size > WAIT_FOLDER_SCAN_BYTES:
+                f.seek(0)
+                head = f.read(WAIT_FOLDER_SCAN_BYTES)
+    except OSError:
+        return None
+    for chunk in (tail, head):
+        for raw in reversed(chunk.split(b"\n")):
+            if b'"cwd"' not in raw:
+                continue
+            try:
+                rec = json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                continue
+            name = wait_folder_label(rec.get("cwd")) if isinstance(rec, dict) else None
+            if name:
+                return name
+    return None
+
+
+def wait_session_folder(sid, dirs=None):
+    """세션 id → 그 세션의 폴더 이름 또는 None (TOK-115).
+
+    Claude Code 가 쓰는 로컬 기록 <LOG_DIRS>/<프로젝트>/<세션 id>.jsonl 의 "cwd" 에서 끝 한 칸만 가져온다.
+    훅은 폴더를 보내지 않는다 — 통로는 여전히 종류와 세션 값뿐이다. 결과는 호출자(WaitBoard)가 메모리에만
+    든다: 파일에 쓰거나 기록에 남기거나 어디로 보내지 않는다. 세션 값은 모양을 확인한 뒤에만 파일 이름에
+    쓰므로 기록 폴더 밖을 가리킬 수 없다.
+    """
+    if not isinstance(sid, str) or not _WAIT_SID_RE.fullmatch(sid):
+        return None
+    for d in (LOG_DIRS if dirs is None else dirs):
+        try:
+            entries = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for e in entries:
+            p = os.path.join(d, e, sid + ".jsonl")
+            if os.path.isfile(p):
+                name = _transcript_folder(p)
+                if name:
+                    return name
+    return None
+
+
+def wait_folder_menu_titles(folders):
+    """[(폴더 이름, 세션 수)] → 우클릭 메뉴 맨 위에 넣을 글자들(누를 수 없는 안내). 많으면 앞에서 자른다."""
+    out = []
+    for name, n in list(folders)[:WAIT_FOLDER_MENU_MAX]:
+        s = t("menu_wait_folder", name=name)
+        out.append(s + (" ×%d" % n if n > 1 else ""))
+    return out
+
+
 class WaitBoard:
     """세션별 마지막 신호 → 보일 개수와 펫 동작. 메모리에만 있다(파일에 쓰지 않는다). 앱을 다시 켜면 빈다.
 
     note() 는 받는 스레드가, step() 은 화면 쪽이 부른다 — 잠금 하나로 둘을 가른다.
+    기다리는 세션의 폴더 이름(TOK-115)도 여기, 메모리에만 든다 — 대기 하나에 한 번 찾고, 대기가 풀리면 버린다.
     """
 
     def __init__(self):
@@ -2442,11 +2527,13 @@ class WaitBoard:
         self._last_wave = None
         self._waved = set()          # 이미 손을 흔든 (sid, since)
         self._jumped = set()         # 이미 뛴 (sid, since)
+        self._folder = {}            # (sid, since) → 폴더 이름 또는 None(찾았지만 모름)
 
     def note(self, kind, sid, now):
         with self._lock:
             if kind == "end":
                 self._s.pop(sid, None)
+                self._drop_folders()
                 return
             cur = self._s.get(sid)
             state = {"wait": "wait", "resume": "run", "done": "done"}.get(kind)
@@ -2458,6 +2545,12 @@ class WaitBoard:
             if len(self._s) > WAIT_MAX_SESSIONS:
                 oldest = min(self._s, key=lambda k: self._s[k][1])
                 self._s.pop(oldest, None)
+            self._drop_folders()
+
+    def _drop_folders(self):
+        live = {(sid, t0) for sid, (st, t0) in self._s.items() if st == "wait"}
+        for k in [k for k in self._folder if k not in live]:
+            del self._folder[k]
 
     def clear(self):
         with self._lock:
@@ -2465,6 +2558,32 @@ class WaitBoard:
             self._last_wave = None
             self._waved.clear()
             self._jumped.clear()
+            self._folder.clear()
+
+    def waiting_folders(self, now, wait_on=True, resolve=None):
+        """보이는 대기의 [(폴더 이름, 세션 수)] — 대기가 시작된 순서, 같은 이름은 하나로. 모르는 폴더는 뺀다.
+        resolve(sid) 는 대기 하나에 한 번만 부른다(잠금 밖에서 — 파일을 읽을 수 있다)."""
+        resolve = resolve or wait_session_folder
+        with self._lock:
+            visible = sorted(((t0, sid) for sid, (st, t0) in self._s.items()
+                              if wait_on and st == "wait" and now - t0 >= WAIT_GRACE_SEC))
+            todo = [(sid, t0) for t0, sid in visible if (sid, t0) not in self._folder]
+        found = {}
+        for sid, t0 in todo:
+            try:
+                found[(sid, t0)] = resolve(sid)
+            except Exception:
+                found[(sid, t0)] = None
+        with self._lock:
+            for k, name in found.items():
+                if self._s.get(k[0]) == ["wait", k[1]]:
+                    self._folder[k] = name
+            names = [self._folder.get((sid, t0)) for t0, sid in visible]
+        counts = {}
+        for name in names:
+            if name:
+                counts[name] = counts.get(name, 0) + 1
+        return list(counts.items())
 
     def counts(self, now, done_on=False, wait_on=True):
         """(보일 승인 대기 수, 보일 끝남 수)."""
@@ -13141,6 +13260,16 @@ def run_gui():
                 top.setTarget_(handler)
                 menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
                 menu.insertItem_atIndex_(top, 0)
+            # 승인을 기다리는 세션의 폴더 이름(TOK-115) — 가장 나중에 0 번에 끼워 맨 위에 놓는다. 누를 수 없는
+            # 안내다. 훅은 state 에 있다(autostart_read 와 같은 모양): 창 없는 시험에선 없고, 그때는 아무것도 없다.
+            folders = state.get("wait_folders")
+            titles = folders() if folders is not None else []
+            if titles:
+                menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
+                for title in reversed(titles):
+                    wi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, None, "")
+                    wi.setEnabled_(False)
+                    menu.insertItem_atIndex_(wi, 0)
             # 메뉴는 동기 추적 루프라 그동안 틱이 멈춘다. 자동 이동은 명시적으로 막고,
             # 닫힌 뒤 첫 틱이 반드시 '그 자리 정지' 로 처리하도록 한 번짜리 표시를 남긴다.
             state["menu_open"] = True
@@ -13871,6 +14000,9 @@ def run_gui():
     wait_board = WaitBoard()
     state["wait_counts"] = (0, 0)
     state["wait_summary"] = lambda: wait_summary_segment(*(state.get("wait_counts") or (0, 0)))
+    # 우클릭 메뉴 맨 위의 폴더 이름(TOK-115) — 메뉴를 열 때만 판에 묻는다. 이름은 판(메모리)에만 있다.
+    state["wait_folders"] = lambda: wait_folder_menu_titles(wait_board.waiting_folders(
+        _time.monotonic(), wait_on=config_bool(RUNTIME.get("wait_alert"), False)))
 
     def wait_tick():
         """판 → 필 개수·손 흔들기·점프·잠시 펼치기. 켜져 있을 때만 받는다 → 다시 그릴지."""
