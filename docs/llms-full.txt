@@ -1,24 +1,28 @@
-# Claude Pet — Full product reference
+# Token Pet — Full product reference
 
 Canonical website: https://token-pet.brillianttiger.io/
-Reference release: v1.1.0, published 2026-10-06T00:25:29Z (2026-10-06 09:25 KST).
-Reference updated: 2026-10-06.
+Reference release: v1.3.0.
+Reference updated: 2026-12-21.
 
 ## Purpose
 
-Claude Pet is a free, open-source (MIT License) desktop pet for macOS and Windows that shows Claude Code and Codex usage in one compact summary pill. It combines an animated character with usage percentages and reset times so users can check their allowance while working. Claude Code and Codex are equal peers: use either one or both.
+Token Pet is a free, open-source (MIT License) desktop pet for macOS and Windows that shows Claude Code, Codex and Gemini usage in a compact summary pill, one line per provider. It combines an animated character with usage percentages and reset times so users can check their allowance while working. The providers are equal peers: use any one of them, or several.
 
 ## Quick answers
 
-- What is Claude Pet? A free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code and Codex usage percentages and reset times in one small pill.
-- How do I check my Claude Code usage limit on the desktop? Install Claude Pet and sign in to Claude Code on the same computer; the pill shows session and weekly usage with reset countdowns, using the percentages Anthropic's server reports.
-- How do I check my Codex usage limit? Claude Pet reads it from OpenAI's server with the existing Codex login and shows the account's limits (today a single weekly limit) and the time until reset.
-- Does it need an API key? No. It uses the existing Claude Code or Codex login. An Anthropic or OpenAI Admin API key is only for the optional organization cost mode of that provider.
+- What is Token Pet? A free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code, Codex and Gemini usage percentages and reset times in one small pill.
+- Is Token Pet the same app as Claude Pet? Yes. The app was called Claude Pet until v1.2.0 and is shown as Token Pet since v1.2.1; installed copies update in place, and the download file names (ClaudePet.dmg and the others) are unchanged.
+- How do I check my Claude Code usage limit on the desktop? Install Token Pet and sign in to Claude Code on the same computer; the pill shows session and weekly usage with reset countdowns, using the percentages Anthropic's server reports.
+- How do I check my Codex usage limit? Token Pet reads it from OpenAI's server with the existing Codex login and shows the limits the account has (a session window, a weekly window, or both) and the time until each resets.
+- How do I check my Gemini usage? Sign in to the Antigravity CLI (agy) on the same computer. Token Pet runs agy's own usage command and shows the Gemini bundle's session and weekly usage, and the Claude·GPT bundle's below it. Without an agy sign-in nothing is shown.
+- Do I have to install the CLIs myself? No. Settings → AI connections has one row per provider; [Install] downloads the official Claude Code, Codex or agy CLI from its vendor and continues into that CLI's own sign-in. A CLI you already have is used as is.
+- Does it need an API key? No. It uses the existing Claude Code, Codex or Antigravity (Gemini) login. An Anthropic or OpenAI Admin API key is only for the optional organization cost mode of that provider; Gemini has no API-key mode.
+- Can it tell me when Claude Code is waiting for me? Yes, optionally: Settings → Alerts can alert when a Claude Code session waits for approval or finishes a task. Both are off by default.
 - Which computers? macOS 12+ (Apple Silicon and Intel) and Windows 10/11 x64. No Windows ARM build.
 - Is it free? Yes, free and open source under MIT. Sponsoring is optional.
-- Does it upload prompts or code? No. Local logs are read on the computer only for spike detection; credentials go only to Anthropic or OpenAI to request usage; update checks contact GitHub.
+- Does it upload prompts or code? No. Local logs are read on the computer only for spike detection; credentials go only to Anthropic or OpenAI to request usage; Gemini usage is read by the agy CLI itself; update checks contact GitHub.
 - Why a Windows security warning? Windows builds are unsigned, so SmartScreen may warn depending on settings. Mac builds are Developer ID signed and Apple-notarized.
-- Is it made by Anthropic or OpenAI? No. It is an independent project by Yeongyu Yang (uygnoey).
+- Is it made by Anthropic, OpenAI or Google? No. It is an independent project by Yeongyu Yang (uygnoey).
 
 ## Platform capabilities
 
@@ -31,6 +35,9 @@ Claude Pet is a free, open-source (MIT License) desktop pet for macOS and Window
 | Signing | Developer ID signed and Apple-notarized | Unsigned; security warnings may appear |
 | Claude Code credential | Keychain or ~/.claude/.credentials.json | %USERPROFILE%/.claude/.credentials.json |
 | Codex credential | The existing Codex login (auth.json under $CODEX_HOME or ~/.codex) | The existing Codex login (auth.json under %CODEX_HOME% or the user profile's .codex) |
+| Gemini | The Antigravity CLI (agy) and its own sign-in (Keychain) | The Antigravity CLI (agy.exe) and its own sign-in (Credential Manager) |
+| Install and sign in from the app | Settings → AI connections | Settings → AI connections |
+| Claude Code session alerts | Settings → Alerts | Settings → Alerts |
 | Updates | Hourly checks after launch; check and install from the right-click menu | Same |
 | Custom pets | ~/.claude_pet/pets | %USERPROFILE%/.claude_pet/pets |
 | Start at sign-in | Right-click menu "Start at sign-in" | Right-click menu "Start at sign-in"; also an installer option |
@@ -40,7 +47,7 @@ Python is bundled with the packaged applications. Neither platform requires a se
 
 ## Installation: macOS
 
-1. Sign in to Claude Code or Codex on the Mac.
+1. Sign in to Claude Code, Codex or Gemini (agy) on the Mac — or do it after installing, from Settings → AI connections.
 2. Download ClaudePet.dmg for Apple Silicon or ClaudePet-universal.dmg (Intel and Apple Silicon) from GitHub Releases.
 3. Open the DMG and drag ClaudePet.app to Applications. Launch the app.
 4. If you use Claude Code and are prompted, allow access to the existing Claude Code credential and logs. A credential file may be used instead of Keychain on some installations.
@@ -50,7 +57,7 @@ ZIP installation is also available: extract the appropriate ZIP and move ClaudeP
 
 ## Installation: Windows
 
-1. Sign in to Claude Code or Codex on Windows.
+1. Sign in to Claude Code, Codex or Gemini (agy) on Windows — or do it after installing, from Settings → AI connections.
 2. For installation, run claude-pet-win-setup.exe. It installs per user, adds a Start Menu entry and offers optional start at sign-in.
 3. Alternatively, extract claude-pet-win.zip and run ClaudePet/ClaudePet.exe from the extracted folder.
 4. Windows builds are unsigned. SmartScreen or another warning may appear depending on Windows settings and organizational policies. Download from the project's GitHub release and review the file before running it. Do not promise that warnings appear only once or that every system permits execution.
@@ -62,13 +69,17 @@ Claude Code: exact mode requests Anthropic's server-computed usage percentages a
 
 No local estimate: the numbers on the pill are always server values. When no server value is available — not signed in, the token was rejected, or the first response has not arrived — the pill shows a status line instead of a number. Logs are never turned into a percentage. An expired Codex sign-in shows its own status ("Codex token expired — run codex once to restore usage"). A transient failure — rate limit, server error, network error or timeout, unreadable response — keeps the last values received on screen until the next successful refresh, for both providers; they are cleared only when the token is rejected (401/403) or missing (signed out), and a kept value whose reset time has passed is dropped. Saving settings redraws from the values already fetched and fetches again only when the language, a provider's data source or an Admin key changed.
 
-Codex: usage is read from OpenAI's server using the existing Codex login on the computer. Codex shows the limits its account has — today a single weekly limit — on one line with the time left until it resets. There is nothing to set up; if Codex is not used, nothing is added.
+Codex: usage is read from OpenAI's server using the existing Codex login on the computer. Codex shows the limits its account has (a session window, a weekly window, or both) on one line with the time left until each resets. There is nothing to set up; if Codex is not used, nothing is added.
+
+Gemini (macOS and Windows, since v1.2.0): usage is read by running the Antigravity CLI as agy -p /usage --output-format json in a private folder, with the CLI's own sign-in; the app makes, reads and stores no Google token. The line has the same shape as Claude's: the Gemini bundle's session then weekly usage, then the Claude·GPT bundle's session and weekly usage below it. Before running agy the app only checks whether a sign-in exists (the presence of agy's Keychain item on macOS or Credential Manager entry on Windows, or its fallback token file — never their contents); with no sign-in agy is not run and nothing is shown. Automatic reads happen at most every 5 minutes (a click on the pet can ask sooner), and a failed read is retried after a minute. The app never opens a browser for these reads. There is no Gemini API-key mode.
+
+AI connections (Settings, since v1.2.0): one row per provider — Claude Code, Codex, Gemini — with a status and at most one button. [Install] downloads the official CLI from its vendor's own server (Claude Code from downloads.claude.ai, Codex from OpenAI's release channel, agy from its update manifest), checks the hash and the code signature (Developer ID team on macOS, Authenticode publisher on Windows), keeps it in an app-private folder and continues into the CLI's own sign-in: claude auth login, codex login, or for Gemini a visible terminal window where the code shown in the browser is pasted. A CLI the user already has is used and nothing is downloaded. The user's PATH, shell files and registry are not changed, and the official install scripts are not run. Nothing here runs unless the user presses it; CLIs the app installed are checked for updates daily, and Uninstall completely removes them. A provider that is signed in and readable is never offered a sign-in; a failed read is retried instead.
 
 Spike alerts: local logs are read on the computer only to detect sudden bursts of usage, for both providers — Claude Code records under ~/.claude/projects (under the user profile on Windows) and Codex session logs under $CODEX_HOME/sessions or ~/.codex/sessions. Only numbers are used; message bodies, project paths and session IDs never leave the parser. The spike threshold comes from limits learned automatically from the server's percentages, so there is no calibration and no limit to enter; until a limit has been learned, no spike is reported. In a provider's API cost mode, that provider's spikes are not evaluated.
 
 The pill gives each provider its own line, marked with its logo. Usage numbers are green (emerald, server values) and API cost uses coral. Labels reflect utilization: white below 50%, yellow from 50%, red from 85%; a usage spike shows a red label and ▲. Do not confuse number colors with utilization thresholds.
 
-Settings has one section for Claude Code and one for Codex, with the same controls: show or hide in the pill, data source (subscription login or API cost), which gauges to show (Claude Code: session, weekly, per-model, credits; Codex: session, weekly), an Admin API key and a monthly budget. When a login is needed, the right-click menu offers Install/Sign in to Claude Code… (shown when no Claude Code login token is found, whatever the logs hold) and Install/Sign in to Codex… (shown only when Codex is in use on the computer — the Codex CLI or its ~/.codex folder is present — so nothing is added if Codex is not used).
+Settings has one section for Claude Code and one for Codex, with the same controls: show or hide in the pill, data source (subscription login or API cost), which gauges to show (Claude Code: session, weekly, per-model, credits; Codex: session, weekly), an Admin API key and a monthly budget; and a Gemini section with show or hide and its gauges (session, weekly, Claude·GPT). The right column has two tabs: AI connections and Alerts. When a login is needed, the right-click menu offers Install/Sign in to Claude Code… (shown when no Claude Code login token is found, whatever the logs hold), Install/Sign in to Codex… (shown only when Codex is in use on the computer — the Codex CLI or its ~/.codex folder is present — so nothing is added if Codex is not used), and Sign in to Gemini… (shown only when agy is installed and has no sign-in).
 
 The website's pills are labeled illustrations using fixed example values. They do not read the visitor's account and are not screenshots of the running application.
 
@@ -76,15 +87,22 @@ The website's pills are labeled illustrations using fixed example values. They d
 
 The cat is built in; dog, fox, scorpion and elephant are bundled. Switch pets through the right-click menu. Users may add compatible pet.json and sprite-sheet folders under ~/.claude_pet/pets (Mac) or %USERPROFILE%/.claude_pet/pets (Windows).
 
-Roaming can be enabled or disabled. The pet can wander, follow the cursor at a distance and move between monitors. Users can drag the pet and resize it from the right-click menu. Double-clicking jumps and refreshes usage; the pet jumps when the server reports that a Claude Code or Codex session has reset. Interface languages include English, Korean, Japanese and Spanish.
+Roaming can be enabled or disabled. The pet can wander, follow the cursor at a distance and move between monitors. Users can drag the pet and resize it from the right-click menu. Double-clicking jumps and refreshes usage; the pet jumps when a session resets. Interface languages include English, Korean, Japanese and Spanish.
+
+## Alerts (Settings → Alerts, v1.3.0)
+
+- Resets: besides the session jump, the pet also jumps when a weekly, per-model or Gemini limit resets — twice, with that label highlighted for a while, when the reset came more than 10 minutes before its scheduled time. A reset time that moves by more than an hour is highlighted too. On by default.
+- Leftover wave: when a weekly limit resets within a set number of hours while usage is at or below a set share (default: 6 hours, 50%), the pet waves once per reset cycle and that countdown is highlighted. On by default.
+- Weekly pace: one word next to the weekly reset time — easy or fast — comparing the weekly usage with how much of the 7-day cycle has passed. No word in the first day, below 10%, or when the pace is about even. On by default.
+- Claude Code session alerts (off by default): alert when a session waits for approval, and when a task finishes. A waiting session shows at the front of the pill and the pet stops roaming and waves; the waiting sessions' folder names (the last part of the folder path, read from that session's local log) appear at the top of the right-click menu. Turning either alert on adds Token Pet's hook entry to ~/.claude/settings.json, and turning both off (or Uninstall completely) removes only that entry, leaving the rest of the file byte for byte; a file that is not plain JSON is left alone and the save is refused. The hook never blocks Claude Code: it runs asynchronously, always exits 0, and sends only the event kind and session ID to 127.0.0.1 on this computer. Nothing is written to disk.
 
 ## Updates
 
-Both macOS and Windows check GitHub hourly, beginning one hour after launch. The right-click menu also offers "Check for updates…", which checks immediately and, when a newer release exists, downloads and installs it in the app. Updates go straight to the latest GitHub release.
+Both macOS and Windows check GitHub hourly for app updates, beginning one hour after launch. The right-click menu also offers "Check for updates…", which checks immediately and, when a newer release exists, downloads and installs it in the app. Updates go straight to the latest GitHub release.
 
 ## Privacy and optional Admin API mode
 
-Local logs are read on the user's computer, for spike detection only, and only numbers are used. The existing Claude Code credential is sent to Anthropic, and the existing Codex credential to OpenAI, only to request account usage. Update checking and downloading contact GitHub. Those paths do not upload prompts, transcripts or source code. The app also reads its settings, assets and installed resources; it is not an offline-only program.
+Local logs are read on the user's computer, for spike detection only, and only numbers are used. The existing Claude Code credential is sent to Anthropic, and the existing Codex credential to OpenAI, only to request account usage. Gemini usage is requested by the agy CLI itself. Update checking and downloading contact GitHub; installing or updating a CLI from AI connections contacts that CLI's vendor. Those paths do not upload prompts, transcripts or source code. The app also reads its settings, assets and installed resources; it is not an offline-only program.
 
 The website at token-pet.brillianttiger.io is separate from the app. It runs Google Analytics 4 on every page to count visits and how the page is used (link clicks, scrolling, demo interactions, page speed); measurement is not optional there. The app never contacts the website or Google.
 
@@ -92,7 +110,7 @@ Optional API cost mode, per provider, reports organization costs and a configure
 
 ## License, scope and independence
 
-Claude Pet is open source under the MIT License (see LICENSE in the repository). It monitors Claude Code and Codex; other AI services are not supported. Claude Pet is an independent project by Yeongyu Yang (GitHub: uygnoey), not affiliated with or endorsed by Anthropic or OpenAI. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI.
+Token Pet is open source under the MIT License (see LICENSE in the repository). It monitors Claude Code, Codex and Gemini (through the Antigravity CLI); other AI services are not supported. Token Pet is an independent project by Yeongyu Yang (GitHub: uygnoey), not affiliated with or endorsed by Anthropic, OpenAI or Google. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC.
 
 ## Canonical links
 
@@ -100,7 +118,7 @@ Website: https://token-pet.brillianttiger.io/
 Website privacy: https://token-pet.brillianttiger.io/privacy.html
 Repository: https://github.com/BrilliantTiger/token-pet
 License: https://github.com/BrilliantTiger/token-pet/blob/main/LICENSE
-Published release: https://github.com/BrilliantTiger/token-pet/releases/tag/v1.1.0
+Published release: https://github.com/BrilliantTiger/token-pet/releases/tag/v1.3.0
 Latest downloads: https://github.com/BrilliantTiger/token-pet/releases/latest
 Apple Silicon DMG: https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet.dmg
 Universal DMG (Intel and Apple Silicon): https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet-universal.dmg
@@ -111,16 +129,16 @@ Windows ZIP: https://github.com/BrilliantTiger/token-pet/releases/latest/downloa
 
 ## 한국어 안내
 
-Claude Pet은 macOS와 Windows에서 Claude Code와 Codex 사용량을 한 필로 보여 주는 무료 오픈소스(MIT) 데스크톱 펫입니다. macOS 12 이상(Apple Silicon·Intel)과 Windows 10/11 x64를 지원합니다. Mac은 Apple Silicon용과 universal 빌드가 있고, Windows는 설치 파일과 무설치 ZIP을 제공합니다. Windows 배포본은 서명이 없어 보안 경고가 나타날 수 있습니다.
+Token Pet은 macOS와 Windows에서 Claude Code·Codex·Gemini 사용량을 한 필에 제공자마다 한 줄로 보여 주는 무료 오픈소스(MIT) 데스크톱 펫입니다. macOS 12 이상(Apple Silicon·Intel)과 Windows 10/11 x64를 지원합니다. Mac은 Apple Silicon용과 universal 빌드가 있고, Windows는 설치 파일과 무설치 ZIP을 제공합니다. Windows 배포본은 서명이 없어 보안 경고가 나타날 수 있습니다.
 
-Claude Code는 기존 인증 정보로 Anthropic의 세션·주간 사용률과 리셋 시간을 받아 오고, 숫자는 언제나 이 서버 값입니다. Codex는 이 컴퓨터의 Codex 로그인으로 OpenAI 서버에서 사용량을 읽어 계정에 있는 한도를 보여 주고(지금은 주간 한도 하나예요), 따로 설정할 것은 없습니다. 로컬 로그(Claude Code·Codex)는 이 컴퓨터에서 급증 감지에만 쓰고, 숫자만 읽습니다. Claude Code나 Codex 중 하나에 로그인돼 있으면 되고, 둘 다 쓰면 둘 다 보입니다.
+Claude Code는 기존 인증 정보로 Anthropic의 세션·주간 사용률과 리셋 시간을 받아 오고, 숫자는 언제나 이 서버 값입니다. Codex는 이 컴퓨터의 Codex 로그인으로 OpenAI 서버에서 사용량을 읽어 계정에 있는 한도(세션·주간 중 계정에 있는 것)를 보여 주고, 따로 설정할 것은 없습니다. 로컬 로그(Claude Code·Codex)는 이 컴퓨터에서 급증 감지에만 쓰고, 숫자만 읽습니다. Gemini는 Antigravity CLI(agy)의 로그인으로 agy가 알려 주는 세션·주간 사용률을 보여 주고, 로그인이 없으면 표시하지 않습니다. 셋 중 하나에 로그인돼 있으면 되고, 쓰는 것은 모두 보입니다. 설정의 "AI 연결"에서 공식 CLI를 받아(해시·서명 확인, PATH 변경 없음) 로그인까지 이어 갈 수 있습니다.
 
-두 플랫폼 모두 실행 후 1시간마다 업데이트를 확인하고, 우클릭 메뉴에서 바로 확인·설치할 수 있습니다. 로그인 시 자동 실행과 완전 삭제도 우클릭 메뉴에 있습니다.
+두 플랫폼 모두 실행 후 1시간마다 업데이트를 확인하고, 우클릭 메뉴에서 바로 확인·설치할 수 있습니다. 로그인 시 자동 실행과 완전 삭제도 우클릭 메뉴에 있습니다. 설정의 "알림" 탭에서는 주간·모델별 리셋 때 점프, 리셋 전 많이 남았을 때 손 흔들기, 주간 속도(여유·빠름), Claude Code 세션의 승인 대기·작업 끝 알림을 켜고 끕니다.
 
 ## 日本語の概要
 
-Claude Pet は、macOS と Windows で Claude Code と Codex の使用量を小さなピルひとつで表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code か Codex のログインが必要です。使用量の数値は常に Anthropic・OpenAI のサーバーの値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
+Token Pet は、macOS と Windows で Claude Code・Codex・Gemini の使用量を小さなピルに表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code・Codex・Gemini（Antigravity CLI）のいずれかのログインが必要です。設定の「AI connections」から公式 CLI のインストールとログインができ、「Alerts」タブでは Claude Code のセッションが承認待ちになったときの通知を有効にできます。使用量の数値は常に各サービスが返す値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
 
 ## Resumen en español
 
-Claude Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code y Codex en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code o Codex. Las cifras de uso siempre son los valores de los servidores de Anthropic y OpenAI; los registros locales solo se leen en este equipo para detectar picos.
+Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code, Codex y Gemini en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code, Codex o Gemini (CLI de Antigravity). Desde «AI connections» en los ajustes se puede instalar la CLI oficial e iniciar sesión, y la pestaña «Alerts» puede avisar cuando una sesión de Claude Code espera aprobación. Las cifras de uso siempre son los valores que devuelve cada servicio; los registros locales solo se leen en este equipo para detectar picos.

@@ -555,7 +555,11 @@ class PetWindow(QWidget):
         pw = int(self.PW0 * self.scale)
         ph = int(self.PH0 * self.scale)
         want = int(self.state.get("pill_w") or cp.PILL_W)
-        w = max(pw + cp.BTN_R * 2 + 16, want + 2 * cp.SUMMARY_EDGE)
+        # 세 번째 항은 cp.roam_pill_rect 의 필 폭 하한(SUMMARY_MIN_W)이 들어갈 자리다(TOK-56, macOS 판
+        # geom 과 같은 바닥). 없으면 펫이 작고(배율 0.3) 내용이 짧을 때 W 가 그보다 좁아져, 120pt 로
+        # 그려지는 필이 창 밖으로 나가 테두리나 글자가 잘린다(`조회 중…` 은 W=99 에서 12pt 가 잘렸다).
+        w = max(pw + cp.BTN_R * 2 + 16, want + 2 * cp.SUMMARY_EDGE,
+                cp.SUMMARY_MIN_W + 2 * cp.SUMMARY_EDGE)
         h = ph + cp.GAP + self.pill_band() + 4
         return pw, ph, w, h
 
@@ -1344,8 +1348,11 @@ class PetWindow(QWidget):
         되돌려 준다. 뺄셈의 주인은 summary_lines 이고(그 docstring), 여기서 뺀 것을 거기서
         또 빼면 예산이 두 번 깎여 가장 긴 줄이 딱 로고 폭만큼 넘쳐 접힌다.
         """
+        # 바닥(SUMMARY_MIN_W)은 **필 폭**의 하한이지 글자 자리의 하한이 아니다(TOK-56, macOS 판
+        # _pill_text_budget 과 같은 규칙). 글자 예산에도 120 을 깔면 필이 120~164pt 일 때 접힘이 실제
+        # 글자 자리보다 넓은 폭을 믿고 넘치는 줄을 접지 않아, 그 줄이 필 오른쪽 밖으로 나가 잘린다.
         room = max(cp.SUMMARY_MIN_W, self.geom()[2] - 2 * cp.SUMMARY_EDGE)
-        return max(cp.SUMMARY_MIN_W, room - 2 * cp.PILL_PAD - cp.SUMMARY_LOGO_W)
+        return room - 2 * cp.PILL_PAD - cp.SUMMARY_LOGO_W
 
     def _widest_digit(self):
         """필 글꼴에서 가장 넓은 숫자 글리프. 한 번만 재고 들고 있는다."""
