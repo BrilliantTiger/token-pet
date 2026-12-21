@@ -239,8 +239,10 @@ def check_windows_console():
         report("console", None, "확인 못함 — %s. 이 PC 에 로그인한 화면이 풀려 있어야 창을 앞으로 보낼 수 있다" % locked)
         return
     try:
-        conhost = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "conhost.exe")
-        cmd = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe")
+        buf = ctypes.create_unicode_buffer(260)
+        ctypes.windll.kernel32.GetSystemDirectoryW(buf, 260)   # 환경 값이 아니라 OS 에게 묻는다
+        conhost = os.path.join(buf.value, "conhost.exe")
+        cmd = os.path.join(buf.value, "cmd.exe")
         for n in ("a", "b"):
             procs.append(subprocess.Popen([conhost, cmd, "/k", "title tp-e2e-" + n]))
             time.sleep(1.5)
