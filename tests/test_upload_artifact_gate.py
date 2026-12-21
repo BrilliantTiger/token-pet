@@ -397,6 +397,7 @@ class _Gate(SandboxedShell):
             extract_function(self.release_text, FUNCTION) + "\n")
         self.shim_signing_tools()
         self.shim_mktemp()
+        self.shim_removers()
         # POISON BY DEFAULT. `setup_ditto` / `setup_hdiutil` overwrite these.
         # A test that forgets to call them must fail loudly here rather than
         # reach `/usr/bin/ditto` or `/usr/bin/hdiutil` and get a *plausible*
@@ -445,6 +446,82 @@ class _Gate(SandboxedShell):
         self.shim(name, f'echo "{self.POISON_MARK} {name} $*" >&2\n'
                         f'echo "{self.POISON_MARK} {name}" >> "{self.calls}"\n'
                         f"exit {self.POISON_RC}\n")
+
+    #: The guard behind `rm`, `mv` and `rmdir` (TOK-75). Every operand is
+    #: resolved first - the parent through `realpath`, the last component kept
+    #: as written so a link is judged by where it sits, not by what it points
+    #: at - and if any one lies outside the sandbox, nothing at all is touched.
+    REMOVER = r'''#!/usr/bin/python3 -I
+import os, shutil, sys
+root = os.path.realpath(%(root)r)
+calls = %(calls)r
+tool = os.path.basename(sys.argv[0])
+args = sys.argv[1:]
+with open(calls, "a", encoding="utf-8") as out:
+    out.write(tool + (" " + " ".join(args) if args else "") + "\n")
+flags = "".join(a[1:] for a in args if a.startswith("-") and a != "--")
+paths = [a for a in args if not a.startswith("-") or a == "-"]
+def place(p):
+    raw = p if os.path.isabs(p) else os.path.join(os.getcwd(), p)
+    raw = os.path.normpath(raw)
+    return os.path.join(os.path.realpath(os.path.dirname(raw)), os.path.basename(raw))
+def inside(p):
+    try:
+        return os.path.commonpath((root, p)) == root and p != root
+    except ValueError:
+        return False
+resolved = [place(p) for p in paths]
+bad = [p for p, r in zip(paths, resolved) if not inside(r)]
+if bad:
+    sys.stderr.write("%(mark)s %%s %%s\n" %% (tool, " ".join(bad)))
+    sys.exit(1)
+rc = 0
+if tool == "mv":
+    if len(resolved) != 2:
+        sys.stderr.write("mv: two operands only\n"); sys.exit(1)
+    src, dst = resolved
+    if os.path.isdir(dst) and not os.path.islink(dst):
+        dst = os.path.join(dst, os.path.basename(src))
+    os.replace(src, dst)
+elif tool == "rmdir":
+    for r in resolved:
+        try:
+            os.rmdir(r)
+        except OSError as e:
+            sys.stderr.write("rmdir: %%s\n" %% e); rc = 1
+else:
+    recursive = "r" in flags.lower()
+    force = "f" in flags
+    for r in resolved:
+        if not os.path.lexists(r):
+            if not force:
+                sys.stderr.write("rm: %%s: no such file\n" %% r); rc = 1
+            continue
+        if os.path.isdir(r) and not os.path.islink(r):
+            if not recursive:
+                sys.stderr.write("rm: %%s: is a directory\n" %% r); rc = 1
+                continue
+            shutil.rmtree(r)
+        else:
+            os.unlink(r)
+sys.exit(rc)
+'''
+
+    def shim_removers(self):
+        """`rm`, `mv`, `rmdir` can only touch paths inside the sandbox (TOK-75).
+
+        The gate tidies up with `rm -rf "$tmp"`. With the real `/bin/rm` on
+        the sandbox PATH, a `$tmp` that pointed anywhere else - the checkout
+        included - was deleted without a word, and on CI the checkout's
+        `release.sh` once vanished mid-module. The guard checks every operand
+        before it touches any of them.
+        """
+        text = self.REMOVER % {"root": str(self.td), "calls": str(self.calls),
+                               "mark": self.OUTSIDE_MARK}
+        for tool in ("rm", "mv", "rmdir"):
+            p = self.bin / tool
+            p.write_text(text)
+            p.chmod(0o755)
 
     def shim_mktemp(self):
         """`mktemp` must allocate inside the sandbox, not wherever it likes.
