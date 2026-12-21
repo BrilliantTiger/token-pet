@@ -1267,6 +1267,13 @@ TR = {
     "ai_btn_retry": "Try again",
     "ai_hint_claude": "Shows the same limits as claude.ai. The official CLI is downloaded from Anthropic.",
     "ai_hint_codex": "Shows Codex usage only, not ChatGPT chats. The official CLI is downloaded from OpenAI.",
+    "first_title": "Welcome to Token Pet",
+    "first_lead": "Choose the AIs you use. They are shown on the pill, and when needed the app installs the official CLI and opens its sign-in window.",
+    "first_claude": "Claude", "first_codex": "ChatGPT (Codex)", "first_gemini": "Gemini (Antigravity)",
+    "first_hint_claude": "Shows the session and weekly limits that claude.ai chats and Claude Code share.",
+    "first_hint_codex": "Shows Codex usage only. OpenAI does not publish ChatGPT chat limits.",
+    "first_hint_gemini": "Shows Antigravity (agy CLI and IDE) limits only. gemini.google.com chats are counted separately and are not shown.",
+    "first_start": "Start", "first_later": "Later",
     "ai_hint_gemini": "Shows Antigravity limits only — separate from gemini.google.com chats.",
     "ai_gemini_guide": "Sign in in the browser, then paste the code it shows into the open window and press Enter.",
     "term_gemini_step1": "① Pick your account and sign in in the browser.",
@@ -1397,6 +1404,13 @@ TR = {
     "ai_btn_retry": "다시 시도",
     "ai_hint_claude": "claude.ai 와 같은 한도를 보여 줍니다. 공식 CLI 를 Anthropic 서버에서 받습니다.",
     "ai_hint_codex": "ChatGPT 대화가 아니라 Codex 사용량만 보여 줍니다. 공식 CLI 를 OpenAI 서버에서 받습니다.",
+    "first_title": "Token Pet 시작하기",
+    "first_lead": "쓰는 AI 를 고르세요. 고른 AI 는 필에 보이고, 필요하면 앱이 공식 CLI 를 설치하고 로그인 창을 띄웁니다.",
+    "first_claude": "Claude", "first_codex": "ChatGPT (Codex)", "first_gemini": "Gemini (Antigravity)",
+    "first_hint_claude": "claude.ai 채팅과 Claude Code 가 함께 쓰는 세션·주간 한도가 보입니다.",
+    "first_hint_codex": "Codex 사용량만 보입니다. ChatGPT 채팅 한도는 OpenAI 가 공개하지 않습니다.",
+    "first_hint_gemini": "Antigravity(agy CLI·IDE) 한도만 보입니다. gemini.google.com 채팅 사용량은 따로라 보이지 않습니다.",
+    "first_start": "시작", "first_later": "나중에",
     "ai_hint_gemini": "Antigravity 한도만 보여 줍니다. gemini.google.com 채팅과는 별개입니다.",
     "ai_gemini_guide": "브라우저에서 로그인하고, 코드가 나오면 열린 창에 붙여 넣은 뒤 Enter 를 누르세요.",
     "term_gemini_step1": "① 브라우저에서 계정을 고르고 로그인하세요.",
@@ -1529,6 +1543,13 @@ TR = {
     "ai_btn_retry": "再試行",
     "ai_hint_claude": "claude.ai と同じ上限を表示します。公式 CLI を Anthropic のサーバーから取得します。",
     "ai_hint_codex": "ChatGPT の会話ではなく Codex の使用量だけを表示します。公式 CLI を OpenAI から取得します。",
+    "first_title": "Token Pet をはじめる",
+    "first_lead": "使っている AI を選んでください。選んだ AI はピルに表示され、必要ならアプリが公式 CLI をインストールしてサインイン画面を開きます。",
+    "first_claude": "Claude", "first_codex": "ChatGPT (Codex)", "first_gemini": "Gemini (Antigravity)",
+    "first_hint_claude": "claude.ai のチャットと Claude Code が共有するセッション・週間の上限を表示します。",
+    "first_hint_codex": "Codex の使用量だけを表示します。ChatGPT のチャット上限は OpenAI が公開していません。",
+    "first_hint_gemini": "Antigravity(agy CLI・IDE)の上限だけを表示します。gemini.google.com のチャットは別枠のため表示されません。",
+    "first_start": "開始", "first_later": "あとで",
     "ai_hint_gemini": "Antigravity の上限だけを表示します。gemini.google.com のチャットとは別です。",
     "ai_gemini_guide": "ブラウザでログインし、表示されたコードを開いたウィンドウに貼り付けて Enter を押してください。",
     "term_gemini_step1": "① ブラウザでアカウントを選んでログインしてください。",
@@ -1663,6 +1684,13 @@ TR = {
     "ai_btn_retry": "Reintentar",
     "ai_hint_claude": "Muestra los mismos límites que claude.ai. La CLI oficial se descarga de Anthropic.",
     "ai_hint_codex": "Muestra solo el uso de Codex, no los chats de ChatGPT. La CLI oficial se descarga de OpenAI.",
+    "first_title": "Empieza con Token Pet",
+    "first_lead": "Elige las IA que usas. Se muestran en la píldora y, si hace falta, la app instala la CLI oficial y abre su ventana de inicio de sesión.",
+    "first_claude": "Claude", "first_codex": "ChatGPT (Codex)", "first_gemini": "Gemini (Antigravity)",
+    "first_hint_claude": "Muestra los límites de sesión y semanales que comparten los chats de claude.ai y Claude Code.",
+    "first_hint_codex": "Muestra solo el uso de Codex. OpenAI no publica los límites de chat de ChatGPT.",
+    "first_hint_gemini": "Muestra solo los límites de Antigravity (CLI agy e IDE). Los chats de gemini.google.com van aparte y no se muestran.",
+    "first_start": "Empezar", "first_later": "Más tarde",
     "ai_hint_gemini": "Muestra solo los límites de Antigravity, aparte de los chats de gemini.google.com.",
     "ai_gemini_guide": "Inicia sesión en el navegador, pega el código que aparece en la ventana abierta y pulsa Enter.",
     "term_gemini_step1": "① Elige tu cuenta e inicia sesión en el navegador.",
@@ -8392,14 +8420,19 @@ def run_ai_connect(provider, job, cancel=None):
         return finish("failed", "failed")
 
 
+def _ai_job_begin(provider, job):
+    """일을 시작하는 순간의 단계 표시 — CLI 가 있으면 확인(Gemini)·로그인, 없으면 받는 중."""
+    found = find_cli(provider)
+    job.update(phase=("verify" if provider == "gemini" else "login") if found else "download",
+               pct=None, reason=None)
+
+
 def start_ai_connect(provider, job, cancel=None, done=None):
     """run_ai_connect 를 데몬 스레드에서 돌린다 → 시작했으면 True. 그 제공자의 일이 이미 돌고 있으면
     (받는 중·확인 중·로그인 중) 아무것도 하지 않는다 — 두 번 눌러도 한 번만 받는다."""
     if job.get("phase") in ("download", "verify", "login"):
         return False
-    found = find_cli(provider)
-    job.update(phase=("verify" if provider == "gemini" else "login") if found else "download",
-               pct=None, reason=None)
+    _ai_job_begin(provider, job)
 
     def work():
         result = run_ai_connect(provider, job, cancel=cancel)
@@ -8408,6 +8441,119 @@ def start_ai_connect(provider, job, cancel=None, done=None):
                 done(result)
             except Exception as e:
                 _dbg("ai connect: callback failed", type(e).__name__)
+
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+# ─────────────── 첫 실행 화면 — 쓰는 AI 고르기 (TOK-49) ───────────────
+# 설정 파일이 없을 때(처음 켠 것) 한 번 "쓰는 AI 를 고르세요" 창을 띄운다. 고른 AI 는 필 표시 설정
+# (show_claude / show_codex / show_gemini)이 되고, 아직 연결되지 않은 AI 는 설정의 "AI 연결"과 같은
+# 흐름(run_ai_connect)으로 **하나씩 차례로** 설치·로그인한다 — 브라우저·창이 한꺼번에 뜨지 않게.
+# 진행 상황(받는 중·로그인 기다림·완료·실패와 다시 시도)은 설정 창의 "AI 연결" 칸이 보여 준다.
+# 창을 [나중에]·X 로 닫아도 다시 묻지 않는다(FIRST_RUN_KEY). 기존 사용자는 설정 파일이 있으므로 보지 않는다.
+FIRST_RUN_KEY = "onboarded"
+FIRST_RUN_SHOW_KEYS = (("claude", "show_claude"), ("codex", "show_codex"), ("gemini", "show_gemini"))
+FIRST_RUN_W, FIRST_RUN_H = 520, 384
+# (이름, 종류, TR 키, x, 위에서 잰 아래 끝, 폭, 높이) — AppKit 좌표로 바꾸면 y = FIRST_RUN_H − top.
+# Windows 는 위에서 잰 위 끝(top − h)을 쓴다. 두 포트가 이 표만 읽는다(first_run_rect).
+FIRST_RUN_LAYOUT = (
+    ("title", "head", "first_title", 20, 40, 480, 22),
+    ("lead", "lead", "first_lead", 20, 112, 480, 64),
+    ("claude", "check", "first_claude", 20, 144, 480, 22),
+    ("claude_hint", "note", "first_hint_claude", 40, 182, 460, 36),
+    ("codex", "check", "first_codex", 20, 214, 480, 22),
+    ("codex_hint", "note", "first_hint_codex", 40, 252, 460, 36),
+    ("gemini", "check", "first_gemini", 20, 284, 480, 22),
+    ("gemini_hint", "note", "first_hint_gemini", 40, 322, 460, 36),
+    ("later", "button", "first_later", 290, 368, 100, 30),
+    ("start", "button", "first_start", 400, 368, 100, 30),
+)
+
+
+def first_run_rect(name):
+    """첫 실행 창 위젯 하나의 (x, y, 폭, 높이) — AppKit 좌표(y 는 아래에서)."""
+    for n, _kind, _key, x, bottom, w, h in FIRST_RUN_LAYOUT:
+        if n == name:
+            return (x, FIRST_RUN_H - bottom, w, h)
+    raise KeyError(name)
+
+
+def config_file_exists():
+    """설정 파일이 있는가 — 첫 실행 판단(first_run_due)에 넘긴다."""
+    return os.path.exists(CONFIG_PATH)
+
+
+def first_run_due(cfg, config_exists):
+    """처음 켠 것인가 → 첫 실행 창을 띄울지. 설정 파일이 이미 있으면(기존 사용자) 띄우지 않는다.
+
+    앱이 뜬 **직후**(아무것도 쓰기 전)에 한 번 판단한다 — 창이 뜨기 전에 위치·크기 저장이 파일을
+    만들어도 판단이 바뀌지 않게."""
+    if config_exists:
+        return False
+    return not config_bool((cfg or {}).get(FIRST_RUN_KEY), False)
+
+
+def first_run_defaults(installed, logged_in):
+    """처음 체크해 둘 AI — 이 컴퓨터에 CLI 가 있거나 로그인돼 있는 것. 아무것도 없으면 Claude 하나."""
+    picks = {p: bool((installed or {}).get(p) or (logged_in or {}).get(p)) for p in CLI_PROVIDERS}
+    if not any(picks.values()):
+        picks["claude"] = True
+    return picks
+
+
+def first_run_updates(chosen):
+    """설정에 얹을 값. chosen 이 None 이면 [나중에]: 표시 설정은 그대로 두고, 다시 묻지 않게만 적는다."""
+    updates = {FIRST_RUN_KEY: True}
+    if chosen is not None:
+        for provider, key in FIRST_RUN_SHOW_KEYS:
+            updates[key] = bool(chosen.get(provider))
+    return updates
+
+
+def first_run_queue(chosen, logged_in):
+    """설치·로그인할 차례 — 고른 것 중 아직 연결되지 않은 것만, CLI_PROVIDERS 순서로."""
+    return [p for p in CLI_PROVIDERS
+            if (chosen or {}).get(p) and not (logged_in or {}).get(p)]
+
+
+def apply_first_run(chosen, cfg, apply_fn=None):
+    """첫 실행 창의 답을 저장하고 반영한다 → 저장했으면 True. 디스크 기록이 성공한 뒤에야 cfg 를 바꾼다."""
+    ok, merged = merge_config_updates(first_run_updates(chosen))
+    if not ok:
+        return False
+    cfg.clear()
+    cfg.update(merged)
+    if apply_fn is not None:
+        apply_fn(cfg)
+    return True
+
+
+def start_first_run_connects(queue, jobs, cancels, done=None):
+    """first_run_queue 의 차례를 데몬 스레드 하나에서 **하나씩** 돌린다 → 시작했으면 True.
+
+    앞 것이 끝나야(성공·실패·취소) 다음 것을 시작한다. 그 사이 사용자가 설정 줄에서 같은 제공자를
+    직접 시작했으면(이미 돌고 있으면) 건너뛰고, 취소한 제공자도 건너뛴다. 실패해도 다음으로 간다 —
+    실패한 줄에는 이유와 [다시 시도]가 남는다. 자동으로 다시 시도하지 않는다."""
+    queue = [p for p in queue if p in jobs]
+    if not queue:
+        return False
+
+    def work():
+        for provider in queue:
+            job = jobs[provider]
+            cancel = (cancels or {}).get(provider)
+            if job.get("phase") in ("download", "verify", "login"):
+                continue
+            if cancel is not None and cancel():
+                continue
+            _ai_job_begin(provider, job)
+            result = run_ai_connect(provider, job, cancel=cancel)
+            if done is not None:
+                try:
+                    done(result)
+                except Exception as e:
+                    _dbg("first run: callback failed", type(e).__name__)
 
     threading.Thread(target=work, daemon=True).start()
     return True
@@ -13641,6 +13787,8 @@ def run_gui():
 
     # ── 스프라이트 로드 (설정에 저장된 펫, 없으면 내장 고양이) ──
     cfg = load_config()
+    # 첫 실행 화면(TOK-49)을 띄울지 — 무엇이든 설정 파일을 만들기 **전에** 한 번 판단한다.
+    first_run_pending = first_run_due(cfg, config_file_exists())
     # 동봉 펫 자산을 홈(~/.claude_pet)에 없는 것만 채운다 — 반드시 첫 discover_pets()
     # 전에. (여기서 처음 채워진 펫이 이 실행부터 바로 메뉴에 보이도록)
     _log_seed_report(seed_bundled_pet_assets())
@@ -15468,6 +15616,98 @@ def run_gui():
         if active == "ai":
             ai_rows_refresh()        # 숨어 있던 동안의 단추 표시를 지금 상태로
 
+    # ── 첫 실행 화면 — 쓰는 AI 고르기(TOK-49). 자리는 코어 표 FIRST_RUN_LAYOUT, 판단·저장·차례는 코어 ──
+    def open_first_run():
+        if ui.get("first_panel"):
+            ui["first_panel"].makeKeyAndOrderFront_(None)
+            NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+            return
+        installed, logged = {}, {}
+        for p in CLI_PROVIDERS:
+            try:
+                installed[p] = bool(find_cli(p))
+                logged[p] = bool(cli_logged_in(p))
+            except Exception as e:
+                _dbg("first run: state read failed", p, type(e).__name__)
+                installed.setdefault(p, False)
+                logged[p] = False
+        picks = first_run_defaults(installed, logged)
+        panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+            NSMakeRect(0, 0, FIRST_RUN_W, FIRST_RUN_H),
+            NSWindowStyleMaskTitled | NSWindowStyleMaskClosable,
+            NSBackingStoreBuffered, False)
+        panel.setTitle_("Token Pet")
+        panel.setHidesOnDeactivate_(False)        # LSUIElement — 사라지면 되돌릴 길이 없다(설정 창과 같은 이유)
+        panel.setReleasedWhenClosed_(False)
+        panel.setDelegate_(handler)               # X → windowWillClose_ → close_first_run(None)
+        panel.center()
+        cv = panel.contentView()
+        checks = {}
+        for name, kind, key, *_rest in FIRST_RUN_LAYOUT:
+            x, y, w, h = first_run_rect(name)
+            if kind == "check":
+                b = NSButton.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
+                b.setButtonType_(3)               # 체크박스
+                b.setTitle_(t(key))
+                b.setState_(1 if picks.get(name) else 0)
+                cv.addSubview_(b)
+                checks[name] = b
+            elif kind == "button":
+                b = NSButton.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
+                b.setBezelStyle_(1)
+                b.setTitle_(t(key))
+                b.setTarget_(handler)
+                b.setAction_("firstRunStart:" if name == "start" else "firstRunLater:")
+                if name == "start":
+                    b.setKeyEquivalent_("\r")
+                cv.addSubview_(b)
+            else:
+                l = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
+                l.setStringValue_(t(key))
+                l.setBezeled_(False)
+                l.setDrawsBackground_(False)
+                l.setEditable_(False)
+                l.setSelectable_(False)
+                if kind == "head":
+                    l.setFont_(NSFont.boldSystemFontOfSize_(15))
+                else:
+                    l.setFont_(NSFont.systemFontOfSize_(12 if kind == "lead" else 11))
+                    l.cell().setWraps_(True)
+                    if l.respondsToSelector_("setLineBreakStrategy:"):
+                        l.setLineBreakStrategy_(0xFFFF)     # 한글을 낱말 가운데서 끊지 않는다
+                    if kind == "note":
+                        l.setTextColor_(NSColor.secondaryLabelColor())
+                cv.addSubview_(l)
+        ui["first_panel"] = panel
+        ui["first_checks"] = checks
+        ui["first_logged"] = logged
+        panel.makeKeyAndOrderFront_(None)
+        NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+
+    def close_first_run(chosen):
+        """첫 실행 창을 닫는 유일한 경로. chosen=None 은 [나중에]·X — 표시 설정은 그대로, 다시 묻지 않게만 적는다."""
+        p = ui.get("first_panel")
+        if not p:
+            return
+        logged = ui.get("first_logged") or {}
+        ui["first_panel"] = None
+        ui["first_checks"] = None
+        ui["first_logged"] = None
+        p.setDelegate_(None)
+        p.orderOut_(None)
+        if not apply_first_run(chosen, cfg, apply_fn=apply_config):
+            _dbg("first run: answer not saved")
+        state["repaint"] = True
+        if chosen is not None:
+            queue = first_run_queue(chosen, logged)
+            for q in queue:
+                ai_cancel[q].clear()
+            # 하나씩 차례로 설치·로그인한다. 진행 상황과 [취소]는 설정 창의 "AI 연결" 칸이 보여 준다.
+            if start_first_run_connects(queue, ai_jobs, {q: ai_cancel[q].is_set for q in queue},
+                                        done=ai_done):
+                open_settings()
+        ticker.refresh_(None)
+
     def close_main_panel():
         """설정 창을 닫는 유일한 경로(저장 성공, X 버튼). 창과 참조는 같이 죽는다."""
         p = ui.get("panel")
@@ -15788,11 +16028,24 @@ def run_gui():
         def saveSettings_(self, sender):
             save_settings()
 
+        # 첫 실행 화면(TOK-49)
+        def firstRunOpen_(self, sender):
+            open_first_run()
+
+        def firstRunStart_(self, sender):
+            checks = ui.get("first_checks") or {}
+            close_first_run({p: bool(b.state()) for p, b in checks.items()})
+
+        def firstRunLater_(self, sender):
+            close_first_run(None)
+
         def windowWillClose_(self, notification):
             """설정 창의 X 로 닫힐 때. 버튼을 거치지 않는 유일한 닫힘 경로라, 여기가 없으면
             닫힌 창을 가리키는 참조가 ui 에 남는다."""
             if notification.object() is ui.get("panel"):
                 close_main_panel()
+            elif ui.get("first_panel") is not None and notification.object() is ui.get("first_panel"):
+                close_first_run(None)             # 첫 실행 창의 X 는 [나중에]와 같다
 
     # ── 토큰 자동 갱신·복구 ──
     def _recovery_step(force=False):
@@ -16168,6 +16421,9 @@ def run_gui():
         REFRESH_SEC, ticker, "refresh:", None, True)
     ticker.refresh_(None)
     set_override("waving")
+    if first_run_pending:
+        # 펫이 먼저 뜨고 나서 — 이벤트 루프가 돈 뒤 한 번(TOK-49).
+        handler.performSelector_withObject_afterDelay_("firstRunOpen:", None, 1.0)
 
     # 새 릴리즈 확인은 시작 시 하지 않는다 — 사용자 요구(2026-09-11). 쿨다운의 기준점을 '지금'으로
     # 찍어 두면 새로고침 워커가 UPDATE_CHECK_SEC(1시간) 뒤부터 주기적으로 확인한다. 새 버전이면

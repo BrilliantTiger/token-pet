@@ -2380,7 +2380,7 @@ footer small span{display:block}
           detect_fit: GA.fit(os, arch)});
         return; }
       if (/github\.com\/sponsors\//.test(href)){ GA.send("sponsor_click", {placement: where, link_id: el.id || ""}); return; }
-      if (/github\.com\/(BrilliantTiger|uygnoey)\/claude-pet/i.test(href)){
+      if (/github\.com\/(BrilliantTiger|uygnoey)\/(token|claude)-pet(?![\w-])/i.test(href)){
         const target = el.id === "starBtn" ? "star" : /\/releases/.test(href) ? (el.id === "verChip" ? "version_chip" : "release_notes") : "repository";
         GA.send("github_click", {placement: where, target, link_id: el.id || "", release_tag: latestTag}); return; }
       if (/privacy\.html/.test(href)){ GA.send("privacy_click", {placement: where}); return; }
