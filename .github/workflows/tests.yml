@@ -169,6 +169,9 @@ jobs:
       # 실기기 확인의 요청 제한 처리(TOK-99) — 실기기 job 이 Windows 에서도 같은 스크립트를 돌린다.
       - name: Run gating contract — real-machine rate limit
         run: python -m unittest discover -s tests -v -p "test_real_machine_rate_limit.py"
+      # 첫 실행 화면(TOK-49) — 쓰는 AI 고르기. 글자가 잘리지 않는지 진짜 Windows 의 Qt 위젯 크기로 잰다(PySide6 는 위에서 깔았다).
+      - name: Run gating contract — first-run window
+        run: python -m unittest discover -s tests -v -p "test_first_run.py"
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:
