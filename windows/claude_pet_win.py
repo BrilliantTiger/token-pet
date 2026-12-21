@@ -1690,6 +1690,13 @@ class PetWindow(QWidget):
         if ob:
             top.insert(0, (cp.t("menu_install_cc"), self._install_claude) if ob == "install"
                        else (cp.t("menu_login_cc"), self._login_claude))
+        # 승인을 기다리는 세션의 폴더 이름(TOK-115) — macOS 판과 같이 맨 위, 누를 수 없는 안내. 이름은 판(메모리)에만 있다.
+        wait_folders = cp.wait_folder_menu_titles(self.wait_board.waiting_folders(
+            time.monotonic(), wait_on=cp.config_bool(cp.RUNTIME.get("wait_alert"), False)))
+        for title in wait_folders:
+            m.addAction(title).setEnabled(False)
+        if wait_folders:
+            m.addSeparator()
         for title, fn in top:
             m.addAction(title, fn)
             m.addSeparator()
