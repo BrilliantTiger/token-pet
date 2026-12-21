@@ -2,11 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://token-pet.brillianttiger.io/</loc>
-    <lastmod>2026-10-06</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://token-pet.brillianttiger.io/assets/social-preview-20260913.png</image:loc>
+      <image:loc>https://token-pet.brillianttiger.io/assets/social-preview-token-pet.png</image:loc>
     </image:image>
     <image:image>
       <image:loc>https://token-pet.brillianttiger.io/assets/preview.png</image:loc>
@@ -20,13 +20,13 @@
   </url>
   <url>
     <loc>https://token-pet.brillianttiger.io/llms.txt</loc>
-    <lastmod>2026-10-06</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://token-pet.brillianttiger.io/llms-full.txt</loc>
-    <lastmod>2026-10-06</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

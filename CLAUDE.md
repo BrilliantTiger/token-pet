@@ -113,6 +113,7 @@ invites the reader to reason from it.
 | `fonts/` | `Pretendard-SemiBold.ttf` (OFL 1.1, licence beside it; the TrueType build, because the CFF build rendered roughly at small sizes on Windows) — the summary pill's typeface, bundled so every machine draws the same glyphs (the intent is that the Windows port, developed on the `windows` branch, loads the same file). `setup.py` ships it as a resource with `ATSApplicationFontsPath`, `build_app.sh` copies it in both `build()` and `update()`, and `verify_release_artifact.py` refuses an artifact without it. |
 | `.claude_pet/` | The pets shipped **inside the app**: four `README*.md` plus `pets/{dog,elephant,fox,scorpion}/{pet.json,spritesheet.webp,preview.png}` — 16 tracked files. `setup.py` ships it as a resource and `build_app.sh` copies it in both `build()` and `update()`, so a code-only refresh does **not** leave the bundled tree stale. Distinct from `~/.claude_pet/`, the user's own directory this one seeds into. |
 | `make_icon.py` | Generates the app icon. |
+| `make_social_preview.py` | Rebuilds the site's sharing image `docs/assets/social-preview-token-pet.png` (TOK-11): the first image's artwork read from git history, the words drawn again. |
 | `RELEASE_NOTES.md` | User-facing changelog, in Korean, newest first. Consumed by `release.sh` as the GitHub release body. |
 | `README.md`, `README.ko.md`, `README.ja.md`, `README.es.md` | User docs. |
 | `docs/` | The GitHub Pages site (`docs/index.html`, assets, `CNAME`). |
