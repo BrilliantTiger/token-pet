@@ -6851,7 +6851,7 @@ ALERTS_TAB_LAYOUT = (
     ("wait_head", "head", "s_wait_sec", 440, 240, SETTINGS_TAB_W, 20),
     ("wait_alert", "check", "s_wait_alert", 440, 268, SETTINGS_TAB_W, 22),
     ("done_alert", "check", "s_done_alert", 440, 292, SETTINGS_TAB_W, 22),
-    ("wait_note", "note", "s_wait_note", 440, 348, SETTINGS_TAB_W, 52),
+    ("wait_note", "note", "s_wait_note", 440, 368, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px)
     ("wait_preview", "preview", None, 440, None, SETTINGS_TAB_W, None),
 )
 _SETTINGS_PREVIEW_BOTTOM = 12
