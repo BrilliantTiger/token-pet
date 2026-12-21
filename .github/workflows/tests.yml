@@ -163,6 +163,9 @@ jobs:
         run: python -m pip install (Select-String -Path windows/requirements.txt -Pattern '^PySide6').Line
       - name: Run gating contract — settings window tabs fit at 820
         run: python -m unittest discover -s tests -v -p "test_settings_tabs.py"
+      # 승인 대기 세션의 폴더 이름(TOK-115) — Windows 경로(드라이브 문자, 역슬래시)에서 끝 한 칸을 고른다.
+      - name: Run gating contract — waiting-session folder names
+        run: python -m unittest discover -s tests -v -p "test_waiting_folder.py"
       # 실기기 확인의 요청 제한 처리(TOK-99) — 실기기 job 이 Windows 에서도 같은 스크립트를 돌린다.
       - name: Run gating contract — real-machine rate limit
         run: python -m unittest discover -s tests -v -p "test_real_machine_rate_limit.py"

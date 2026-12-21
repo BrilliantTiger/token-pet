@@ -26,6 +26,8 @@ import random
 import re
 import sys
 import glob
+import array
+import itertools
 import time
 import ctypes
 import hashlib
@@ -1219,6 +1221,7 @@ TR = {
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
     "wait_n": "Waiting {n}", "done_n": "Done {n}",
+    "menu_wait_folder": "⏳ Waiting for approval · {name}",
     "s_err_hooks": "Couldn't update ~/.claude/settings.json (it may not be valid JSON), so nothing was saved.",
     "s_budget": "API monthly budget ($)", "s_save": "Save", "s_language": "Language",
     "s_pet": "Pet",
@@ -1344,6 +1347,7 @@ TR = {
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
     "wait_n": "승인 대기 {n}", "done_n": "끝남 {n}",
+    "menu_wait_folder": "⏳ 승인 대기 · {name}",
     "s_err_hooks": "~/.claude/settings.json 을 고칠 수 없어 저장하지 않았습니다(JSON 형식이 아닐 수 있습니다).",
     "s_budget": "API 월 예산 ($)", "s_save": "저장", "s_language": "언어",
     "s_pet": "펫",
@@ -1467,6 +1471,7 @@ TR = {
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
     "wait_n": "承認待ち {n}", "done_n": "完了 {n}",
+    "menu_wait_folder": "⏳ 承認待ち · {name}",
     "s_err_hooks": "~/.claude/settings.json を変更できなかったため保存しませんでした（JSON 形式でない可能性があります）。",
     "s_budget": "API 月次予算 ($)", "s_save": "保存", "s_language": "言語",
     "s_pet": "ペット",
@@ -1592,6 +1597,7 @@ TR = {
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
     "wait_n": "Esperando {n}", "done_n": "Terminado {n}",
+    "menu_wait_folder": "⏳ Esperando aprobación · {name}",
     "s_err_hooks": "No se pudo modificar ~/.claude/settings.json (puede que no sea JSON válido); no se guardó nada.",
     "s_budget": "Presupuesto API ($)", "s_save": "Guardar", "s_language": "Idioma",
     "s_pet": "Mascota",
@@ -2023,6 +2029,9 @@ WAIT_PEEK_SEC = 8          # 접힌 필을 잠시 펼쳐 보이는 시간
 DONE_SHOW_SEC = 180        # "끝남 N" 을 두는 시간
 WAIT_MAX_SESSIONS = 64     # 기억하는 세션 수 상한(메모리만)
 _WAIT_SID_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+WAIT_FOLDER_MAX = 40           # 메뉴에 보일 폴더 이름의 최대 글자 수(넘으면 …)
+WAIT_FOLDER_MENU_MAX = 8       # 메뉴 맨 위에 올릴 폴더 줄 수 상한
+WAIT_FOLDER_SCAN_BYTES = 65536 # 기록 파일의 끝(없으면 앞)에서 cwd 를 찾을 때 읽는 양
 _WAIT_MSG_RE = re.compile(r"tokenpet1 (wait|resume|done|end) ([A-Za-z0-9_-]{1,128})")
 
 
@@ -2430,10 +2439,88 @@ def parse_wait_message(data):
     return (m.group(1), m.group(2)) if m else None
 
 
+def wait_folder_label(cwd):
+    """경로 → 메뉴에 보일 폴더 이름(끝 한 칸) 또는 None. '/' 와 '\\' 둘 다 구분자로 본다(Windows 기록).
+    제어 문자는 버리고 WAIT_FOLDER_MAX 글자에서 자른다."""
+    if not isinstance(cwd, str):
+        return None
+    parts = [p for p in re.split(r"[\\/]+", cwd) if p]
+    if not parts:
+        return None
+    name = "".join(ch for ch in parts[-1] if ch.isprintable()).strip()
+    if not name:
+        return None
+    if len(name) > WAIT_FOLDER_MAX:
+        name = name[:WAIT_FOLDER_MAX - 1] + "…"
+    return name
+
+
+def _transcript_folder(path):
+    """기록 파일 하나에서 가장 최근 "cwd" 의 폴더 이름. 끝부분을 먼저, 없으면 앞부분을 본다. 읽기만 한다."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - WAIT_FOLDER_SCAN_BYTES))
+            tail = f.read(WAIT_FOLDER_SCAN_BYTES)
+            head = b""
+            if size > WAIT_FOLDER_SCAN_BYTES:
+                f.seek(0)
+                head = f.read(WAIT_FOLDER_SCAN_BYTES)
+    except OSError:
+        return None
+    for chunk in (tail, head):
+        for raw in reversed(chunk.split(b"\n")):
+            if b'"cwd"' not in raw:
+                continue
+            try:
+                rec = json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                continue
+            name = wait_folder_label(rec.get("cwd")) if isinstance(rec, dict) else None
+            if name:
+                return name
+    return None
+
+
+def wait_session_folder(sid, dirs=None):
+    """세션 id → 그 세션의 폴더 이름 또는 None (TOK-115).
+
+    Claude Code 가 쓰는 로컬 기록 <LOG_DIRS>/<프로젝트>/<세션 id>.jsonl 의 "cwd" 에서 끝 한 칸만 가져온다.
+    훅은 폴더를 보내지 않는다 — 통로는 여전히 종류와 세션 값뿐이다. 결과는 호출자(WaitBoard)가 메모리에만
+    든다: 파일에 쓰거나 기록에 남기거나 어디로 보내지 않는다. 세션 값은 모양을 확인한 뒤에만 파일 이름에
+    쓰므로 기록 폴더 밖을 가리킬 수 없다.
+    """
+    if not isinstance(sid, str) or not _WAIT_SID_RE.fullmatch(sid):
+        return None
+    for d in (LOG_DIRS if dirs is None else dirs):
+        try:
+            entries = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for e in entries:
+            p = os.path.join(d, e, sid + ".jsonl")
+            if os.path.isfile(p):
+                name = _transcript_folder(p)
+                if name:
+                    return name
+    return None
+
+
+def wait_folder_menu_titles(folders):
+    """[(폴더 이름, 세션 수)] → 우클릭 메뉴 맨 위에 넣을 글자들(누를 수 없는 안내). 많으면 앞에서 자른다."""
+    out = []
+    for name, n in list(folders)[:WAIT_FOLDER_MENU_MAX]:
+        s = t("menu_wait_folder", name=name)
+        out.append(s + (" ×%d" % n if n > 1 else ""))
+    return out
+
+
 class WaitBoard:
     """세션별 마지막 신호 → 보일 개수와 펫 동작. 메모리에만 있다(파일에 쓰지 않는다). 앱을 다시 켜면 빈다.
 
     note() 는 받는 스레드가, step() 은 화면 쪽이 부른다 — 잠금 하나로 둘을 가른다.
+    기다리는 세션의 폴더 이름(TOK-115)도 여기, 메모리에만 든다 — 대기 하나에 한 번 찾고, 대기가 풀리면 버린다.
     """
 
     def __init__(self):
@@ -2442,11 +2529,13 @@ class WaitBoard:
         self._last_wave = None
         self._waved = set()          # 이미 손을 흔든 (sid, since)
         self._jumped = set()         # 이미 뛴 (sid, since)
+        self._folder = {}            # (sid, since) → 폴더 이름 또는 None(찾았지만 모름)
 
     def note(self, kind, sid, now):
         with self._lock:
             if kind == "end":
                 self._s.pop(sid, None)
+                self._drop_folders()
                 return
             cur = self._s.get(sid)
             state = {"wait": "wait", "resume": "run", "done": "done"}.get(kind)
@@ -2458,6 +2547,12 @@ class WaitBoard:
             if len(self._s) > WAIT_MAX_SESSIONS:
                 oldest = min(self._s, key=lambda k: self._s[k][1])
                 self._s.pop(oldest, None)
+            self._drop_folders()
+
+    def _drop_folders(self):
+        live = {(sid, t0) for sid, (st, t0) in self._s.items() if st == "wait"}
+        for k in [k for k in self._folder if k not in live]:
+            del self._folder[k]
 
     def clear(self):
         with self._lock:
@@ -2465,6 +2560,32 @@ class WaitBoard:
             self._last_wave = None
             self._waved.clear()
             self._jumped.clear()
+            self._folder.clear()
+
+    def waiting_folders(self, now, wait_on=True, resolve=None):
+        """보이는 대기의 [(폴더 이름, 세션 수)] — 대기가 시작된 순서, 같은 이름은 하나로. 모르는 폴더는 뺀다.
+        resolve(sid) 는 대기 하나에 한 번만 부른다(잠금 밖에서 — 파일을 읽을 수 있다)."""
+        resolve = resolve or wait_session_folder
+        with self._lock:
+            visible = sorted(((t0, sid) for sid, (st, t0) in self._s.items()
+                              if wait_on and st == "wait" and now - t0 >= WAIT_GRACE_SEC))
+            todo = [(sid, t0) for t0, sid in visible if (sid, t0) not in self._folder]
+        found = {}
+        for sid, t0 in todo:
+            try:
+                found[(sid, t0)] = resolve(sid)
+            except Exception:
+                found[(sid, t0)] = None
+        with self._lock:
+            for k, name in found.items():
+                if self._s.get(k[0]) == ["wait", k[1]]:
+                    self._folder[k] = name
+            names = [self._folder.get((sid, t0)) for t0, sid in visible]
+        counts = {}
+        for name in names:
+            if name:
+                counts[name] = counts.get(name, 0) + 1
+        return list(counts.items())
 
     def counts(self, now, done_on=False, wait_on=True):
         """(보일 승인 대기 수, 보일 끝남 수)."""
@@ -2623,6 +2744,189 @@ def _weigh_usage(usage):
     return total, noncache
 
 
+# 파일마다 읽은 자리와 뽑아 둔 줄(#44). 30초마다 7일치 로그를 처음부터 다시 해석하면 로그가 많은
+# 환경에서는 한 번에 1분이 넘는다. 그래서 덧붙은 바이트만 읽고, 결과는 매번 이 캐시에서 전체 파싱과 같은
+# 순서·같은 규칙으로 다시 만든다. 창(since) 밖의 줄과 사라진 파일은 들고 있지 않는다.
+_usage_log_cache = {}                  # 경로 → _UsageLogFile
+_usage_log_lock = threading.Lock()
+_USAGE_MARK_BYTES = 64                 # 읽은 자리 바로 앞 바이트 — 같은 파일이 제자리에서 다시 쓰였는지 본다
+
+
+class _UsageRows:
+    """해석한 줄들을 열(column)로 담는다. 한 칸은 (key, ts, total, noncache, model) 이다.
+
+    줄마다 튜플 둘, 키 튜플 하나와 id 문자열 둘, 수 객체 둘을 따로 두면 그 껍데기가 내용보다 크다(#44).
+    그래서 필드별 목록에 나눠 담고, 가중치는 array 에, 키는 bytes 하나(_usage_key)로 둔다.
+    """
+    __slots__ = ("key", "ts", "total", "noncache", "model")
+
+    def __init__(self, key=(), ts=(), total=(), noncache=(), model=()):
+        self.key = list(key)
+        self.ts = list(ts)
+        self.total = array.array("d", total)
+        self.noncache = array.array("d", noncache)
+        self.model = list(model)
+
+    def __len__(self):
+        return len(self.key)
+
+    def columns(self):
+        return self.key, self.ts, self.total, self.noncache, self.model
+
+    def add(self, key, ts, total, noncache, model):
+        if self.key and key == self.key[-1]:
+            key = self.key[-1]           # 같은 요청의 이어지는 줄은 키를 한 번만 든다
+        self.key.append(key)
+        self.ts.append(ts)
+        self.total.append(total)
+        self.noncache.append(noncache)
+        self.model.append(model)
+
+    def copy(self):
+        return _UsageRows(*self.columns())
+
+    def since(self, start):
+        """start 이후의 줄만. 뺄 것이 없으면 자신을 그대로 준다."""
+        if not self.ts or min(self.ts) >= start:
+            return self
+        keep = [i for i, ts in enumerate(self.ts) if ts >= start]
+        return _UsageRows(*([column[i] for i in keep] for column in self.columns()))
+
+
+class _UsageLogFile:
+    """로그 파일 하나의 캐시.
+
+    rows 는 줄 끝("\n" 또는 홀로 선 "\r")까지 온 줄(다시 읽지 않는다), tail 은 아직 끝나지 않은 마지막
+    줄이다 — 전체 파싱처럼 세되 offset 을 넘기지 않아, 줄이 완성되면 그 자리부터 다시 읽는다.
+    """
+    __slots__ = ("ident", "size", "mtime_ns", "offset", "mark", "floor", "rows", "tail")
+
+
+def _usage_key(mid, rid):
+    """(message.id, requestId) → 중복 판단 키 하나. 둘 다 없으면 None(판단 불가).
+
+    둘 다 문자열이면 NUL 로 이은 bytes(작다), 그 밖(하나가 없거나 NUL 이 든 값)은 튜플 그대로 — bytes 와
+    튜플은 서로 같아지지 않고, 어느 쪽도 다른 (mid, rid) 를 같은 키로 만들지 않는다.
+    """
+    if mid is not None and rid is not None and "\0" not in mid and "\0" not in rid:
+        return (mid + "\0" + rid).encode("utf-8", "surrogatepass")
+    if mid is None and rid is None:
+        return None
+    return (mid, rid)
+
+
+def _usage_row(line, since):
+    """로그 한 줄 → (key, ts, total, noncache, model). 셀 것이 없으면 None. key 는 _usage_key."""
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        obj = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    # 한 줄의 '모양'부터 확인한다. 이 파일은 Claude Code 가 쓰고
+    # 우리는 읽기만 하므로, 예상 못 한 타입이 들어오면 그 줄만
+    # 버리고 나머지는 계속 센다 — 예외로 집계를 통째로 죽이지 않는다.
+    if not isinstance(obj, dict):
+        return None
+    msg = obj.get("message")
+    if msg is None:
+        msg = {}
+    if not isinstance(msg, dict):
+        return None
+    usage = msg.get("usage")
+    if usage is None:
+        usage = obj.get("usage")
+    if not isinstance(usage, dict) or not usage:
+        return None
+    ts_raw = obj.get("timestamp")
+    if not isinstance(ts_raw, str) or not ts_raw:
+        return None
+    try:
+        ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    # 시간대 없는 값은 창(aware)과 비교하면 TypeError 가 난다
+    if ts.tzinfo is None:
+        return None
+    # 창 밖 레코드가 중복 키를 먼저 선점하면 창 안의 같은
+    # 메시지가 통째로 사라지므로 시간 검사를 먼저 한다
+    if ts < since:
+        return None
+    # 못 쓰는 줄은 여기서 버린다 — 중복 키를 건드리기 전에.
+    # 나중에 버리면 그 줄이 (message.id, requestId) 를 선점해
+    # 같은 메시지의 멀쩡한 줄이 '중복'으로 사라진다.
+    weighed = _weigh_usage(usage)
+    if weighed is None:
+        return None
+    total, noncache = weighed
+    if total <= 0:
+        return None
+    model = msg.get("model")
+    if model is None:
+        model = ""
+    if not isinstance(model, str):
+        return None               # 모델 이름이 문자열이 아니면 못 쓰는 줄
+    mid, rid = msg.get("id"), obj.get("requestId")
+    # 키로 쓸 값은 문자열이어야 한다. 리스트/딕셔너리가 오면
+    # seen 에 넣는 순간 TypeError 로 집계가 통째로 죽는다.
+    if not all(x is None or isinstance(x, str) for x in (mid, rid)):
+        return None
+    return _usage_key(mid, rid), ts, total, noncache, sys.intern(model.lower())
+
+
+def _refresh_usage_log(path, since, cached):
+    """path 의 캐시를 지금 파일에 맞춘다 → _UsageLogFile, 창 밖 파일이면 None. OSError 는 올려 보낸다.
+
+    크기·mtime·파일 객체가 그대로면 열리는지만 보고 읽지 않는다(못 여는 파일은 전체 파싱처럼 OSError 로
+    건너뛴다). 같은 파일이 커졌고 읽은 자리 앞 바이트가 같으면 덧붙은
+    부분만 읽는다. 그 밖(줄어듦·교체·커지지 않고 바뀜·제자리 다시 쓰기·창이 뒤로 감)은 처음부터 읽는다.
+    """
+    st = os.stat(path)
+    if datetime.fromtimestamp(st.st_mtime, tz=timezone.utc) < since:
+        return None
+    ident = (st.st_dev, st.st_ino)
+    if cached is not None and (cached.ident != ident or since < cached.floor):
+        cached = None
+    if cached is not None and (st.st_size, st.st_mtime_ns) == (cached.size, cached.mtime_ns):
+        open(path, "rb").close()
+        if since > cached.floor:       # 창이 앞으로 갔다 — 빠진 줄은 메모리에서만 버린다
+            cached.rows = cached.rows.since(since)
+            cached.tail = cached.tail.since(since)
+            cached.floor = since
+        return cached
+    with open(path, "rb") as f:
+        offset, mark, rows = 0, b"", _UsageRows()
+        if cached is not None and st.st_size > cached.size:
+            f.seek(cached.offset - len(cached.mark))
+            if f.read(len(cached.mark)) == cached.mark:
+                offset, mark = cached.offset, cached.mark
+                rows = cached.rows.since(since)
+                if rows is cached.rows:
+                    rows = rows.copy()         # 읽다 실패해도 캐시의 것은 그대로
+        f.seek(offset)
+        tail = _UsageRows()
+        # 바이너리로 먼저 자르고 그다음 해독한다 — 읽은 경계가 글자 중간에 걸리지 않는다.
+        for raw in f:
+            # 바이너리 반복은 b"\n" 에서만 끊는다. 텍스트 모드는 홀로 선 "\r" 에서도 줄을 나누므로, "\n" 없이
+            # 끝난 덩어리(파일 끝)는 마지막 "\r" 까지를 읽은 줄로 친다. 맨 끝 바이트의 "\r" 은 뒤에 "\n" 이
+            # 올 수 있어 남겨 둔다.
+            end = len(raw) if raw.endswith(b"\n") else raw.rfind(b"\r", 0, len(raw) - 1) + 1
+            for out, part in ((rows, raw[:end]), (tail, raw[end:])):
+                # 텍스트 모드의 줄 나누기와 같게 "\r" 도 줄 끝이다(str.splitlines 는 U+2028 에서도 잘라 다르다).
+                for line in part.decode("utf-8", "ignore").replace("\r", "\n").split("\n"):
+                    row = _usage_row(line, since)
+                    if row is not None:
+                        out.add(*row)
+            offset += end
+            mark = (mark + raw[max(0, end - _USAGE_MARK_BYTES):end])[-_USAGE_MARK_BYTES:]
+    fresh = _UsageLogFile()
+    fresh.ident, fresh.size, fresh.mtime_ns = ident, st.st_size, st.st_mtime_ns
+    fresh.offset, fresh.mark, fresh.floor = offset, mark, since
+    fresh.rows, fresh.tail = rows, tail
+    return fresh
+
+
 def parse_usage_entries(since: datetime):
     """since 이후의 (timestamp, total_tokens, model, noncache). 메시지 중복 제거.
 
@@ -2630,72 +2934,25 @@ def parse_usage_entries(since: datetime):
     (message.id, requestId)가 여러 번 나오는데, 앞줄은 스트리밍 도중의
     부분 스냅샷이다. 그래서 먼저 온 줄이 아니라 가중 합이 가장 큰 줄
     (동률이면 더 늦은 timestamp)만 남긴다.
+
+    파일은 덧붙은 부분만 다시 읽는다(_refresh_usage_log). 중복 제거는 파일별로 미리 하지 않고 여기서
+    파일·줄 순서대로 매번 다시 한다 — 창이 움직이면 어느 줄이 남는지가 바뀌기 때문이다.
     """
     entries, seen = [], {}
-    for path in _iter_log_files():
-        try:
-            if datetime.fromtimestamp(os.path.getmtime(path), tz=timezone.utc) < since:
+    with _usage_log_lock:
+        live = {}
+        for path in _iter_log_files():
+            try:
+                log = _refresh_usage_log(path, since, _usage_log_cache.get(path))
+            except OSError:
                 continue
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        obj = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    # 한 줄의 '모양'부터 확인한다. 이 파일은 Claude Code 가 쓰고
-                    # 우리는 읽기만 하므로, 예상 못 한 타입이 들어오면 그 줄만
-                    # 버리고 나머지는 계속 센다 — 예외로 집계를 통째로 죽이지 않는다.
-                    if not isinstance(obj, dict):
-                        continue
-                    msg = obj.get("message")
-                    if msg is None:
-                        msg = {}
-                    if not isinstance(msg, dict):
-                        continue
-                    usage = msg.get("usage")
-                    if usage is None:
-                        usage = obj.get("usage")
-                    if not isinstance(usage, dict) or not usage:
-                        continue
-                    ts_raw = obj.get("timestamp")
-                    if not isinstance(ts_raw, str) or not ts_raw:
-                        continue
-                    try:
-                        ts = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
-                    except ValueError:
-                        continue
-                    # 시간대 없는 값은 창(aware)과 비교하면 TypeError 가 난다
-                    if ts.tzinfo is None:
-                        continue
-                    # 창 밖 레코드가 중복 키를 먼저 선점하면 창 안의 같은
-                    # 메시지가 통째로 사라지므로 시간 검사를 먼저 한다
-                    if ts < since:
-                        continue
-                    # 못 쓰는 줄은 여기서 버린다 — seen[key] 를 건드리기 전에.
-                    # 나중에 버리면 그 줄이 (message.id, requestId) 를 선점해
-                    # 같은 메시지의 멀쩡한 줄이 '중복'으로 사라진다.
-                    weighed = _weigh_usage(usage)
-                    if weighed is None:
-                        continue
-                    total, noncache = weighed
-                    if total <= 0:
-                        continue
-                    model = msg.get("model")
-                    if model is None:
-                        model = ""
-                    if not isinstance(model, str):
-                        continue          # 모델 이름이 문자열이 아니면 못 쓰는 줄
-                    entry = (ts, total, model.lower(), noncache)
-                    mid, rid = msg.get("id"), obj.get("requestId")
-                    # 키로 쓸 값은 문자열이어야 한다. 리스트/딕셔너리가 오면
-                    # seen 에 넣는 순간 TypeError 로 집계가 통째로 죽는다.
-                    if not all(x is None or isinstance(x, str) for x in (mid, rid)):
-                        continue
-                    key = (mid, rid)
-                    if key == (None, None):   # 키가 없으면 중복 판단 불가 → 그대로 집계
+            if log is None:
+                continue
+            live[path] = log
+            for rows in (log.rows, log.tail):
+                for key, ts, total, noncache, model in zip(*rows.columns()):
+                    entry = (ts, total, model, noncache)
+                    if key is None:       # 키가 없으면 중복 판단 불가 → 그대로 집계
                         entries.append(entry)
                         continue
                     idx = seen.get(key)
@@ -2704,10 +2961,11 @@ def parse_usage_entries(since: datetime):
                         entries.append(entry)
                     else:
                         prev = entries[idx]
-                        if (total, ts) > (prev[1], prev[0]):
+                        if (entry[1], entry[0]) > (prev[1], prev[0]):
                             entries[idx] = entry
-        except OSError:
-            continue
+        # 이번에 보지 못한 파일(지워졌거나 창 밖)은 버린다.
+        _usage_log_cache.clear()
+        _usage_log_cache.update(live)
     entries.sort(key=lambda e: e[0])
     return entries
 
@@ -3198,7 +3456,7 @@ def _security_read_blob(timeout):
     except Exception:
         pass
     return None
-_oauth_cache = {"t": 0.0, "gauges": None, "ok_t": None}   # ok_t: 마지막 '성공' 응답 시각(급증 한도 학습 키)
+_oauth_cache = {"t": 0.0, "gauges": None, "ok_t": None}   # ok_t: 마지막 '성공' 응답 시각(급증 한도 학습 키, ok_id 는 그 조회 번호)
 # 토큰은 성공 시 메모리에 캐시 — 재조회 시 macOS 허용 프롬프트가 반복되기 때문.
 # 만료(401)로 실패할 때만 force=True로 다시 읽는다.
 # 못 읽으면 "포기"하지 않고 next_retry 이후 다시 시도한다 → 새로 설치/업데이트해
@@ -5074,6 +5332,36 @@ def summary_click_action(*, status_key, in_pill, click_count, moved):
             "no_providers": "settings"}.get(status_key)
 
 
+# 사용량 캐시(Claude·Codex)의 규율(#44): ``t``(조회 시작 시각, 신선도 판정용)와 ``fetch_id``(조회 번호)는 조회를
+# **시작할 때**만 쓰고, ``t`` 는 **비울 때**(0)도 쓴다. 설정 저장·더블클릭·로그인이 도는 조회 도중에 비우거나
+# 새 조회를 시작하면 옛 조회의 결과는 들어가지 않는다. 시작 시각이 같은 두 조회는 번호로 가른다.
+# 실패를 짧게 캐시하는 것은 ``t`` 가 아니라 ``ttl`` 로 한다.
+# 저장은 확인과 쓰기가 한 단계다(``_usage_cache_lock``, 시작의 쓰기도 같은 잠금) — 그 사이에 새 조회가 시작해
+# 저장하지 못한다. 잠금은 이 dict 조작에만 건다(망·CLI·파일 작업은 밖). 비우기(``t = 0``)는 잠그지 않는다:
+# 저장은 ``t`` 를 쓰지 않으므로, 확인과 쓰기 사이에 비워도 저장 직후에 비운 것과 같다.
+_usage_fetch_ids = itertools.count(1)      # next() 는 한 번의 C 호출이라 두 스레드가 같은 번호를 받지 않는다
+_usage_cache_lock = threading.Lock()
+
+
+def _usage_cache_fresh(cache, now):
+    return now - cache["t"] < cache.get("ttl", OAUTH_CACHE_SEC)
+
+
+def _usage_cache_begin(cache, now):
+    """조회 하나를 시작하고 (시작 시각, 번호) 를 돌려준다. 저장할 때 이 값을 넘긴다."""
+    stamp = (now, next(_usage_fetch_ids))
+    with _usage_cache_lock:
+        cache.update(ttl=OAUTH_CACHE_SEC, t=now, fetch_id=stamp[1])   # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    return stamp
+
+
+def _usage_cache_store(cache, stamp, got):
+    """stamp 조회의 결과를 넣는다. 그 사이 캐시를 비웠거나 새 조회가 시작됐으면 넣지 않는다."""
+    with _usage_cache_lock:
+        if (cache["t"], cache.get("fetch_id")) == stamp:
+            cache.update(got)
+
+
 def fetch_exact_usage():
     """정확 사용량 [(label, pct, reset_dt, reset_text)] 최대 4줄.
     OAuth 우선, 모델별(Fable 등) 줄이 없으면 CLI(claude -p /usage)에서 보충.
@@ -5083,28 +5371,29 @@ def fetch_exact_usage():
     돌려준다 — 서버가 잠깐 답하지 않았다고 숫자가 사라지지 않게. 401/403 은 값을 지운다
     (그래야 '토큰 만료' 상태가 보인다)."""
     now = time.time()
-    if now - _oauth_cache["t"] < OAUTH_CACHE_SEC:
+    if _usage_cache_fresh(_oauth_cache, now):
         return _oauth_cache["gauges"]
-    _oauth_cache["t"] = now          # 조회 중인 동안 다른 호출자는 이전 값을 받는다
+    stamp = _usage_cache_begin(_oauth_cache, now)
     prev = _oauth_cache.get("gauges")
+    got = {}                         # 캐시에 넣을 것 — 끝에 한 번에(_usage_cache_store)
     rows = _fetch_oauth_usage()
     if rows is None:
         err = OAUTH_STATUS.get("last_error")
         if err and err != "http:429":
-            # 실패는 짧게 캐시: t를 과거로 물려 OAUTH_FAIL_RETRY_SEC 뒤에 만료되게 한다.
-            _oauth_cache["t"] = now - (OAUTH_CACHE_SEC - OAUTH_FAIL_RETRY_SEC)
+            got["ttl"] = OAUTH_FAIL_RETRY_SEC      # 실패는 짧게 캐시한다
         rows = _fetch_cli_usage()
         if not rows and prev and _oauth_last_call["transient"] \
                 and not OAUTH_STATUS.get("auth_error"):
             # 일시 실패 — 직전 서버 값 유지(gauges·ok_t 는 그대로라 급증 한도를 다시 배우지 않는다).
             # 리셋이 지난 레인만 빼고, 거른 결과를 캐시에도 넣어 다음 캐시 적중에도 빠져 있게 한다.
             kept = drop_reset_rows(prev)
-            _oauth_cache["gauges"] = kept
+            got["gauges"] = kept
+            _usage_cache_store(_oauth_cache, stamp, got)
             return kept
         if rows:
-            _oauth_cache["ok_t"] = now   # CLI 폴백(옵트인)이 낸 새 값도 성공이다
+            got["ok_t"], got["ok_id"] = stamp   # CLI 폴백(옵트인)이 낸 새 값도 성공이다
     else:
-        _oauth_cache["ok_t"] = now   # 성공 응답 — 이 시각이 급증 한도 학습 키다
+        got["ok_t"], got["ok_id"] = stamp       # 성공 응답 — 이 값이 급증 한도 학습 키다
         if not any(_label_order(r[0]) == 2 for r in rows):
             # OAuth 응답에 모델별 항목이 없으면 CLI에서 Fable 줄 보충
             cli = _fetch_cli_usage() or []
@@ -5114,7 +5403,8 @@ def fetch_exact_usage():
                     rows.append(r)
     if rows:
         rows = sorted(rows, key=lambda r: _label_order(r[0]))[:PILL_ROWS]
-    _oauth_cache["gauges"] = rows
+    got["gauges"] = rows
+    _usage_cache_store(_oauth_cache, stamp, got)
     return rows
 
 
@@ -5358,15 +5648,15 @@ def fetch_codex_usage():
     계정 id 가 없는 auth.json 이면 예전처럼 헤더 없이 묻는다.
     """
     now = time.time()
-    if now - _codex_cache["t"] < OAUTH_CACHE_SEC:
+    if _usage_cache_fresh(_codex_cache, now):
         return _codex_cache["rows"]
-    _codex_cache["t"] = now
+    stamp = _usage_cache_begin(_codex_cache, now)
     prev = _codex_cache.get("rows")
     tok, acct = read_codex_auth(codex_auth_path())
     # 토큰이 아예 없으면 만료가 아니다(자격증명 없음 = 행도 상태도 없음) — 깃발을 내린다.
     CODEX_STATUS["auth_error"] = bool(tok) and CODEX_STATUS["auth_error"]
     if not tok:
-        _codex_cache["rows"] = None
+        _usage_cache_store(_codex_cache, stamp, {"rows": None})
         return None
     headers = {"Authorization": "Bearer " + tok,
                "Accept": "application/json",
@@ -5391,12 +5681,13 @@ def fetch_codex_usage():
         except Exception as e:
             err = "parse"
             _dbg("codex fetch: parse", type(e).__name__)
+    got = {}
     if rows is None and err and err != "http:429":
-        _codex_cache["t"] = now - (OAUTH_CACHE_SEC - OAUTH_FAIL_RETRY_SEC)
+        got["ttl"] = OAUTH_FAIL_RETRY_SEC
     if err is None:
         CODEX_STATUS["auth_error"] = False
         CODEX_STATUS["last_error"] = None
-        _codex_cache["ok_t"] = now
+        got["ok_t"], got["ok_id"] = stamp
     else:
         CODEX_STATUS["last_error"] = err
         if err in ("http:401", "http:403"):
@@ -5405,9 +5696,11 @@ def fetch_codex_usage():
             _dbg("codex fetch: kept last rows", len(prev))
             # 일시 실패 — 직전 서버 값 유지(ok_t 는 그대로 → 다시 배우지 않음), 리셋 지난 레인은 뺀다.
             kept = drop_reset_rows(prev)
-            _codex_cache["rows"] = kept      # 다음 캐시 적중에도 리셋 지난 레인은 빠져 있다
+            got["rows"] = kept               # 다음 캐시 적중에도 리셋 지난 레인은 빠져 있다
+            _usage_cache_store(_codex_cache, stamp, got)
             return kept
-    _codex_cache["rows"] = rows
+    got["rows"] = rows
+    _usage_cache_store(_codex_cache, stamp, got)
     _dbg("codex fetch: rows", len(rows or ()))
     return rows
 
@@ -7846,7 +8139,8 @@ def codex_spikes(entries, now, learned=None, mult=None):
 
 
 def learn_server_limits(oauth_rows, codex_rows, entries, codex_entries, learned=None,
-                        model_kw=None, claude_fetch=None, codex_fetch=None):
+                        model_kw=None, claude_fetch=None, codex_fetch=None,
+                        claude_cache=None, codex_cache=None):
     """서버 행(사용률·리셋 시각)과 같은 창의 로그로 레인별 급증 한도를 학습한다(사양 §3.3).
 
     Claude: 세션 행 → "session"(5시간), 주간 행 → "weekly"(7일), model_kw 패밀리의 모델별 행 →
@@ -7858,21 +8152,33 @@ def learn_server_limits(oauth_rows, codex_rows, entries, codex_entries, learned=
     학습 때와 같은 키면 그 제공자는 건너뛴다 — 30초 새로고침이 180초 캐시의 같은 행에 EMA 를
     몇 번이고 다시 걸지 않게(2026-10-05 2차). None 이면 언제나 배운다(--report 같은 1회 호출).
     키는 learned 안의 _LEARN_FETCH_SLOT 에 제공자별로 남는다(레인 이름과 겹치지 않는다).
+
+    claude_cache / codex_cache: 그 행을 꺼낸 사용량 캐시. 주면 행이 **지금** 캐시에 있는 바로 그 객체일
+    때만 배운다. 워커는 조회한 뒤 로그를 읽고서야 여기에 오므로, 그 사이 다른 조회(로그인 직후의 직접
+    호출 등)가 캐시를 바꿨거나 이 조회의 저장이 거절됐으면 행과 claude_fetch 는 다른 응답의 것이다.
+    그때는 배우지도 키를 적지도 않는다(새 응답은 뒤의 패스가 배운다). 학습 키에는 캐시의 ok_id 도
+    넣는다 — 같은 time.time() 값에 시작한 두 응답을 가른다. None 이면 따지지 않는다(--report).
     """
     learned = LEARNED_LIMITS if learned is None else learned
     seen = learned.setdefault(_LEARN_FETCH_SLOT, {})
 
-    def fresh(provider, key):
+    def fresh(provider, rows, key, cache, field):
+        if cache is not None:
+            ok_id = cache.get("ok_id")          # 아래 확인보다 먼저 읽는다
+            if cache.get(field) is not rows:
+                return False
         if key is None:
             return True
+        if cache is not None:
+            key = (key, ok_id)
         if provider in seen and seen[provider] == key:
             return False
         seen[provider] = key
         return True
 
-    if not fresh("claude", claude_fetch):
+    if not fresh("claude", oauth_rows, claude_fetch, claude_cache, "gauges"):
         oauth_rows = None
-    if not fresh("codex", codex_fetch):
+    if not fresh("codex", codex_rows, codex_fetch, codex_cache, "rows"):
         codex_rows = None
     done = set()
     for row in oauth_rows or ():
@@ -8036,6 +8342,50 @@ def commit_refresh_result(state, generation, values):
             return False
         state.update(values)
         return True
+
+
+def start_usage_refresh(state, work):
+    """사용량 새로고침 work() 를 백그라운드에서 **한 번에 하나만** 돌린다. 새로 띄웠으면 True (#44).
+
+    돌고 있는 동안의 요청은 띄우지 않고 '한 번 더' 표시만 남긴다. 몇 번을 요청했든, 돌던 work 가 끝나면
+    (예외로 끝나도) 정확히 한 번 더 부른다 — 워커가 쌓이지 않고 요청도 사라지지 않는다.
+    세대 번호는 work 가 **시작할 때 스스로** 받는다. 건너뛴 틱은 세대를 올리지 않으므로 느린 패스의
+    결과도 반영되고, 설정 저장처럼 세대를 올리는 요청만 돌던 패스의 결과를 버리게 한다.
+    """
+    with _refresh_lock:
+        if state.get("usage_refresh_running"):
+            state["usage_refresh_again"] = True
+            return False
+        state["usage_refresh_running"] = True
+        state["usage_refresh_again"] = False
+
+    def release():
+        with _refresh_lock:
+            state["usage_refresh_running"] = False
+
+    def run():
+        try:
+            while True:
+                try:
+                    work()
+                except Exception as e:      # 한 번의 실패가 뒤따를 패스를 없애지 않는다
+                    print(f"[refresh] failed: {type(e).__name__}", file=sys.stderr)
+                # 표시 확인과 잠금 해제는 한 잠금 안에서 — 그 사이의 요청이 사라지지 않게.
+                with _refresh_lock:
+                    if not state["usage_refresh_again"]:
+                        state["usage_refresh_running"] = False
+                        return
+                    state["usage_refresh_again"] = False
+        except BaseException:
+            release()
+            raise
+
+    try:
+        threading.Thread(target=run, daemon=True).start()
+    except BaseException:       # 스레드를 못 만들었는데 잠금이 남으면 새로고침이 영영 멈춘다
+        release()
+        raise
+    return True
 
 
 # 두 경로를 '한 번에' 맞바꾼다(renamex_np + RENAME_SWAP). mv 두 번으로 바꾸면
@@ -13177,6 +13527,16 @@ def run_gui():
                 top.setTarget_(handler)
                 menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
                 menu.insertItem_atIndex_(top, 0)
+            # 승인을 기다리는 세션의 폴더 이름(TOK-115) — 가장 나중에 0 번에 끼워 맨 위에 놓는다. 누를 수 없는
+            # 안내다. 훅은 state 에 있다(autostart_read 와 같은 모양): 창 없는 시험에선 없고, 그때는 아무것도 없다.
+            folders = state.get("wait_folders")
+            titles = folders() if folders is not None else []
+            if titles:
+                menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
+                for title in reversed(titles):
+                    wi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, None, "")
+                    wi.setEnabled_(False)
+                    menu.insertItem_atIndex_(wi, 0)
             # 메뉴는 동기 추적 루프라 그동안 틱이 멈춘다. 자동 이동은 명시적으로 막고,
             # 닫힌 뒤 첫 틱이 반드시 '그 자리 정지' 로 처리하도록 한 번짜리 표시를 남긴다.
             state["menu_open"] = True
@@ -13907,6 +14267,9 @@ def run_gui():
     wait_board = WaitBoard()
     state["wait_counts"] = (0, 0)
     state["wait_summary"] = lambda: wait_summary_segment(*(state.get("wait_counts") or (0, 0)))
+    # 우클릭 메뉴 맨 위의 폴더 이름(TOK-115) — 메뉴를 열 때만 판에 묻는다. 이름은 판(메모리)에만 있다.
+    state["wait_folders"] = lambda: wait_folder_menu_titles(wait_board.waiting_folders(
+        _time.monotonic(), wait_on=config_bool(RUNTIME.get("wait_alert"), False)))
 
     def wait_tick():
         """판 → 필 개수·손 흔들기·점프·잠시 펼치기. 켜져 있을 때만 받는다 → 다시 그릴지."""
@@ -14839,9 +15202,6 @@ def run_gui():
                 view.setNeedsDisplay_(True)
 
         def refresh_(self, timer):
-            # 이 요청의 세대 번호. 다 계산한 뒤 여전히 최신 세대일 때만 state 에
-            # 넣는다 — 느린 옛 요청이 새 요청의 결과를 덮어쓰지 않도록.
-            gen = begin_refresh_generation(state)
             # Gemini 는 이 패스 밖에서, 자기 스레드로 받는다(보일 때만) — 멈춘 agy 가
             # Claude·Codex 값을 붙들지 않게(start_gemini_refresh).
             start_gemini_refresh(state)
@@ -14849,6 +15209,9 @@ def run_gui():
             start_app_cli_updates()
 
             def work():
+                # 이 패스의 세대 번호. 다 계산한 뒤 여전히 최신 세대일 때만 state 에
+                # 넣는다 — 느린 옛 패스가 새 요청의 결과를 덮어쓰지 않도록.
+                gen = begin_refresh_generation(state)
                 try:
                     oauth = fetch_exact_usage()            # 정확 모드 (180s 캐시)
                     # Codex 자격증명이 없으면 파일 한 번 못 열고 끝난다 — 망을
@@ -14868,10 +15231,12 @@ def run_gui():
                     rows = s.pop("rows", None) or []
                     # 같은 응답에 EMA 를 거듭 걸지 않게 마지막 '성공' 응답의 시각을 키로 넘긴다 —
                     # 캐시 적중(180초)도, 일시 실패로 유지한 직전 값도 같은 키라 다시 배우지 않는다.
+                    # 캐시도 넘긴다: 로그를 읽는 동안 응답이 바뀌었으면 옛 행을 새 키로 배우지 않는다.
                     learn_server_limits(oauth, codex, rows, codex_entries,
                                         model_kw=s.get("model_kw"),
                                         claude_fetch=_oauth_cache["ok_t"],
-                                        codex_fetch=_codex_cache["ok_t"])
+                                        codex_fetch=_codex_cache["ok_t"],
+                                        claude_cache=_oauth_cache, codex_cache=_codex_cache)
                     try:
                         mult = float(RUNTIME.get("spike_mult", 1.0)) or 1.0
                     except (TypeError, ValueError):
@@ -14952,7 +15317,8 @@ def run_gui():
                     # 값이 바뀌었으니 메인 스레드에 다시 그리라고 알린다.
                     # 중간에 예외가 나도 이미 갱신된 부분은 반영되도록 finally.
                     state["repaint"] = True
-            threading.Thread(target=work, daemon=True).start()
+            # 워커는 한 번에 하나(#44) — 돌고 있으면 띄우지 않고, 끝난 뒤 한 번 더 돈다.
+            start_usage_refresh(state, work)
 
     # ── 앱/윈도우 ──
     app = NSApplication.sharedApplication()

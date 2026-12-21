@@ -66,6 +66,7 @@ invites the reader to reason from it.
 | --- | --- |
 | `claude_pet.py` | The application. Everything below the UI layer lives here too. |
 | `tests/test_log_estimate.py` | Unit tests for the Claude Code log parser that spike detection stands on (`parse_usage_entries`, `_weigh_usage`, `compute_usage`'s spike snapshot). The name is historical: nothing it covers produces a displayed number any more. |
+| `tests/test_refresh_pile_up.py` | Issue #44: the usage worker runs one at a time on both platforms (the real `refresh_` and `PetWindow.refresh` are taken out of the source and run with a blocking fake), and the incremental `parse_usage_entries` returns what a full parse returns while not decoding old lines again — unreadable files and CR line endings included. Also: a usage cache emptied while a fetch runs is asked again, a late older fetch does not overwrite a newer one (also when both started at the same clock value), and rows are learned only with their own answer's key — real fetch and real learning in both platforms' workers. Synthetic logs in a temp directory only. |
 | `tests/test_codex_usage.py` | Codex usage rows, the Codex session-log parser (`parse_codex_entries`), `codex_spikes`, and the OpenAI cost client (`fetch_codex_cost`). It is in the Windows CI job's list, so it runs on real Windows too. |
 | `tests/test_server_only_usage.py` | Gates for the server-only change: no estimate anywhere, learned spike limits (`learn_limit`, `learn_lane`, `learn_server_limits`), per-provider spikes and API mode, the server-value reset jump, gauge filters, the two-section settings plan, the Codex menu items. |
 | `tests/test_settings_and_install.py` | Counterexample tests for the settings transaction, the bundled-pet seed, and the updater. Most are written to fail against a specific wrong implementation — read the test before changing the code it pins. |
@@ -88,6 +89,7 @@ invites the reader to reason from it.
 | `tests/test_cli_state_matrix.py` | The provider × state × action scenario table (TOK-62): Claude Code / Codex / Gemini × not installed, installed only, signed in and readable, signed in with a certificate / network / server error, sign-in demanded — and for each, the settings row, what starting the flow launches, and whether values show. Fake CLIs run as real processes, and the Gemini sign-in window's script is actually executed (bash, PowerShell on Windows) per language and per `agy` ending. It is in the Windows CI job's list. The standard it pins: with sign-in data present the app never offers or opens a sign-in — it reads; a failed read is retried, not turned into [Sign in]. Since TOK-63 it also holds the shape of the line for all three providers and both adapters: session then weekly whatever order the server sends, no value shown twice, and no "5 hours" wording in anything a user reads. |
 | `tests/test_waiting_session.py` | TOK-95: Claude Code 세션 알림. 훅 계획(이벤트·`async`·`timeout`, Windows 는 `shell: powershell`), `~/.claude/settings.json` 을 넣었다 빼면 바이트가 같다는 것(여러 원본, 잘못된 파일은 거절하고 그대로 둠, 모드·symlink 유지), 진짜 `/bin/sh`·PowerShell 로 훅 명령을 돌려 받는 쪽이 있든 없든 0 으로 곧 끝나는 것, 메모리 전용 `WaitBoard`, 필 `notice` 구간, 설정 키와 연결(AST). 임시 HOME 만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
+| `tests/test_waiting_folder.py` | TOK-115: 승인 대기 세션의 폴더 이름 — 기록의 `cwd` 끝 한 칸, 세션 값이 기록 폴더 밖을 못 가리킴, 보이는 대기만·대기 하나에 한 번·풀리면 버림, 폴더 코드가 쓰기·기록·전송을 하지 않음(AST), 훅 명령에 여전히 `cwd` 없음, 두 포트의 메뉴 연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
 | `windows/tests/test_win_ai_connect.py`, `windows/tests/test_win_gemini.py` | The port's wiring for the two above, by AST (PySide6 is not needed to run them). |
 | `verify_pet_payload.py` | Build gate: checks that the bundled `.claude_pet` payload actually landed in an artifact and matches the repo source byte for byte. It reads the expected file list out of `claude_pet.py`'s `BUNDLED_PET_README` / `BUNDLED_PET_IDS` / `BUNDLED_PET_FILES` via AST rather than importing it, so adding a pet cannot leave a hardcoded count checking the wrong number. Called by `release.sh` (`build`, and per-artifact before upload) and by `build_app.sh`. |
 | `verify_release_artifact.py` | Release gate: inspects the zip/dmg **that will be uploaded**, not a build directory. `scan` checks archive safety before any byte is extracted, `app` checks that the bundle's `Contents/Resources/claude_pet.py` is byte-identical to this checkout's and then hands the bundle to the updater's own preflight, `assets` checks the upload list against the updater's asset-name table. The code-hash check is the one the updater cannot do — it has no original to compare against, and a signature says *who built it*, never *what is inside*: a stale bundle re-signed today passes every other check. It **calls** `claude_pet`'s `_zip_members_are_safe` and `validate_update_app` rather than reimplementing them — which is why its diagnostics carry an `[update]` prefix. |
@@ -466,9 +468,9 @@ against main transcripts alone produces a **false all-clear**, because that is w
 bug is hardest to see. This instruction does not weaken if the observation turns out
 false; it was never resting on it.
 
-**3. Filter by record timestamp *before* consulting the dedup set.** `parse_usage_entries()`
-parses the timestamp and applies `if ts < since: continue` *before* it looks the
-`(message.id, requestId)` key up in `seen`. If the order were reversed, an out-of-window
+**3. Filter by record timestamp *before* consulting the dedup set.** `_usage_row()`
+parses the timestamp and drops `ts < since` (and `parse_usage_entries()` prunes cached rows the
+same way) *before* the `(message.id, requestId)` key is looked up in `seen`. If the order were reversed, an out-of-window
 row would claim the key first, and the in-window row for the same message would then be
 dropped as a duplicate — silently deleting real usage from the window.
 
@@ -506,6 +508,25 @@ whose mtime predates `since` purely to avoid opening them. It is an optimization
 correctness boundary — **the per-record timestamp check is the real gate.** A file
 touched recently can hold ancient records, so never treat "the file is recent" as
 evidence that its records are in the window.
+
+**The parser reads incrementally (issue #44), and its output must equal a full parse.**
+`_usage_log_cache` holds, per file, the in-window rows already decoded plus the read offset. The
+rows are kept compact (`_UsageRows`: one list or array per field, one `bytes` key per request) and
+the returned tuples are built on every call.
+Every refresh stats every file. One whose identity, size and mtime are unchanged is still
+opened, only to check that it can be read — nothing is decoded — and one that cannot be opened
+is skipped, as a full parse skips it. A file that grew, has the same identity and still has the
+same bytes just before the offset is decoded from the offset only. It is read whole when it was
+replaced (another `st_dev`/`st_ino`), shrank, changed without growing, no longer has those
+bytes (rewritten in place), or when `since` is earlier than the horizon its rows were pruned to.
+A line ends at `\n` or at a lone `\r`, as in text mode; a `\r` that is the file's last byte
+waits for a possible `\n`. A line that has not ended is counted the way a full parse counts
+it, but the offset does not move past it. Deduplication
+(invariant 1) and the stable sort are redone over all cached rows in file and line order on
+every call — never per file ahead of time, because which row survives depends on `since`
+(invariant 3). Rows and files that leave the window, and deleted files, are dropped. Not
+detected: a rewrite that keeps both the size and the mtime, and one that grows the file while
+keeping the bytes just before the offset.
 
 ### Codex session logs
 
@@ -562,7 +583,8 @@ therefore also rewrites an empty README, and `run_gui()` calls it at startup.
 설정 창 오른쪽 칸의 "승인 대기 알림"(`wait_alert`)·"작업 끝 알림"(`done_alert`), 둘 다 기본 꺼짐. **켤 때만** `~/.claude/settings.json` 의 `hooks` 에 Token Pet 처리기(`WAIT_HOOK_EVENTS`, 명령 끝에 표식 `# token-pet-hook`)를 넣고, 둘 다 끄거나 완전 삭제할 때 **그 글자만** 뺀다 — 다른 훅·설정·공백·줄바꿈은 바이트 단위로 그대로다(`_jparse` 가 위치를 기억하고, 쓰기는 같은 폴더 임시 파일 → `os.replace`). JSON 이 아니면(주석·끝 쉼표 포함) 손대지 않고 저장을 거절한다(`s_err_hooks`).
 
 - **훅은 Claude Code 를 막지 않는다.** 처리기는 `async: true` 에 `timeout` 5초, 명령은 언제나 `exit 0`. stdin 에서 `session_id` 만 뽑아 `127.0.0.1:WAIT_HOOK_PORT`(47615) 로 UDP 한 줄(`tokenpet1 <kind> <sid>`)을 보낸다 — macOS 는 `/usr/bin` 의 grep·sed·nc, Windows 는 PowerShell `UdpClient`. 앱 경로를 담지 않아 앱을 지운 뒤 줄이 남아도 해가 없다.
-- **받는 값은 이벤트 종류와 세션 구분 값뿐**이고, `WaitBoard` 가 메모리에서만 센다. 파일에 남기지 않는다(테스트가 AST 로 고정). 폴더 이름은 받지 않는다.
+- **받는 값은 이벤트 종류와 세션 구분 값뿐**이고, `WaitBoard` 가 메모리에서만 센다. 파일에 남기지 않는다(테스트가 AST 로 고정). 폴더 이름은 훅으로 받지 않는다.
+- **우클릭 메뉴 맨 위의 폴더 이름(TOK-115)**: 보이는 대기마다 `wait_session_folder()` 가 그 세션의 로컬 기록 `<LOG_DIRS>/<프로젝트>/<세션 id>.jsonl` 의 끝(없으면 앞) `WAIT_FOLDER_SCAN_BYTES` 에서 가장 최근 `"cwd"` 를 찾아 끝 한 칸만(`wait_folder_label()`, `WAIT_FOLDER_MAX` 글자) 가져온다. 메뉴를 열 때만, 대기 하나에 한 번 찾고(`WaitBoard.waiting_folders()`), 이름은 판(메모리)에만 들며 대기가 풀리면 버린다. 항목은 누를 수 없는 안내(`menu_wait_folder`, 같은 이름은 `×N`, `WAIT_FOLDER_MENU_MAX` 줄까지). macOS 는 `state["wait_folders"]` 훅, Windows 는 `_context_menu` 맨 앞. 훅 명령·UDP 통로는 그대로다.
 - 10초(`WAIT_GRACE_SEC`) 안에 풀린 대기는 보이지 않는다. 대기가 보이면 필 맨 앞에 `승인 대기 N`(`notice` 색), 접힌 필을 `WAIT_PEEK_SEC` 펼치고, 돌아다니기를 멈추고 손을 흔든다(`WAIT_REWAVE_SEC` 마다 다시). 작업 끝은 점프 한 번 + `끝남 N` 을 `DONE_SHOW_SEC`.
 - **[NEVER]** 테스트에서 진짜 `~/.claude/settings.json` 을 열거나 쓰지 않는다 — 모든 함수가 `path=` 를 받는다.
 
@@ -928,6 +950,23 @@ at parse time); a `codex_mode` switch or a changed `openai_admin_key` resets the
 gauges, show toggles, budgets, sensitivity, greeting and pet reset nothing — the pill redraws
 from the values already fetched.
 
+**An emptied cache stays emptied (issue #44).** The usage worker runs one at a time, so a reset
+can arrive while a fetch is in flight, and a sign-in fetches beside the worker. A fetch writes the
+cache's `t` (its start time, which decides freshness) and `fetch_id` (a process-wide number that
+tells apart two fetches that started at the same `time.time()` value) only when it starts
+(`_usage_cache_begin()`); a failed one never writes `t`, and may shorten `ttl` to 60 s — not
+after `http:429`, and not for Codex without a token, which keep 180 s (a Claude fetch with no
+token sends no request, so its `ttl` follows the earlier `OAUTH_STATUS["last_error"]`: 180 s when
+that is unset or `http:429`, else 60 s). Its results are stored only while the cache still holds
+both (`_usage_cache_store()`). That check and the write are one step under `_usage_cache_lock`,
+and `_usage_cache_begin()` writes under the same lock, so no newer fetch can start and store in
+between: after a reset, or once a newer fetch has started, the older results are returned to the
+caller and not cached. A reset (`t = 0`) takes no lock; one that lands between the check and the
+write leaves the same state as one just after the store, because a store never writes `t`. The
+call after a reset asks the server again. Once a newer fetch has started, calls within the cache's
+`ttl` (180 s, 60 s after most failures) get what the cache holds without a new request: the
+previous values while that fetch is in flight, its answer after it.
+
 **Onboarding is decided by the token, not by the logs.** `compute_onboard_state(oauth,
 has_token)` returns None in API mode, when there are server rows, or when a Claude OAuth
 token exists — a token without rows is an outage, and telling that user to sign in would be
@@ -946,6 +985,14 @@ leave it alone). A provider whose key equals the one recorded at its last learni
 the EMA is not re-applied to a cached row nor to the last values kept through a transient failure.
 Do not key this on `t`: every attempt rewrites `t`, so a kept answer would be learned again. `None` (as `--report` passes) always learns. With no server rows at all,
 `--report` prints `r_no_server_rows`.
+
+**A row is learned only with its own answer's key.** The worker reads the logs between its fetch and
+`learn_server_limits()`, so it also passes the caches (`claude_cache=`, `codex_cache=`). A provider
+is learned only when its rows are the very object the cache holds at that moment. If another fetch
+(a sign-in's direct call) has replaced them, or this fetch's store was refused, the rows and `ok_t`
+belong to different answers: nothing is learned or recorded, and a later pass learns the newer
+answer once. The recorded key also carries `ok_id`, the successful fetch's number, so two answers
+with the same start time are both learned.
 
 **The token cache is source-aware and re-validates without prompting.** `_oauth_token_cache`
 records where the token came from (`src`: `file`, `cli`, `native`), the credentials file's
@@ -1343,10 +1390,22 @@ usual source of wrong statements about this app:
 | Timer | Interval | What it does |
 | --- | --- | --- |
 | `tick:` | `TICK = 0.05` (20 Hz) | **Renders only.** `tick_()` reads `state["stats"]`, picks a mood, advances the animation frame. It never calls `compute_usage()`. |
-| `refresh:` | `REFRESH_SEC = 30` | Spawns a daemon thread whose `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
+| `refresh:` | `REFRESH_SEC = 30` | Hands `work()` to `start_usage_refresh()`, which runs it on a daemon thread, **one at a time**. `work()` calls `fetch_exact_usage()` and `fetch_codex_usage()`, then `compute_usage()` (the Claude spike snapshot) and, when Codex is shown, `parse_codex_entries()`; then `learn_server_limits()`, `claude_spikes()` / `codex_spikes()`, the cost calls for whichever provider is in API mode, `compute_codex_onboard_state()`, and finally sets `state["repaint"]`. |
 
-So: **server values and the spike snapshot are refreshed once per 30 seconds on a background
-thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
+**One usage worker at a time, on both platforms (issue #44).** While a pass runs, a new
+request — a tick, a double-click, a settings save — starts no second thread; it sets one
+"again" mark, and exactly one more pass follows when the running one ends, also when it ended
+in an exception. The generation number is taken by `work()` as it starts
+(`begin_refresh_generation()` on macOS, `_refresh_gen` on Windows), so a skipped tick does not
+supersede the running pass and a slow pass's result is still applied; a settings save bumps the
+generation itself, which drops the running result. `start_gemini_refresh()` and
+`start_app_cli_updates()` are still called on every request, outside this guard. Until a pass
+returns there are no further usage refreshes, so a new blocking call in `work()` needs a
+timeout. (The native Keychain read is not such a call: it runs on its own daemon thread and
+`_keychain_token_native_bounded()` waits for it at most `NATIVE_WAIT_SEC`.)
+
+So: **server values and the spike snapshot are refreshed every 30 seconds — or as soon as a
+slower pass allows — on a background thread; the 20 Hz tick only renders the last result.** The refresh also runs on two one-off
 paths — a priming `refresh_(None)` at startup and a manual refresh on double-click — and a
 settings save starts one. Saving settings itself reads no logs (there is no limit to
 back-solve any more). The Windows port's `PetWindow.refresh()` runs the same sequence on a
