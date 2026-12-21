@@ -24,7 +24,8 @@ gained AI connections (v1.2.0) and the Alerts tab (v1.3.0).  So, per file, also:
 * the reference release named near the top is at least 1.3.0, not above this tree's
   ``APP_VERSION``, and has its section in ``RELEASE_NOTES.md``;
 * Gemini, the Antigravity CLI (``agy``), "AI connections" and the Alerts tab are described;
-* the sentence that only Claude Code and Codex are supported is gone.
+* the sentence that only Claude Code and Codex are supported is gone ("It monitors Claude Code and
+  Codex; other AI services are not supported").
 
 Stdlib only; reads the files as text.
 """
@@ -89,7 +90,7 @@ class LlmsDescribeTheCurrentRelease(unittest.TestCase):
             text = "\n".join(_lines(name))
             for word in ("Gemini", "Antigravity", "agy", "AI connections", "Alerts"):
                 self.assertIn(word, text, f"{name}: {word}")
-            self.assertNotIn("other AI services are not supported", text, name)
+            self.assertNotIn("Claude Code and Codex; other AI services are not supported", text, name)
             self.assertNotIn("Claude Code and Codex usage in one compact pill", text, name)
 
 
