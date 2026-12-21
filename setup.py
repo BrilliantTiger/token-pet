@@ -33,6 +33,9 @@ setup(
                 "LSUIElement": True,
                 "NSHighResolutionCapable": True,
                 "ATSApplicationFontsPath": "fonts",
+                # 승인 대기·작업 끝 알림을 누르면 그 터미널 탭으로 데려간다(TOK-118) — macOS 자동화 허락 창의 설명
+                "NSAppleEventsUsageDescription": "Token Pet brings the terminal tab of a Claude Code session forward "
+                                                 "when you click its alert.",
             },
             # certifi: HTTPS 인증서 검증용 CA 번들(특히 CA 없는 python.org 빌드 대비)
             "packages": ["objc", "certifi"],

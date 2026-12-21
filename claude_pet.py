@@ -1104,8 +1104,10 @@ RUNTIME = {
     "done_alert": False,
     # 주간·모델별 주간·Gemini 게이지의 리셋에도 반응한다(TOK-92) — 점프와 강조색. 세션 점프는 이 키와 무관하다.
     "reset_react": True,
-    # 주간 페이스(TOK-94) — 필 둘째 줄의 주간 리셋 뒤에 "여유"·"빠름" 단어 하나. 숫자는 만들지 않는다.
-    "weekly_pace": True,
+    # 토큰 소비 말풍선(TOK-118) — 이 컴퓨터의 시간당 토큰 소비가 평소(중위값)의 usage_bubble_mult 배 이상이면 말풍선.
+    # 주간 페이스 단어(TOK-94 의 weekly_pace)는 없어졌다 — 옛 키는 읽지도 지우지도 않는다.
+    "usage_bubble": True,
+    "usage_bubble_mult": 2.0,
     # 리셋 전 남는 한도(TOK-93) — 주간 리셋까지 leftover_hours 이하·사용률 leftover_pct 이하면 한 주기에 한 번 손 흔들기.
     "leftover_alert": True,
     "leftover_hours": 6.0,
@@ -1117,8 +1119,8 @@ _RUNTIME_CONFIG_KEYS = ("mode", "spike_mult", "greet", "roam", "admin_key", "api
                         "auto_recover", "credit_display", "show_claude", "claude_gauges",
                         "show_codex", "codex_mode", "codex_gauges", "openai_admin_key",
                         "codex_budget", "show_gemini", "gemini_gauges", "lang",
-                        "wait_alert", "done_alert", "reset_react", "weekly_pace",
-                        "leftover_alert", "leftover_hours", "leftover_pct")
+                        "wait_alert", "done_alert", "reset_react", "usage_bubble",
+                        "usage_bubble_mult", "leftover_alert", "leftover_hours", "leftover_pct")
 
 
 def apply_config(cfg):
@@ -1216,11 +1218,17 @@ TR = {
     "s_mode_sub": "Subscription", "s_mode_api": "API (Admin API cost)",
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
-    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_weekly_pace": "Show the weekly pace as a word (easy · fast)", "pace_slow": "easy", "pace_fast": "fast", "s_admin_key": "Admin API key",
+    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_usage_bubble": "Speak up when tokens burn faster than usual", "s_usage_bubble_mult": "Times the usual", "s_err_bubble": "The multiple must be above 1 and at most 10.", "bubble_fast": "{provider} is burning tokens faster than usual", "s_admin_key": "Admin API key",
     "s_wait_sec": "Claude Code session alerts", "s_wait_alert": "Alert when a session waits for approval",
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
-    "wait_n": "Waiting {n}", "done_n": "Done {n}",
+    "wait_n": "⏳ Waiting {n}", "done_n": "✓ Done {n}",
+    "sess_bubble_wait": "Claude Code is waiting for you", "sess_bubble_done": "Claude Code finished its work",
+    "sess_bubble_wait_n": "{n} Claude Code sessions are waiting for you", "sess_bubble_done_n": "{n} Claude Code sessions finished",
+    "sess_bubble_mixed": "Claude Code: waiting {w} · done {d}",
+    "sess_wait": "waiting for you", "sess_done": "done", "sess_ago_now": "just now",
+    "sess_ago_min": "{n} min ago", "sess_ago_hour": "{n} h ago",
+    "s_auto_hint": "To bring the terminal tab forward, allow Token Pet in System Settings › Privacy & Security › Automation.",
     "menu_wait_folder": "⏳ Waiting for approval · {name}",
     "s_err_hooks": "Couldn't update ~/.claude/settings.json (it may not be valid JSON), so nothing was saved.",
     "s_budget": "API monthly budget ($)", "s_save": "Save", "s_language": "Language",
@@ -1349,11 +1357,17 @@ TR = {
     "s_mode_sub": "구독 (로그인 계정)", "s_mode_api": "API (Admin API 비용)",
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
-    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_weekly_pace": "주간 페이스를 단어로 보이기(여유 · 빠름)", "pace_slow": "여유", "pace_fast": "빠름", "s_admin_key": "Admin API 키",
+    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_usage_bubble": "토큰 소비가 평소보다 빠르면 말풍선으로 알리기", "s_usage_bubble_mult": "평소의 몇 배부터", "s_err_bubble": "배수는 1 보다 크고 10 이하여야 합니다.", "bubble_fast": "{provider} 토큰 소비가 평소보다 빨라요", "s_admin_key": "Admin API 키",
     "s_wait_sec": "Claude Code 세션 알림", "s_wait_alert": "승인 대기 알림",
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
-    "wait_n": "승인 대기 {n}", "done_n": "끝남 {n}",
+    "wait_n": "⏳ 대기 {n}", "done_n": "✓ 완료 {n}",
+    "sess_bubble_wait": "Claude Code 가 답을 기다려요", "sess_bubble_done": "Claude Code 작업이 끝났어요",
+    "sess_bubble_wait_n": "Claude Code 세션 {n}개가 답을 기다려요", "sess_bubble_done_n": "Claude Code 세션 {n}개의 작업이 끝났어요",
+    "sess_bubble_mixed": "Claude Code: 답 기다림 {w} · 끝남 {d}",
+    "sess_wait": "답 기다림", "sess_done": "끝남", "sess_ago_now": "방금",
+    "sess_ago_min": "{n}분 전", "sess_ago_hour": "{n}시간 전",
+    "s_auto_hint": "터미널 탭을 앞으로 띄우려면 시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 Token Pet 을 허용하세요.",
     "menu_wait_folder": "⏳ 승인 대기 · {name}",
     "s_err_hooks": "~/.claude/settings.json 을 고칠 수 없어 저장하지 않았습니다(JSON 형식이 아닐 수 있습니다).",
     "s_budget": "API 월 예산 ($)", "s_save": "저장", "s_language": "언어",
@@ -1480,11 +1494,17 @@ TR = {
     "s_mode_sub": "サブスク (ログイン中)", "s_mode_api": "API (Admin API コスト)",
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
-    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_weekly_pace": "週間ペースを言葉で表示(余裕 · 速め)", "pace_slow": "余裕", "pace_fast": "速め", "s_admin_key": "Admin API キー",
+    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_usage_bubble": "トークン消費がいつもより速いと吹き出しで知らせる", "s_usage_bubble_mult": "いつもの何倍から", "s_err_bubble": "倍率は1より大きく10以下にしてください。", "bubble_fast": "{provider}のトークン消費がいつもより速いです", "s_admin_key": "Admin API キー",
     "s_wait_sec": "Claude Code セッション通知", "s_wait_alert": "承認待ちを知らせる",
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
-    "wait_n": "承認待ち {n}", "done_n": "完了 {n}",
+    "wait_n": "⏳ 待ち {n}", "done_n": "✓ 完了 {n}",
+    "sess_bubble_wait": "Claude Code が返事を待っています", "sess_bubble_done": "Claude Code の作業が終わりました",
+    "sess_bubble_wait_n": "Claude Code のセッション{n}件が返事を待っています", "sess_bubble_done_n": "Claude Code のセッション{n}件が終わりました",
+    "sess_bubble_mixed": "Claude Code: 待ち {w} · 完了 {d}",
+    "sess_wait": "返事待ち", "sess_done": "完了", "sess_ago_now": "たった今",
+    "sess_ago_min": "{n}分前", "sess_ago_hour": "{n}時間前",
+    "s_auto_hint": "ターミナルのタブを前面に出すには、システム設定 › プライバシーとセキュリティ › オートメーションで Token Pet を許可してください。",
     "menu_wait_folder": "⏳ 承認待ち · {name}",
     "s_err_hooks": "~/.claude/settings.json を変更できなかったため保存しませんでした（JSON 形式でない可能性があります）。",
     "s_budget": "API 月次予算 ($)", "s_save": "保存", "s_language": "言語",
@@ -1613,11 +1633,17 @@ TR = {
     "s_mode_sub": "Suscripción", "s_mode_api": "API (coste de Admin API)",
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
-    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_weekly_pace": "Mostrar el ritmo semanal en palabras (holgado · rápido)", "pace_slow": "holgado", "pace_fast": "rápido", "s_admin_key": "Clave de Admin API",
+    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_usage_bubble": "Avisar con un bocadillo si el gasto de tokens se acelera", "s_usage_bubble_mult": "Veces lo habitual", "s_err_bubble": "El múltiplo debe ser mayor que 1 y como máximo 10.", "bubble_fast": "{provider} gasta tokens más rápido de lo habitual", "s_admin_key": "Clave de Admin API",
     "s_wait_sec": "Avisos de sesión de Claude Code", "s_wait_alert": "Avisar cuando espera aprobación",
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
-    "wait_n": "Esperando {n}", "done_n": "Terminado {n}",
+    "wait_n": "⏳ Espera {n}", "done_n": "✓ Listo {n}",
+    "sess_bubble_wait": "Claude Code te está esperando", "sess_bubble_done": "Claude Code terminó su trabajo",
+    "sess_bubble_wait_n": "{n} sesiones de Claude Code te esperan", "sess_bubble_done_n": "{n} sesiones de Claude Code terminaron",
+    "sess_bubble_mixed": "Claude Code: espera {w} · listo {d}",
+    "sess_wait": "esperándote", "sess_done": "terminado", "sess_ago_now": "ahora",
+    "sess_ago_min": "hace {n} min", "sess_ago_hour": "hace {n} h",
+    "s_auto_hint": "Para traer la pestaña del terminal al frente, permite Token Pet en Ajustes del Sistema › Privacidad y seguridad › Automatización.",
     "menu_wait_folder": "⏳ Esperando aprobación · {name}",
     "s_err_hooks": "No se pudo modificar ~/.claude/settings.json (puede que no sea JSON válido); no se guardó nada.",
     "s_budget": "Presupuesto API ($)", "s_save": "Guardar", "s_language": "Idioma",
@@ -1807,7 +1833,8 @@ SETTINGS_OWNED_KEYS = ("pet", "lang", "mode", "admin_key", "api_budget",
                        "show_claude", "claude_gauges", "show_codex", "codex_mode",
                        "codex_gauges", "openai_admin_key", "codex_budget",
                        "show_gemini", "gemini_gauges", "wait_alert", "done_alert",
-                       "reset_react", "weekly_pace", "leftover_alert", "leftover_hours", "leftover_pct")
+                       "reset_react", "usage_bubble", "usage_bubble_mult", "leftover_alert",
+                       "leftover_hours", "leftover_pct")
 
 
 def _config_lock_path():
@@ -1941,7 +1968,7 @@ def _gemini_gauge_list(value):
 # 시험할 수가 없어서, 검증과 반영을 이렇게 떼어 놓는다.
 # 폼 키: pet, lang, mode, admin_key, api_budget, spike_mult, greet,
 #        show_claude, claude_gauges, show_codex, codex_mode, codex_gauges,
-#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, reset_react, weekly_pace,
+#        openai_admin_key, codex_budget, show_gemini, gemini_gauges, reset_react, usage_bubble,
 #        leftover_alert, leftover_hours, leftover_pct
 def plan_settings_save(base_cfg, form):
     """폼 → (plan, error). 전부 통과해야 plan 이 나온다(부분 적용은 존재 불가).
@@ -1970,6 +1997,15 @@ def plan_settings_save(base_cfg, form):
         if hours is None or pct is None:
             return None, t("s_err_leftover")
         leftover = {"leftover_hours": hours, "leftover_pct": pct}
+    # 토큰 소비 말풍선(TOK-118)의 배수 — 1 보다 크고 10 이하. 못 쓰면 저장 전체를 거절한다.
+    if "usage_bubble_mult" in form:
+        try:
+            mult = float(str(form.get("usage_bubble_mult")).strip())
+        except (TypeError, ValueError):
+            mult = None
+        if mult is None or not math.isfinite(mult) or not (BURN_MULT_MIN < mult <= BURN_MULT_MAX):
+            return None, t("s_err_bubble")
+        leftover["usage_bubble_mult"] = mult
     # 설정 창이 소유한 키만 가져온다 — 통째로 쓰면 드래그(x/y)·크기(scale)가
     # 그 사이 디스크에 쓴 값을 시작 스냅샷으로 되돌린다.
     draft = {k: base_cfg[k] for k in SETTINGS_OWNED_KEYS if k in base_cfg}
@@ -1980,7 +2016,7 @@ def plan_settings_save(base_cfg, form):
         if key in form:
             draft[key] = "api" if form[key] == "api" else "sub"
     for key in ("greet", "show_claude", "show_codex", "show_gemini", "wait_alert", "done_alert",
-                "reset_react", "weekly_pace", "leftover_alert"):
+                "reset_react", "usage_bubble", "leftover_alert"):
         if key in form:
             draft[key] = bool(form[key])
     if "claude_gauges" in form:
@@ -2061,6 +2097,11 @@ WAIT_FOLDER_MAX = 40           # 메뉴에 보일 폴더 이름의 최대 글자
 WAIT_FOLDER_MENU_MAX = 8       # 메뉴 맨 위에 올릴 폴더 줄 수 상한
 WAIT_FOLDER_SCAN_BYTES = 65536 # 기록 파일의 끝(없으면 앞)에서 cwd 를 찾을 때 읽는 양
 _WAIT_MSG_RE = re.compile(r"tokenpet1 (wait|resume|done|end) ([A-Za-z0-9_-]{1,128})")
+# 새 형식(TOK-118): 세션이 어디서 도는지도 함께 — Orca 터미널 handle, 터미널 앱(TERM_PROGRAM), 제어 터미널
+# (macOS 는 ps 의 tty 이름, Windows 는 "p<Claude Code 프로세스 번호>"). 모르면 "-". 메모리에서만 쓴다.
+WAIT_HOOK_MAGIC2 = "tokenpet2"
+_WAIT_MSG2_RE = re.compile(r"tokenpet2 (wait|resume|done|end) ([A-Za-z0-9_-]{1,128}) "
+                           r"(-|[A-Za-z0-9_-]{1,128}) (-|[A-Za-z0-9._-]{1,64}) (-|[A-Za-z0-9]{1,32})")
 
 
 def claude_settings_path(home=None):
@@ -2080,16 +2121,27 @@ def wait_hook_command(kind, platform=None, port=WAIT_HOOK_PORT):
     platform = platform or sys.platform
     port = int(port)
     if platform == "win32":
+        # 어디서 도는지(TOK-118): Orca handle, 터미널(Windows Terminal 이면 WindowsTerminal, 아니면 "-" — 창은 프로세스
+        # 사슬로 찾으므로 TERM_PROGRAM 은 쓰지 않는다), 이 훅을 띄운 Claude Code 의 프로세스 번호("p<번호>").
         return ("$ErrorActionPreference='SilentlyContinue'; $t=[Console]::In.ReadToEnd(); "
-                "if($t -match '\"session_id\"\\s*:\\s*\"([A-Za-z0-9_-]{1,128})\"'){ "
+                "if($t -match '\"session_id\"\\s*:\\s*\"([A-Za-z0-9_-]{1,128})\"'){ $s=$Matches[1]; "
+                "$h=$env:ORCA_TERMINAL_HANDLE; if($h -notmatch '^[A-Za-z0-9_-]{1,128}$'){$h='-'}; "
+                "$g='-'; if($env:WT_SESSION){$g='WindowsTerminal'}; "
+                "$y='p'+(gcim Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; "
                 "$u=New-Object System.Net.Sockets.UdpClient; "
-                "$b=[Text.Encoding]::ASCII.GetBytes('%s %s '+$Matches[1]); "
+                "$b=[Text.Encoding]::ASCII.GetBytes('%s %s '+$s+' '+$h+' '+$g+' '+$y); "
                 "[void]$u.Send($b,$b.Length,'127.0.0.1',%d); $u.Close() }; exit 0 # %s"
-                % (WAIT_HOOK_MAGIC, kind, port, WAIT_HOOK_MARK))
+                % (WAIT_HOOK_MAGIC2, kind, port, WAIT_HOOK_MARK))
     return ("s=$(LC_ALL=C /usr/bin/grep -o '\"session_id\"[[:space:]]*:[[:space:]]*\"[A-Za-z0-9_-]*\"' "
             "| /usr/bin/head -n 1 | LC_ALL=C /usr/bin/sed 's/.*\"\\([A-Za-z0-9_-]\\{1,128\\}\\)\"$/\\1/'); "
-            "[ -n \"$s\" ] && printf '%s %s %%s' \"$s\" | /usr/bin/nc -u -w 1 127.0.0.1 %d >/dev/null 2>&1; "
-            "exit 0 # %s" % (WAIT_HOOK_MAGIC, kind, port, WAIT_HOOK_MARK))
+            # 어디서 도는지(TOK-118): Orca handle·제어 터미널은 모양이 틀리면 "-", 터미널 앱 이름은 허용 글자만 남긴다.
+            "h=\"$ORCA_TERMINAL_HANDLE\"; case \"$h\" in ''|*[!A-Za-z0-9_-]*) h=-;; esac; "
+            "g=$(printf %%s \"$TERM_PROGRAM\" | LC_ALL=C /usr/bin/tr -cd 'A-Za-z0-9._-' | /usr/bin/cut -c1-64); "
+            "y=$(/bin/ps -o tty= -p \"$PPID\" 2>/dev/null | LC_ALL=C /usr/bin/tr -d ' '); "
+            "case \"$y\" in ''|*[!A-Za-z0-9]*) y=-;; esac; "
+            "[ -n \"$s\" ] && printf '%s %s %%s %%s %%s %%s' \"$s\" \"$h\" \"${g:--}\" \"$y\" "
+            "| /usr/bin/nc -u -w 1 127.0.0.1 %d >/dev/null 2>&1; "
+            "exit 0 # %s" % (WAIT_HOOK_MAGIC2, kind, port, WAIT_HOOK_MARK))
 
 
 def wait_hook_handler(kind, platform=None, port=WAIT_HOOK_PORT):
@@ -2122,7 +2174,7 @@ def wait_hook_preview(platform=None):
         by_kind.setdefault(kind, []).append(event + ("(%s)" % matcher if matcher else ""))
     for kind in WAIT_KINDS:
         lines.append("%s → %s" % (", ".join(by_kind.get(kind, ())), kind))
-    lines.append(wait_hook_command("wait", platform).replace(" wait ", " <kind> "))
+    lines.append(wait_hook_command("wait", platform).replace(" wait ", " <kind> ", 1))
     return "\n".join(lines)
 
 
@@ -2456,15 +2508,20 @@ def wait_hooks_save(prev_runtime, updates, path=None, platform=None, tr=None):
 
 
 def parse_wait_message(data):
-    """UDP 한 줄 → (종류, 세션 id) 또는 None. 모양이 정확히 맞을 때만 받는다."""
-    if not isinstance(data, (bytes, bytearray)) or len(data) > 256:
+    """UDP 한 줄 → (종류, 세션 id, Orca handle, 터미널 앱, 제어 터미널) 또는 None. 모르는 칸은 None.
+    모양이 정확히 맞을 때만 받는다. 옛 형식(tokenpet1 종류 세션)도 받는다."""
+    if not isinstance(data, (bytes, bytearray)) or len(data) > 512:
         return None
     try:
         s = bytes(data).decode("ascii").strip()
     except UnicodeDecodeError:
         return None
+    m = _WAIT_MSG2_RE.fullmatch(s)
+    if m:
+        h, term, tty = (None if v == "-" else v for v in m.group(3, 4, 5))
+        return (m.group(1), m.group(2), h, term, tty)
     m = _WAIT_MSG_RE.fullmatch(s)
-    return (m.group(1), m.group(2)) if m else None
+    return (m.group(1), m.group(2), None, None, None) if m else None
 
 
 def wait_folder_label(cwd):
@@ -2558,13 +2615,18 @@ class WaitBoard:
         self._waved = set()          # 이미 손을 흔든 (sid, since)
         self._jumped = set()         # 이미 뛴 (sid, since)
         self._folder = {}            # (sid, since) → 폴더 이름 또는 None(찾았지만 모름)
+        self._where = {}             # sid → {"handle", "term", "tty"} — 누르면 데려갈 곳(TOK-118, 메모리만)
+        self._said = set()           # 이미 말풍선으로 알린 (sid, since)
 
-    def note(self, kind, sid, now):
+    def note(self, kind, sid, now, handle=None, term=None, tty=None):
         with self._lock:
             if kind == "end":
                 self._s.pop(sid, None)
+                self._where.pop(sid, None)
                 self._drop_folders()
                 return
+            if handle or term or tty:
+                self._where[sid] = {"handle": handle, "term": term, "tty": tty}
             cur = self._s.get(sid)
             state = {"wait": "wait", "resume": "run", "done": "done"}.get(kind)
             if state is None:
@@ -2578,9 +2640,11 @@ class WaitBoard:
             self._drop_folders()
 
     def _drop_folders(self):
-        live = {(sid, t0) for sid, (st, t0) in self._s.items() if st == "wait"}
+        live = {(sid, t0) for sid, (st, t0) in self._s.items() if st in ("wait", "done")}
         for k in [k for k in self._folder if k not in live]:
             del self._folder[k]
+        for sid in [sid for sid in self._where if sid not in self._s]:
+            del self._where[sid]
 
     def clear(self):
         with self._lock:
@@ -2589,6 +2653,8 @@ class WaitBoard:
             self._waved.clear()
             self._jumped.clear()
             self._folder.clear()
+            self._where.clear()
+            self._said.clear()
 
     def waiting_folders(self, now, wait_on=True, resolve=None):
         """보이는 대기의 [(폴더 이름, 세션 수)] — 대기가 시작된 순서, 같은 이름은 하나로. 모르는 폴더는 뺀다.
@@ -2646,10 +2712,343 @@ class WaitBoard:
                 if v not in self._jumped:
                     jump = True
                     self._jumped.add(v)
+            new_wait = [sid for sid, t0 in sorted(visible, key=lambda v: v[1]) if (sid, t0) not in self._said]
+            new_done = [sid for sid, t0 in sorted(fresh_done, key=lambda v: v[1]) if (sid, t0) not in self._said]
+            self._said.update(visible)
+            self._said.update(fresh_done)
             live = {(sid, t0) for sid, (_st, t0) in self._s.items()}
             self._waved &= live
             self._jumped &= live
-            return {"wait": len(visible), "done": len(fresh_done), "wave": wave, "jump": jump}
+            self._said &= live
+            return {"wait": len(visible), "done": len(fresh_done), "wave": wave, "jump": jump,
+                    "new_wait": new_wait, "new_done": new_done}
+
+    def sessions(self, now, done_on=False, wait_on=True, resolve=None):
+        """보이는 대기와 막 끝난 세션 → [{"sid","state","since","folder","handle","term","tty"}], 대기 먼저·최근 것 먼저.
+        폴더는 세션 하나에 한 번만 찾는다(잠금 밖에서). 전부 메모리에만 있다."""
+        resolve = resolve or wait_session_folder
+        with self._lock:
+            rows = [(sid, st, t0) for sid, (st, t0) in self._s.items()
+                    if (wait_on and st == "wait" and now - t0 >= WAIT_GRACE_SEC)
+                    or (done_on and st == "done" and 0 <= now - t0 < DONE_SHOW_SEC)]
+            todo = [(sid, t0) for sid, _st, t0 in rows if (sid, t0) not in self._folder]
+        found = {}
+        for sid, t0 in todo:
+            try:
+                found[(sid, t0)] = resolve(sid)
+            except Exception:
+                found[(sid, t0)] = None
+        with self._lock:
+            for k, name in found.items():
+                cur = self._s.get(k[0])
+                if cur is not None and cur[1] == k[1]:
+                    self._folder[k] = name
+            out = []
+            for sid, st, t0 in rows:
+                w = self._where.get(sid) or {}
+                out.append({"sid": sid, "state": st, "since": t0,
+                            "folder": self._folder.get((sid, t0), found.get((sid, t0))),
+                            "handle": w.get("handle"), "term": w.get("term"), "tty": w.get("tty")})
+        out.sort(key=lambda r: (r["state"] != "wait", -r["since"]))
+        return out
+
+
+# ── 승인 대기·작업 끝 말풍선과 "누르면 그 세션으로"(TOK-118) ──────────────────────────────────────────
+SESSION_BUBBLE_FOLDER_MAX = 16      # 말풍선에 붙는 폴더 이름의 최대 글자 수(넘으면 …)
+SESSION_LIST_MAX = 12               # 누르면 뜨는 목록의 줄 수 상한
+# TERM_PROGRAM → 앞으로 띄울 앱(macOS). 정확한 탭을 찾을 수 있는 것은 Terminal·iTerm 둘이다.
+SESSION_TERM_APPS = {
+    "Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code",
+    "ghostty": "Ghostty", "WarpTerminal": "Warp", "WezTerm": "WezTerm", "Hyper": "Hyper",
+    "Tabby": "Tabby", "zed": "Zed", "cursor": "Cursor",
+}
+# Windows: Claude Code 의 부모 사슬에서 창을 가진 이 프로그램을 만나면 그 창을 앞으로.
+SESSION_WIN_HOSTS = ("windowsterminal.exe", "code.exe", "cursor.exe", "wezterm-gui.exe", "alacritty.exe",
+                     "conemu64.exe", "conemu.exe", "mintty.exe", "tabby.exe", "hyper.exe", "orca.exe")
+SESSION_AUTOMATION = {"denied": False}   # macOS 가 자동화(Apple 이벤트)를 거절했다 — 설정 창 안내 한 줄
+
+
+def _bubble_folder(name):
+    if not name:
+        return None
+    name = str(name)
+    return name if len(name) <= SESSION_BUBBLE_FOLDER_MAX else name[:SESSION_BUBBLE_FOLDER_MAX - 1] + "…"
+
+
+def session_bubble_text(wait_folders, done_folders):
+    """새로 답을 기다리기 시작한 세션들과 막 끝난 세션들의 폴더 이름(모르면 None) → 말풍선 한 줄 또는 None.
+    여럿이 한꺼번이면 하나로 묶는다."""
+    w, d = list(wait_folders or ()), list(done_folders or ())
+    if w and d:
+        return t("sess_bubble_mixed").format(w=len(w), d=len(d))
+    if len(w) > 1:
+        return t("sess_bubble_wait_n").format(n=len(w))
+    if len(d) > 1:
+        return t("sess_bubble_done_n").format(n=len(d))
+    if not (w or d):
+        return None
+    text = t("sess_bubble_wait" if w else "sess_bubble_done")
+    name = _bubble_folder((w or d)[0])
+    return text + (SUMMARY_SEP + name if name else "")
+
+
+def session_jump_plan(sessions):
+    """누른 순간의 세션들 → None(아무것도) | ("go", 세션) | ("list", 세션들)."""
+    sessions = list(sessions or ())
+    if not sessions:
+        return None
+    if len(sessions) == 1:
+        return ("go", sessions[0])
+    return ("list", sessions[:SESSION_LIST_MAX])
+
+
+def _session_ago(now, since):
+    sec = max(0.0, float(now) - float(since))
+    if sec < 60:
+        return t("sess_ago_now")
+    if sec < 3600:
+        return t("sess_ago_min").format(n=int(sec // 60))
+    return t("sess_ago_hour").format(n=int(sec // 3600))
+
+
+def session_list_titles(sessions, now):
+    """목록 줄들: "폴더 · 상태 · 얼마 전". 폴더를 모르면 Claude Code."""
+    return ["%s · %s · %s" % (s.get("folder") or "Claude Code",
+                              t("sess_wait" if s.get("state") == "wait" else "sess_done"),
+                              _session_ago(now, s.get("since", now)))
+            for s in sessions]
+
+
+def _applescript_str(v):
+    """AppleScript 문자열 하나 — 역슬래시와 따옴표를 이스케이프한다."""
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def session_tty_path(tty):
+    """ps 의 tty 이름(ttys003) → /dev/ttys003. 모양이 틀리면 None."""
+    if not isinstance(tty, str) or not re.fullmatch(r"[A-Za-z0-9]{1,32}", tty) or tty.startswith("p") and tty[1:].isdigit():
+        return None
+    return "/dev/" + tty
+
+
+def session_tab_script(app, tty_path):
+    """Terminal·iTerm 에서 tty 가 같은 탭(세션)을 골라 그 창을 맨 앞으로 하는 AppleScript, 또는 None.
+    찾으면 "ok", 없으면 "none" 을 돌려준다."""
+    q = _applescript_str(tty_path)
+    if app == "Terminal":
+        return ('tell application "Terminal"\n'
+                '  repeat with w in windows\n'
+                '    repeat with tb in tabs of w\n'
+                '      if tty of tb is %s then\n'
+                '        set selected of tb to true\n'
+                '        set index of w to 1\n'
+                '        activate\n'
+                '        return "ok"\n'
+                '      end if\n'
+                '    end repeat\n'
+                '  end repeat\n'
+                'end tell\n'
+                'return "none"' % q)
+    if app == "iTerm":
+        return ('tell application "iTerm2"\n'
+                '  repeat with w in windows\n'
+                '    repeat with tb in tabs of w\n'
+                '      repeat with se in sessions of tb\n'
+                '        if tty of se is %s then\n'
+                '          select w\n'
+                '          tell tb to select\n'
+                '          tell se to select\n'
+                '          activate\n'
+                '          return "ok"\n'
+                '        end if\n'
+                '      end repeat\n'
+                '    end repeat\n'
+                '  end repeat\n'
+                'end tell\n'
+                'return "none"' % q)
+    return None
+
+
+def find_orca_cli():
+    """PATH 의 orca CLI(없으면 None)."""
+    return shutil.which("orca")
+
+
+def session_go_plan(s, platform=None, orca=None):
+    """세션 하나 → 해 볼 단계들 [(역할, argv)]. 역할:
+      switch  Orca 터미널로 바꾸기 — 실패(닫힌 터미널 등)면 목록으로
+      front   switch 가 된 뒤 그 앱을 앞으로(실패해도 됨)
+      tab     정확한 탭으로 가는 AppleScript — "ok" 면 끝, "none"(닫혔다)이면 목록, 오류(권한 거절)면 다음 단계
+      app     그 앱을 앞으로 — 되면 끝
+      window  Windows: Claude Code 프로세스 번호에서 창을 찾아 앞으로 — argv 대신 번호
+    아무것도 없으면 [] (부른 쪽이 목록을 띄운다)."""
+    platform = platform or sys.platform
+    handle, term, tty = s.get("handle"), s.get("term"), s.get("tty")
+    if handle and orca:
+        steps = [("switch", [orca, "terminal", "switch", "--terminal", handle])]
+        if platform == "darwin":
+            steps.append(("front", ["/usr/bin/open", "-a", "Orca"]))
+        return steps
+    if platform == "win32":
+        if isinstance(tty, str) and re.fullmatch(r"p[0-9]{1,10}", tty):
+            return [("window", int(tty[1:]))]
+        return []
+    app = SESSION_TERM_APPS.get(term or "")
+    if not app:
+        return []
+    steps = []
+    path = session_tty_path(tty)
+    script = session_tab_script(app, path) if path else None
+    if script:
+        steps.append(("tab", ["/usr/bin/osascript", "-e", script]))
+    steps.append(("app", ["/usr/bin/open", "-a", app]))
+    return steps
+
+
+def session_go(s, run=None, platform=None, orca="find", focus=None):
+    """세션 하나로 데려간다 → True(그 창·앱을 앞으로 했다) / False(부른 쪽이 목록을 띄운다).
+    run 은 subprocess.run 모양, focus(pid) 는 Windows 창 찾기 — 시험은 대역을 넘긴다."""
+    run = run or subprocess.run
+    platform = platform or sys.platform
+    if orca == "find":
+        orca = find_orca_cli()
+    for role, argv in session_go_plan(s, platform, orca):
+        if role == "window":
+            try:
+                return bool((focus or win_focus_pid)(argv))
+            except Exception:
+                return False
+        try:
+            r = run(argv, capture_output=True, timeout=10, env=child_env(),
+                    **({"creationflags": _spawn_no_window_flags()} if platform == "win32" else {}))
+        except Exception as e:
+            _dbg("session go: step failed", role, type(e).__name__)
+            if role == "switch":
+                return False
+            continue
+        rc = getattr(r, "returncode", 1)
+        if role == "switch":
+            if rc != 0:
+                return False                   # 닫힌 터미널 — 조용히 목록으로
+            continue
+        if role == "front":
+            return True
+        if role == "tab":
+            out = (getattr(r, "stdout", b"") or b"")
+            out = out.decode("utf-8", "replace") if isinstance(out, bytes) else str(out)
+            if rc == 0 and out.strip() == "ok":
+                return True
+            if rc == 0:
+                return False                   # 그 탭이 없다(닫혔다) — 목록으로
+            SESSION_AUTOMATION["denied"] = True  # 자동화 권한 거절 등 — 앱까지만
+            continue
+        if role == "app":
+            return rc == 0
+    return False
+
+
+def win_window_for_pid(pid, procs, windows_of, console_window_of=None, depth=10):
+    """Windows: Claude Code 프로세스 번호 → 앞으로 띄울 창(HWND) 또는 None. 순수 — 시험은 대역을 넘긴다.
+    procs: {pid: (부모 pid, 실행 파일 이름)}. 부모 사슬을 올라가며 SESSION_WIN_HOSTS 의 창을 먼저 찾고,
+    없으면 그 프로세스의 콘솔 창(console_window_of)을 쓴다. explorer.exe 같은 남의 창은 고르지 않는다."""
+    seen, p = set(), pid
+    for _ in range(depth):
+        if p is None or p in seen or p not in procs:
+            break
+        seen.add(p)
+        ppid, name = procs[p]
+        if str(name).lower() in SESSION_WIN_HOSTS:
+            ws = windows_of(p)
+            if ws:
+                return ws[0]
+        p = ppid
+    if console_window_of is not None:
+        return console_window_of(pid) or None
+    return None
+
+
+def win_focus_pid(pid):
+    """Windows: win_window_for_pid 로 찾은 창을 앞으로 → True/False. 다른 플랫폼은 False."""
+    if sys.platform != "win32":
+        return False
+    import ctypes.wintypes as wt
+    k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
+
+    class PE(ctypes.Structure):
+        _fields_ = [("dwSize", wt.DWORD), ("cntUsage", wt.DWORD), ("th32ProcessID", wt.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_void_p), ("th32ModuleID", wt.DWORD),
+                    ("cntThreads", wt.DWORD), ("th32ParentProcessID", wt.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wt.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+    procs = {}
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)
+    if snap in (0, -1, ctypes.c_void_p(-1).value):
+        return False
+    try:
+        e = PE()
+        e.dwSize = ctypes.sizeof(PE)
+        ok = k32.Process32FirstW(snap, ctypes.byref(e))
+        while ok:
+            procs[int(e.th32ProcessID)] = (int(e.th32ParentProcessID), e.szExeFile)
+            ok = k32.Process32NextW(snap, ctypes.byref(e))
+    finally:
+        k32.CloseHandle(snap)
+
+    def windows_of(p):
+        found = []
+        proto = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+        def cb(hwnd, _l):
+            owner = wt.DWORD()
+            u32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value == p and u32.IsWindowVisible(hwnd) and not u32.GetWindow(hwnd, 4):
+                found.append(hwnd)
+            return True
+        u32.EnumWindows(proto(cb), 0)
+        return found
+
+    def console_window_of(p):
+        if not k32.AttachConsole(int(p)):
+            return None
+        try:
+            return k32.GetConsoleWindow() or None
+        finally:
+            k32.FreeConsole()
+
+    hwnd = win_window_for_pid(pid, procs, windows_of, console_window_of)
+    if not hwnd:
+        return False
+    try:
+        u32.AllowSetForegroundWindow(-1)
+        if u32.IsIconic(hwnd):
+            u32.ShowWindow(hwnd, 9)                  # SW_RESTORE
+        fg = u32.GetForegroundWindow()
+        ft = u32.GetWindowThreadProcessId(fg, None)
+        me = k32.GetCurrentThreadId()
+        attached = bool(ft) and ft != me and u32.AttachThreadInput(me, ft, True)
+        try:
+            u32.BringWindowToTop(hwnd)
+            ok = bool(u32.SetForegroundWindow(hwnd))
+        finally:
+            if attached:
+                u32.AttachThreadInput(me, ft, False)
+        return ok
+    except Exception:
+        return False
+
+
+def upgrade_wait_hooks(runtime, path=None, platform=None):
+    """앱 시작 때: 알림을 켠 사용자의 settings.json 에 옛 형식(tokenpet1) Token Pet 줄이 있으면 새 형식으로 바꾼다
+    → 썼는가. 다른 줄·글자는 그대로(install_wait_hooks 가 우리 줄만 빼고 다시 넣는다). 꺼져 있으면 열지도 않는다."""
+    if not wait_hooks_wanted(runtime):
+        return False
+    try:
+        _real, text, _bom, _raw = _settings_read(path or claude_settings_path())
+    except (OSError, UnicodeDecodeError):
+        return False
+    if not text or WAIT_HOOK_MAGIC + " " not in text or not wait_hooks_installed(path):
+        return False
+    ok, _err = install_wait_hooks(path, platform)
+    return bool(ok)
 
 
 def wait_summary_segment(n_wait, n_done):
@@ -2686,7 +3085,7 @@ def start_wait_listener(board, port=WAIT_HOOK_PORT, clock=None):
                 continue
             msg = parse_wait_message(data)
             if msg:
-                board.note(msg[0], msg[1], clock())
+                board.note(msg[0], msg[1], clock(), handle=msg[2], term=msg[3], tty=msg[4])
 
     threading.Thread(target=loop, daemon=True, name="wait-listener").start()
     return sock
@@ -6862,7 +7261,7 @@ def start_gemini_refresh(state, runtime=None):
 
 CLI_PROVIDERS = ("claude", "codex", "gemini")
 # 설정 창 오른쪽 칸의 탭(TOK-116, 연규님 결정 2026-12-17: 폭 820 유지, 알림은 탭으로). 창은 820 × 652 이고 오른쪽 칸
-# (440..820)은 "AI 연결"·"알림" 두 탭이다. 알림 탭에는 리셋 반응·남는 한도·주간 페이스(TOK-92·93·94)와
+# (440..820)은 "AI 연결"·"알림" 두 탭이다. 알림 탭에는 리셋 반응·남는 한도(TOK-92·93)·토큰 소비 말풍선(TOK-118)과
 # Claude Code 세션 알림(TOK-95)이 들어간다. 자리는 이 표 하나에서 두 포트가 함께 읽는다(AppKit 좌표: y 는 아래에서).
 SETTINGS_TABS = (("ai", "ai_sec"), ("alerts", "s_sec_alerts"))   # (탭 이름, 제목 TR 키) — 첫째가 처음 보이는 탭
 SETTINGS_TAB_X = 440
@@ -6875,11 +7274,13 @@ ALERTS_TAB_LAYOUT = (
     ("leftover_hours", "field", None, 670, 140, 60, 22),
     ("leftover_pct_label", "label", "s_leftover_pct", 460, 168, 200, 20),
     ("leftover_pct", "field", None, 670, 170, 60, 22),
-    ("weekly_pace", "check", "s_weekly_pace", 440, 198, SETTINGS_TAB_W, 22),
-    ("wait_head", "head", "s_wait_sec", 440, 240, SETTINGS_TAB_W, 20),
-    ("wait_alert", "check", "s_wait_alert", 440, 268, SETTINGS_TAB_W, 22),
-    ("done_alert", "check", "s_done_alert", 440, 292, SETTINGS_TAB_W, 22),
-    ("wait_note", "note", "s_wait_note", 440, 368, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px)
+    ("usage_bubble", "check", "s_usage_bubble", 440, 196, SETTINGS_TAB_W, 22),
+    ("usage_bubble_mult_label", "label", "s_usage_bubble_mult", 460, 224, 200, 20),
+    ("usage_bubble_mult", "field", None, 670, 226, 60, 22),
+    ("wait_head", "head", "s_wait_sec", 440, 256, SETTINGS_TAB_W, 20),
+    ("wait_alert", "check", "s_wait_alert", 440, 282, SETTINGS_TAB_W, 22),
+    ("done_alert", "check", "s_done_alert", 440, 306, SETTINGS_TAB_W, 22),
+    ("wait_note", "note", "s_wait_note", 440, 380, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px). 자동화가 거절되면 s_auto_hint
     ("wait_preview", "preview", None, 440, None, SETTINGS_TAB_W, None),
 )
 _SETTINGS_PREVIEW_BOTTOM = 12
@@ -12357,74 +12758,329 @@ def gemini_summary_segment(runtime, rows, auth_error=False, last_error=None, buc
     return None
 
 
-# ── 주간 한도 페이스(TOK-94) ───────────────────────────────────────────────────────────────
-# 서버가 준 두 값(주간 사용률 u, 리셋 시각 r)만 견준 **단어**. 숫자(고갈 시각·토큰 수)는 만들지 않는다.
-# e = 1 − (r − 지금) ÷ 7일, p = u ÷ (e × 100). 색·펫 표정은 건드리지 않는다.
-PACE_CYCLE_SEC = 7 * 86400    # 주기 길이 — 리셋 시각에서 7일을 거꾸로 센다(주기가 7일이 아닌 제공자는 틀린다)
-PACE_SLOW = 0.9               # p 가 이것보다 작으면 여유(초깃값)
-PACE_FAST = 1.2               # p 가 이것보다 크면 빠름(초깃값)
-PACE_QUIET_SEC = 86400        # 주기가 시작된 지 이만큼이 안 됐으면 적지 않는다(초반에는 값이 크게 튄다)
-PACE_QUIET_PCT = 10.0         # 사용률이 이것보다 낮으면 적지 않는다
+# ── 토큰 소비 말풍선(TOK-118) ─────────────────────────────────────────────────────────────
+# 연규님 결정(2026-12-21): 필에 붙던 주간 페이스 단어("여유·빠름", TOK-94)를 없애고, **이 컴퓨터의 토큰 소비**가
+# 평소보다 빨라지면 펫이 말풍선으로 한 번 말한다. 소비량은 급증 감지가 이미 읽는 로컬 로그(Claude Code, Codex)의
+# 가중 합계(_weigh_usage / _weigh_codex_usage 그대로)를 제공자별 **시간당 합계**로 묶은 것이다. Gemini 는 로컬 기록에
+# 읽을 수 있는 토큰 수가 없어서(Antigravity 의 대화 DB 안 문서화 안 된 바이너리뿐이다) 앱이 이미 읽는 agy /usage 값의
+# **변화량**(같은 리셋 주기 안에서 오른 %p)을 시간당 소비로 쌓는다 — 단위는 다르지만 '평소의 몇 배'는 같은 판정이다.
+# 저장하는 것은 시간당 합계와 마지막으로 말한 시각뿐이다(BURN_HISTORY_NAME). 본문·경로·세션 구분 값·모델 이름은 없다.
+# 아래 숫자는 명세 초깃값이다 — 연규님 결정에 따라 바꾼다.
+BURN_PROVIDERS = ("claude", "codex", "gemini")
+BURN_PROVIDER_NAMES = {"claude": "Claude Code", "codex": "Codex", "gemini": "Gemini"}
+BURN_HISTORY_NAME = "usage_hours.json"
+BURN_HISTORY_DAYS = 28          # 보관 기간
+BURN_RECENT_SEC = 3600          # '최근' = 지난 1시간
+BURN_USUAL_SKIP_SEC = 86400     # '평소'는 지난 날들 — 지난 24시간은 넣지 않는다(지금의 빠른 소비가 평소를 끌어올리지 않게)
+BURN_MIN_ACTIVE_HOURS = 24      # 활동한 시간이 이보다 적으면 판정하지 않는다
+BURN_MULT = 2.0                 # 최근 1시간 ≥ 평소 × 이것 (설정 usage_bubble_mult)
+BURN_MULT_MIN, BURN_MULT_MAX = 1.0, 10.0   # 설정 범위: 1 보다 크고 10 이하
+BURN_FLOOR = {"claude": 100000.0, "codex": 100000.0, "gemini": 2.0}   # 바닥값(가중 합계 / Gemini 는 %p)
+BURN_COOLDOWN_SEC = 3 * 3600    # 같은 제공자는 이만큼 안에 다시 말하지 않는다(재시작해도 — 시각을 파일에 둔다)
+BURN_SAVE_SEC = 300             # 시간당 합계는 이만큼에 한 번만 쓴다(말한 시각은 곧바로)
+BURN_GEMINI_SAME_RESET_SEC = 300   # 리셋 시각이 이만큼 안쪽으로 흔들리면 같은 주기
+_BURN_LOCK = threading.Lock()
+BURN_STATE = {}                 # 앱의 저장소(메모리) — 시험은 자기 dict 와 임시 path 를 넘긴다
 
 
-def weekly_pace(pct, reset, now):
-    """주간 게이지 하나 → "slow" | "normal" | "fast" | None(적지 않는다). 순수 함수.
+def burn_history_path(home=None):
+    """시간당 합계 파일 — ~/.claude_pet/usage_hours.json. 시험은 home 에 임시 폴더를 넘긴다."""
+    return os.path.join(home or USER_PET_HOME, BURN_HISTORY_NAME)
 
-    리셋 시각이 없거나 지났거나 7일보다 멀면(이번 주기를 셀 수 없다), 주기 시작 하루 안, 사용률 10 % 미만이면 None.
-    경계는 명세대로: p < 0.9 여유, 0.9 ≤ p ≤ 1.2 보통, p > 1.2 빠름."""
-    # datetime 이름에 기대지 않는다 — 창 없는 시험이 이 함수를 모듈 밖 스코프에서 돌린다.
-    if not _roam_valid_pct(pct) or getattr(reset, "tzinfo", None) is None:
-        return None
+
+def burn_hour(epoch):
+    """시각(epoch 초) → 그 시간의 시작(정시, UTC)."""
+    return int(float(epoch) // 3600) * 3600
+
+
+def _burn_epoch(ts):
     try:
-        left = (reset - now).total_seconds()
-    except (TypeError, AttributeError):
-        return None
-    if left <= 0 or left > PACE_CYCLE_SEC:
-        return None
-    elapsed = PACE_CYCLE_SEC - left
-    if elapsed < PACE_QUIET_SEC or float(pct) < PACE_QUIET_PCT:
-        return None
-    p = float(pct) / (elapsed / PACE_CYCLE_SEC * 100.0)
-    if p < PACE_SLOW:
-        return "slow"
-    return "fast" if p > PACE_FAST else "normal"
+        return ts.timestamp()
+    except AttributeError:
+        return float(ts)
 
 
-def pace_segment_marks(oauth, codex, gemini, provider, now, runtime=None, buckets=None):
-    """이 제공자 구간에 붙일 페이스 단어 → {"label": set(), "reset": set(), "pace": {화면 라벨: 단어}}, 없으면 None.
+def _burn_amount(row):
+    try:
+        v = float(row[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
 
-    대상은 **주간 게이지 하나**뿐이다(명세: 모델별 주간에 붙이면 필이 길어진다): Claude 의 _label_order 1 행,
-    codex_weekly, Gemini 묶음의 주간 버킷(gemini_gauge_class == "weekly"). 필과 같은 거르기(표시·API 모드 아님·
-    고른 게이지)를 하고, 설정 weekly_pace 가 꺼져 있으면 None. "보통"은 적지 않는다."""
+
+def _burn_prune(hours, now_epoch):
+    cut = burn_hour(now_epoch) - BURN_HISTORY_DAYS * 86400
+    return {h: v for h, v in hours.items() if h >= cut}
+
+
+def burn_merge_logs(hours, entries, since, now):
+    """로그 엔트리 (ts, 가중 합계, …) → 시간당 합계에 합친다. 로그가 덮는 시간(since 이후 첫 정시부터)은 로그가 정답이라
+    다시 세어 바꾸고(두 번 더하지 않는다), 그보다 오래된 저장값은 그대로, 28일 넘은 시간은 버린다."""
+    start = burn_hour(_burn_epoch(since) + 3599)          # since 가 든 시간은 반쪽이라 저장값을 둔다
+    now_e = _burn_epoch(now)
+    out = {int(h): float(v) for h, v in (hours or {}).items() if int(h) < start}
+    for row in entries or ():
+        amt = _burn_amount(row)
+        if amt is None:
+            continue
+        try:
+            t_ = _burn_epoch(row[0])
+        except (TypeError, ValueError):
+            continue
+        if t_ < start or t_ > now_e:
+            continue
+        h = burn_hour(t_)
+        out[h] = out.get(h, 0.0) + amt
+    return _burn_prune(out, now_e)
+
+
+def burn_recent(entries, now):
+    """지난 1시간(now − 1h, now]의 소비 합계."""
+    now_e = _burn_epoch(now)
+    total = 0.0
+    for row in entries or ():
+        amt = _burn_amount(row)
+        if amt is None:
+            continue
+        try:
+            t_ = _burn_epoch(row[0])
+        except (TypeError, ValueError):
+            continue
+        if now_e - BURN_RECENT_SEC < t_ <= now_e:
+            total += amt
+    return total
+
+
+def burn_usual(hours, now_epoch):
+    """평소 = 지난 날들(지난 24시간 제외)의 **활동한 시간**(합계 > 0)의 시간당 소비 **중위값**. 평균은 쓰지 않는다 —
+    튀는 시간 하나가 기준을 끌고 가지 않게(연규님 확정 2026-12-21). 활동 시간이 BURN_MIN_ACTIVE_HOURS 미만이면 None."""
+    edge = float(now_epoch) - BURN_USUAL_SKIP_SEC
+    vals = sorted(float(v) for h, v in (hours or {}).items() if v and v > 0 and int(h) + 3600 <= edge)
+    n = len(vals)
+    if n < BURN_MIN_ACTIVE_HOURS:
+        return None
+    mid = n // 2
+    return vals[mid] if n % 2 else (vals[mid - 1] + vals[mid]) / 2.0
+
+
+def burn_decide(recent, usual, mult, floor, last_spoke, now_epoch):
+    """최근 1시간이 평소 × 배수 이상이고 바닥값 이상이며, 같은 제공자가 3시간 안에 말하지 않았으면 True."""
+    if usual is None or recent is None or usual <= 0:
+        return False
+    if last_spoke is not None and float(now_epoch) - float(last_spoke) < BURN_COOLDOWN_SEC:
+        return False
+    return recent >= usual * float(mult) and recent >= float(floor)
+
+
+class GeminiBurnTracker:
+    """agy /usage 행 → 소비 사건 [(epoch, 오른 %p)]. 버킷마다 직전 값과 견준다: 같은 리셋 주기 안에서 오른 만큼만 소비다.
+    처음 보는 버킷은 기준만 잡고, 리셋(리셋 시각이 바뀜)과 줄어든 값은 0. 직전 값은 메모리에만 둔다."""
+
+    def __init__(self):
+        self._prev = {}
+
+    @staticmethod
+    def _same_reset(a, b):
+        if a is None or b is None:
+            return a is None and b is None
+        try:
+            return abs((a - b).total_seconds()) <= BURN_GEMINI_SAME_RESET_SEC
+        except (TypeError, AttributeError):
+            return False
+
+    def feed(self, rows, now_epoch):
+        total = 0.0
+        for row in rows or ():
+            try:
+                label, pct = str(row[0]), float(row[1])
+            except (TypeError, ValueError, IndexError):
+                continue
+            if not math.isfinite(pct):
+                continue
+            reset = row[2] if len(row) > 2 else None
+            prev = self._prev.get(label)
+            if prev is not None and self._same_reset(prev[1], reset) and pct > prev[0]:
+                total += pct - prev[0]
+            self._prev[label] = (pct, reset)
+        return [(float(now_epoch), total)] if total > 0 else []
+
+
+def burn_load(path):
+    """파일 → {"hours": {p: {정시: 합계}}, "spoke": {p: epoch}}. 없거나 깨졌으면 빈 것."""
+    out = {"hours": {}, "spoke": {}}
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return out
+    if not isinstance(data, dict):
+        return out
+    for p in BURN_PROVIDERS:
+        hrs = (data.get("hours") or {}).get(p) if isinstance(data.get("hours"), dict) else None
+        if isinstance(hrs, dict):
+            clean = {}
+            for k, v in hrs.items():
+                try:
+                    fv = float(v)
+                    if math.isfinite(fv) and fv >= 0:
+                        clean[int(k)] = fv
+                except (TypeError, ValueError):
+                    continue
+            out["hours"][p] = clean
+        sp = (data.get("spoke") or {}).get(p) if isinstance(data.get("spoke"), dict) else None
+        if isinstance(sp, (int, float)) and not isinstance(sp, bool) and math.isfinite(sp):
+            out["spoke"][p] = float(sp)
+    return out
+
+
+def burn_save(store, path):
+    """시간당 합계와 말한 시각만 쓴다 — 같은 폴더 임시 파일 → os.replace. 실패해도 앱은 그대로(다음에 다시)."""
+    data = {"v": 1,
+            "hours": {p: {str(int(h)): round(float(v), 3) for h, v in sorted((store.get("hours") or {})
+                                                                              .get(p, {}).items())}
+                      for p in BURN_PROVIDERS if (store.get("hours") or {}).get(p)},
+            "spoke": {p: float(v) for p, v in (store.get("spoke") or {}).items() if p in BURN_PROVIDERS}}
+    folder = os.path.dirname(path) or "."
+    try:
+        os.makedirs(folder, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".usage_hours.", dir=folder)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, separators=(",", ":"))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+        return True
+    except OSError:
+        return False
+
+
+def _burn_mult(runtime):
+    try:
+        m = float(runtime.get("usage_bubble_mult", BURN_MULT))
+    except (TypeError, ValueError):
+        return BURN_MULT
+    return m if math.isfinite(m) and BURN_MULT_MIN < m <= BURN_MULT_MAX else BURN_MULT
+
+
+def burn_tick(store, logs, gemini_rows, now, runtime=None, path=None, can_speak=True):
+    """새로고침 한 번 → 말풍선을 띄울 제공자 하나 또는 None. 기록(시간당 합계)은 설정과 상관없이 계속 쌓는다.
+
+    logs: {제공자: (엔트리, since) 또는 None(이번에 읽지 않음)}. gemini_rows: agy /usage 행(없으면 None).
+    한 번에 하나만 말한다(BURN_PROVIDERS 순서). 말풍선이 떠 있으면(can_speak False) 판정하지 않는다 — 다음 차례로 미룬다.
+    """
     rt = RUNTIME if runtime is None else runtime
-    if not config_bool(rt.get("weekly_pace"), True) or not provider_shown(rt, provider):
-        return None
-    buckets = GEMINI_BUCKETS if buckets is None else buckets
-    if provider == "claude":
-        if rt.get("mode") == "api" or not isinstance(oauth, list):
-            return None
-        rows = [r for r in filter_claude_rows(oauth, provider_gauges(rt, "claude")) or ()
-                if _label_order(str(r[0])) == 1]
-        shown = lambda lb: lb
-    elif provider == "codex":
-        if rt.get("codex_mode") == "api" or not isinstance(codex, list):
-            return None
-        rows = [r for r in filter_codex_rows(codex, provider_gauges(rt, "codex")) or ()
-                if r[0] == "codex_weekly"]
-        shown = lambda lb: t(lb)
-    else:
-        if not isinstance(gemini, list):
-            return None
-        rows = [r for r in filter_gemini_rows(gemini, provider_gauges(rt, "gemini"), buckets) or ()
-                if gemini_gauge_class(r[0], buckets) == "weekly"]
-        shown = lambda lb: gemini_row_label(lb, buckets)
-    words = {}
-    for row in rows:
-        kind = weekly_pace(row[1], row[2] if len(row) > 2 else None, now)
-        if kind in ("slow", "fast"):
-            words[shown(row[0])] = t("pace_" + kind)
-    return {"label": set(), "reset": set(), "pace": words} if words else None
+    path = path or burn_history_path()
+    now_e = _burn_epoch(now)
+    with _BURN_LOCK:
+        if not store.get("loaded"):
+            loaded = burn_load(path)
+            store["hours"] = loaded["hours"]
+            store["spoke"] = loaded["spoke"]
+            store["loaded"] = True
+            store.setdefault("recent", {})
+            store.setdefault("gem_events", [])
+            store.setdefault("saved_at", 0.0)
+        hours = store.setdefault("hours", {})
+        spoke = store.setdefault("spoke", {})
+        recent = store.setdefault("recent", {})
+        for p, val in (logs or {}).items():
+            if p not in ("claude", "codex") or val is None:
+                continue
+            entries, since = val
+            hours[p] = burn_merge_logs(hours.get(p), entries, since, now)
+            recent[p] = burn_recent(entries, now)
+        if isinstance(gemini_rows, list):
+            tracker = store.get("gem_tracker")
+            if tracker is None:
+                tracker = store["gem_tracker"] = GeminiBurnTracker()
+            events = store.setdefault("gem_events", [])
+            g = dict(hours.get("gemini") or {})
+            for t_, d in tracker.feed(gemini_rows, now_e):
+                events.append((t_, d))
+                h = burn_hour(t_)
+                g[h] = g.get(h, 0.0) + d
+            store["gem_events"] = [(t_, d) for t_, d in events if now_e - BURN_RECENT_SEC < t_ <= now_e]
+            hours["gemini"] = _burn_prune(g, now_e)
+            recent["gemini"] = sum(d for _t, d in store["gem_events"])
+        chosen = None
+        if can_speak and config_bool(rt.get("usage_bubble"), True):
+            mult = _burn_mult(rt)
+            for p in BURN_PROVIDERS:
+                if p not in recent or not provider_shown(rt, p):
+                    continue
+                if burn_decide(recent.get(p), burn_usual(hours.get(p), now_e), mult,
+                               BURN_FLOOR.get(p, 0.0), spoke.get(p), now_e):
+                    spoke[p] = now_e
+                    chosen = p
+                    break
+        if chosen or now_e - float(store.get("saved_at", 0.0)) >= BURN_SAVE_SEC:
+            if burn_save(store, path):
+                store["saved_at"] = now_e
+        return chosen
 
+
+def burn_backfill_due(store):
+    """앱을 켠 뒤 처음 한 번, 시간당 합계가 비어 있으면 로그에 남은 과거분(28일)으로 채울 차례인가. 한 번만 True."""
+    if store.get("backfilled"):
+        return False
+    store["backfilled"] = True
+    return not any(burn_load(store.get("path") or burn_history_path())["hours"].values())
+
+
+def burn_refresh_step(store, state, rows, codex_entries, now_utc, can_speak=True):
+    """새로고침 워커가 부르는 한 단계(두 포트 공통) → 말할 제공자 또는 None. 앱의 state 훅(usage_burn)만 부른다.
+    codex_entries 가 None 이면 이번 패스는 Codex 로그를 읽지 않았다. 처음 한 번은 로그의 과거분(28일)으로 채운다."""
+    since = now_utc - timedelta(days=7)
+    logs = {"claude": (rows, since)}
+    if codex_entries is not None:
+        logs["codex"] = (codex_entries, since)
+    if burn_backfill_due(store):
+        old = now_utc - timedelta(days=BURN_HISTORY_DAYS)
+        logs["claude"] = (parse_usage_entries(old), old)
+        if codex_entries is not None:
+            logs["codex"] = (parse_codex_entries(old), old)
+    return burn_tick(store, logs, state.get("gemini"), now_utc, can_speak=can_speak)
+
+
+def burn_bubble_text(provider):
+    """말풍선 문구 — 제공자 이름이 앞, 숫자 없이: "Claude Code 토큰 소비가 평소보다 빨라요"."""
+    return t("bubble_fast").format(provider=BURN_PROVIDER_NAMES.get(provider, provider))
+
+
+# ── 말풍선(일반 부품, TOK-118) — 펫이 몇 초 말하는 한 줄. 다른 알림(남는 한도·승인 대기)도 쓸 수 있게 문구만 받는다.
+# 필 자리에 그 한 줄을 대신 그린다(그리기·폭·창 맞춤은 필과 같은 길). 누르면 바로 닫힌다. 시스템 알림·소리는 없다.
+BUBBLE_SHOW_SEC = 8.0
+BUBBLE_MAX_W = 440          # 말풍선 문구가 한 줄로 들어가야 하는 폭 — 네 언어를 실제 글꼴로 재서 시험이 지킨다.
+                            # Windows 는 같은 11pt 가 약 1.4배 넓다(Qt 실측: es Claude 367px). 필 폭의 상한은 화면이라
+                            # 이 값은 '한 줄 말풍선이 지나치게 길어지지 않게' 하는 선이다(최소 화면 1366 폭 안).
+SESSION_BUBBLE_MAX_W = BUBBLE_MAX_W   # 승인 대기·작업 끝 말풍선도 같은 폭 안에(TOK-118)
+BUBBLE_BG = "#F2F2F7"
+BUBBLE_FG = "#1C1C1F"
+
+
+def bubble_show(state, text, now, sec=None, kind=None):
+    """state 에 말풍선 하나를 띄운다(앞의 것은 바뀐다). now 는 단조 시계. kind="sessions" 면 누를 때 그 세션으로 간다."""
+    state["bubble"] = {"text": str(text), "until": float(now) + float(BUBBLE_SHOW_SEC if sec is None else sec),
+                       "kind": kind}
+
+
+def bubble_segment(state, now):
+    """지금 떠 있는 말풍선 → ("bubble", 문구), 없거나 시간이 지났으면 None."""
+    b = state.get("bubble")
+    if not b or float(now) >= float(b.get("until", 0.0)):
+        return None
+    return ("bubble", b.get("text", ""))
+
+
+def bubble_dismiss(state):
+    state["bubble"] = None
 
 
 def settings_cache_resets(prev, new):
@@ -12471,6 +13127,7 @@ SUMMARY_COLORS = {
     # 헷갈리지 않게 그 계열이 아닌 하늘색. sub_hi 는 리셋 줄 안의 run 이라 리셋 줄 글꼴을 따른다(summary_sub_line).
     "accent": "#64D2FF",
     "sub_hi": "#64D2FF",
+    "bubble": "#1C1C1F",      # 말풍선(TOK-118) 글자 — 밝은 말풍선 바탕(BUBBLE_BG) 위의 어두운 글자
 }
 # 리셋 줄(작은 글꼴)을 이루는 run 종류. 줄이 전부 이 종류면 리셋 줄이다 — 그리기와 폭 재기가 같은 판정을 쓴다.
 SUMMARY_SUB_KINDS = frozenset(("sub", "sub_hi"))
@@ -12520,8 +13177,9 @@ def _summary_segment_runs(kind, payload, tr, reset_prefix=True, marks=None):
     """
     hi_label = set((marks or {}).get("label") or ())
     hi_reset = set((marks or {}).get("reset") or ())
-    # 주간 페이스(TOK-94) — {화면 라벨: 단어}. 그 게이지의 남은시간 뒤에 단어 하나를 리셋 줄 색(sub)으로 붙인다.
-    pace_words = dict((marks or {}).get("pace") or {})
+    if kind == "bubble":
+        # 말풍선(TOK-118) — 펫이 하는 말 한 줄. 사용량 숫자와 섞지 않는다.
+        return [(str(payload), "bubble")], []
     if kind == "exact":
         main, sub, last_reset = [], [], None
         for row in payload:
@@ -12549,9 +13207,6 @@ def _summary_segment_runs(kind, payload, tr, reset_prefix=True, marks=None):
                 # 구간 사이 구분자는 조립하는 쪽이 이미 넣는다.
                 sub.append((f"{shown} {reset_text}", "sub_hi" if shown in hi_reset else "sub"))
             last_reset = reset_text or last_reset
-            if pace_words.get(shown) and sub:
-                sub.append((SUMMARY_SEP, "sub"))
-                sub.append((pace_words[shown], "sub"))
         return main, sub
     if kind == "cost":
         today, month, budget = (tuple(payload) + (None, None))[:3]
@@ -13524,6 +14179,22 @@ def run_gui():
                     tk.refresh_(None)           # 사용량 즉시 갱신
                 return
             loc = self.convertPoint_fromView_(event.locationInWindow(), None)
+            # 말풍선(TOK-118)을 누르면 바로 닫힌다 — 그 클릭은 다른 뜻을 갖지 않는다.
+            # 세션 말풍선이나 필의 대기·완료를 누르면 그 세션으로(TOK-118) — 하나면 바로, 여럿이면 목록.
+            bub_on = bool((state.get("bubble_summary") or (lambda: None))())
+            pr = self.pillRect() if (bub_on or any(state.get("wait_counts") or ())) else None
+            on_pill = bool(pr) and pr[0] <= loc.x <= pr[0] + pr[2] and pr[1] <= loc.y <= pr[1] + pr[3]
+            if on_pill and bub_on:
+                kind = (state.get("bubble") or {}).get("kind")
+                state["bubble"] = None          # bubble_dismiss 와 같다(창 없는 시험의 스코프에 모듈 이름을 늘리지 않는다)
+                state["repaint"] = True
+                self.setNeedsDisplay_(True)
+                if kind == "sessions" and state.get("session_jump") is not None:
+                    state["session_jump"]()
+                return
+            if on_pill and any(state.get("wait_counts") or ()) and state.get("session_jump") is not None:
+                state["session_jump"]()
+                return
             bx, by = self.btnOrigin()
             if (loc.x - bx - BTN_R) ** 2 + (loc.y - by - BTN_R) ** 2 <= (BTN_R + 6) ** 2:
                 # 요약(래치) 중엔 그 방문 동안 접기 ↔ 펴기만 오가고 평소 선택은 그대로(RoamDisplay.toggle).
@@ -13939,6 +14610,9 @@ def run_gui():
         show_claude = provider_shown(RUNTIME, "claude")
         show_codex = provider_shown(RUNTIME, "codex")
         show_gemini = provider_shown(RUNTIME, "gemini")
+        # 말풍선(TOK-118)이 떠 있으면 필 자리는 그 한 줄이다. state 훅으로 받는다(wait_summary 와 같은 이유).
+        bubble_hook = state.get("bubble_summary")
+        bubble_seg = bubble_hook() if bubble_hook else None
         key = (RUNTIME["mode"], L["lang"], state.get("onboard"), id(stats), id(oauth), state["cost"],
                state["cost_month"], RUNTIME.get("api_budget"), bool(OAUTH_STATUS.get("auth_error")),
                bool(state.get("api_error")), bool(state.get("api_stale")),
@@ -13953,7 +14627,7 @@ def run_gui():
                bool(GEMINI_STATUS.get("auth_error")), GEMINI_STATUS.get("last_error"),
                state.get("wait_counts"),
                state.get("reset_marks_rev", 0),
-               RUNTIME.get("weekly_pace"),
+               bubble_seg,
                state.get("leftover_marks_rev", 0),
                int(_time.time() / 5))
         if _summary_memo["key"] == key:
@@ -14001,15 +14675,6 @@ def run_gui():
             codex_seg = attach_reset_marks(codex_seg, leftover_segment_marks(state, "codex"))
             gemini_seg = attach_reset_marks(gemini_seg, leftover_segment_marks(
                 state, "gemini", buckets=GEMINI_BUCKETS))
-        # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나. 서버 값 두 개(사용률·리셋 시각)만 견준다.
-        # 시각은 위의 now_utc 와 같은 곳(datetime.now)에서 읽는다 — 창 없는 시험이 시계를 바꿔 끼운다.
-        _now_p = datetime.now(timezone.utc)
-        segment = attach_reset_marks(segment, pace_segment_marks(
-            state["oauth"], None, None, "claude", _now_p, RUNTIME))
-        codex_seg = attach_reset_marks(codex_seg, pace_segment_marks(
-            None, state.get("codex"), None, "codex", _now_p, RUNTIME))
-        gemini_seg = attach_reset_marks(gemini_seg, pace_segment_marks(
-            None, None, state.get("gemini"), "gemini", _now_p, RUNTIME, buckets=GEMINI_BUCKETS))
         # Codex(또는 Gemini)만 쓰는 사용자에게 "Claude Code 미설치/로그인 필요"를 계속 들이밀지 않는다 —
         # Codex 행이 실제로 뜬다면(= 그 제공자를 켜서 쓰고 있다는 뜻) 온보딩 안내는 그 사람에게
         # 할 일이 없는 문구다(설치 버튼을 눌러도 되는 건 여전하지만, 강요할 이유가 없다).
@@ -14092,6 +14757,10 @@ def run_gui():
         wait_seg = wait_hook() if wait_hook else None
         if wait_seg:
             groups.insert(0, (None, [wait_seg]))
+        # 말풍선(TOK-118)은 몇 초 동안 필 자리를 통째로 쓴다 — 펫이 하는 말 한 줄, 마크 없음. 그 동안 상태 클릭은 없다.
+        if bubble_seg:
+            groups = [(None, [bubble_seg])]
+            state["summary_status"] = None
         # 폭을 **접기 전** 내용에서 정한다. 접은 뒤의 폭으로 정하면 영원히 안 커진다:
         # 접힘은 지금 예산에 맞춰 줄을 나누므로 결과는 언제나 예산 안이고, 그러면
         # "더 필요하다"는 신호가 나올 자리가 없다. 그래서 펼친 상태의 폭으로 창을 먼저
@@ -14261,10 +14930,31 @@ def run_gui():
         if not pill:
             return
         x, y, w, h = pill
-        C_PILL.set()
-        NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
-            NSMakeRect(x, y, w, h), SUMMARY_RADIUS, SUMMARY_RADIUS).fill()
         blocks, _tw, _th = roam_summary_text()
+        # 말풍선(TOK-118)인지는 그릴 줄이 말한다(run 종류 "bubble") — 이 함수는 창 없는 시험이 손으로 만든 스코프에서 돈다.
+        is_bubble = any(k == "bubble" for _pid, lines in blocks for line in lines for _t, k in line)
+        if is_bubble:
+            # 말풍선(TOK-118): 밝은 바탕 + 펫 쪽으로 꼬리. 꼬리는 펫과 필 사이 틈(GAP) 안에 그린다.
+            hexcolor(BUBBLE_BG).set()
+            NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+                NSMakeRect(x, y, w, h), SUMMARY_RADIUS, SUMMARY_RADIUS).fill()
+            px, py = view.petOrigin()
+            tx = (x + w - SUMMARY_RADIUS - 8) if px >= x + w / 2.0 else (x + SUMMARY_RADIUS + 8)
+            tail = NSBezierPath.bezierPath()
+            if y + h <= py + 1:          # 필이 펫 위(flipped: 작은 y) → 아래로 꼬리
+                tail.moveToPoint_(NSMakePoint(tx - 5, y + h - 0.5))
+                tail.lineToPoint_(NSMakePoint(tx, y + h + GAP - 1))
+                tail.lineToPoint_(NSMakePoint(tx + 5, y + h - 0.5))
+            else:                        # 필이 펫 아래 → 위로 꼬리
+                tail.moveToPoint_(NSMakePoint(tx - 5, y + 0.5))
+                tail.lineToPoint_(NSMakePoint(tx, y - GAP + 1))
+                tail.lineToPoint_(NSMakePoint(tx + 5, y + 0.5))
+            tail.closePath()
+            tail.fill()
+        else:
+            C_PILL.set()
+            NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+                NSMakeRect(x, y, w, h), SUMMARY_RADIUS, SUMMARY_RADIUS).fill()
         rows = [(pid, line) for pid, lines in blocks for line in lines]
         if not rows:
             return
@@ -14298,7 +14988,8 @@ def run_gui():
         mode = disp.mode(phase, state["show_panel"])
         # 승인 대기·끝남이 새로 보이면 접어 둔 필도 잠시 펼친다(도착 요약과 같은 모양, WAIT_PEEK_SEC).
         if (mode == DISPLAY_FOLDED and phase not in ("out", "jump", "follow")
-                and state.get("wait_peek_until", 0.0) > _time.monotonic()):
+                and (state.get("wait_peek_until", 0.0) > _time.monotonic()
+                     or (state.get("bubble_summary") or (lambda: None))())):   # 말풍선(TOK-118)도 접힌 필을 펼친다
             mode = DISPLAY_SUMMARY
         text_w, text_h = (roam_summary_text()[1:] if mode != DISPLAY_FOLDED else (0.0, SUMMARY_H))
         w_, h_ = roam_env()
@@ -14374,7 +15065,8 @@ def run_gui():
         # 남의 override(인사·점프·드래그 달리기)가 재생 중이면 출발하지 않고, 이동 중이면 선다
         blocked = (bool(state["hover"]) or (state["override"] is not None
                                             and state["override"] != state["roam_anim"])
-                   or bool((state.get("wait_counts") or (0, 0))[0]))   # 승인 대기 중엔 돌아다니지 않는다
+                   or bool((state.get("wait_counts") or (0, 0))[0])    # 승인 대기 중엔 돌아다니지 않는다
+                   or bool((state.get("bubble_summary") or (lambda: None))()))   # 말하는 동안(TOK-118)도 서 있는다
         busy = (bool(ui.get("panel")) or bool(state["menu_open"])
                 or bool(state["roam_hold"]) or bool(spike_info(state["stats"])))
         state["roam_hold"] = False
@@ -14415,9 +15107,77 @@ def run_gui():
     wait_board = WaitBoard()
     state["wait_counts"] = (0, 0)
     state["wait_summary"] = lambda: wait_summary_segment(*(state.get("wait_counts") or (0, 0)))
+    # 말풍선(TOK-118) — 필 자리에 몇 초 대신 그리는 한 줄(roam_summary_text 가 이 훅으로 읽는다)
+    state["bubble_summary"] = lambda: bubble_segment(state, _time.monotonic())
+    # 토큰 소비 기록·판정(TOK-118) — 워커가 이 훅으로만 부른다(창 없는 시험의 state 에는 없다)
+    state["usage_burn"] = lambda rows, codex_entries, now_utc: burn_refresh_step(
+        BURN_STATE, state, rows, codex_entries, now_utc,
+        can_speak=not bubble_segment(state, _time.monotonic()))
     # 우클릭 메뉴 맨 위의 폴더 이름(TOK-115) — 메뉴를 열 때만 판에 묻는다. 이름은 판(메모리)에만 있다.
     state["wait_folders"] = lambda: wait_folder_menu_titles(wait_board.waiting_folders(
         _time.monotonic(), wait_on=config_bool(RUNTIME.get("wait_alert"), False)))
+
+    def _visible_sessions():
+        return wait_board.sessions(_time.monotonic(), done_on=config_bool(RUNTIME.get("done_alert"), False),
+                                   wait_on=config_bool(RUNTIME.get("wait_alert"), False))
+
+    def session_alert(res, now):
+        """새로 답을 기다리거나 끝난 세션 → 말풍선 한 번(TOK-118). 여럿이면 하나로 묶는다 → 띄웠는가."""
+        if not (res.get("new_wait") or res.get("new_done")):
+            return False
+        folder = {r["sid"]: r["folder"] for r in _visible_sessions()}
+        text = session_bubble_text([folder.get(sid) for sid in res.get("new_wait") or ()],
+                                   [folder.get(sid) for sid in res.get("new_done") or ()])
+        if not text:
+            return False
+        bubble_show(state, text, now, kind="sessions")
+        return True
+    state["session_alert"] = session_alert
+
+    def session_jump():
+        """필의 대기·완료나 세션 말풍선을 눌렀다 → 하나면 그 세션으로, 여럿이면 목록(TOK-118).
+        데려가는 일(osascript·orca)은 권한 창이 뜰 수 있어 데몬 스레드에서, 안 되면 메인 스레드에서 목록."""
+        plan = session_jump_plan(_visible_sessions())
+        if plan is None:
+            return
+        if plan[0] == "list":
+            AppHelper.callAfter(show_session_list, plan[1])
+            return
+        one = plan[1]
+
+        def go():
+            if not session_go(one):
+                AppHelper.callAfter(show_session_list, [one])
+        threading.Thread(target=go, daemon=True, name="session-go").start()
+    state["session_jump"] = session_jump
+    session_pick = {"rows": []}
+
+    def show_session_list(rows):
+        """세션 목록 메뉴(폴더 · 상태 · 얼마 전) — 고르면 그 세션으로."""
+        session_pick["rows"] = list(rows)
+        m = NSMenu.alloc().init()
+        m.setAutoenablesItems_(False)
+        for i, title in enumerate(session_list_titles(rows, _time.monotonic())):
+            it = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, "sessionPick:", "")
+            it.setTag_(i)
+            it.setTarget_(handler)
+            m.addItem_(it)
+        pr = view.pillRect()
+        at = NSMakePoint(pr[0], pr[1]) if pr else NSMakePoint(0, 0)
+        state["menu_open"] = True
+        try:
+            m.popUpMenuPositioningItem_atLocation_inView_(None, at, view)
+        finally:
+            state["menu_open"] = False
+            state["roam_hold"] = True
+
+    def session_pick_row(i):
+        rows = session_pick["rows"]
+        if 0 <= i < len(rows):
+            one = rows[i]
+            threading.Thread(target=lambda: session_go(one), daemon=True, name="session-go").start()
+    # 알림을 켠 사용자의 settings.json 에 옛 형식 줄이 있으면 새 형식으로(다른 글자는 그대로) — 한 번, 뒤에서.
+    threading.Thread(target=lambda: upgrade_wait_hooks(RUNTIME), daemon=True, name="hook-upgrade").start()
 
     def wait_tick():
         """판 → 필 개수·손 흔들기·점프·잠시 펼치기. 켜져 있을 때만 받는다 → 다시 그릴지."""
@@ -14440,6 +15200,9 @@ def run_gui():
         counts = (st["wait"], st["done"])
         dirty = counts != state.get("wait_counts")
         state["wait_counts"] = counts
+        alert = state.get("session_alert")
+        if alert is not None and alert(st, now):
+            dirty = True
         if st["wave"] or st["jump"]:
             state["wait_peek_until"] = now + WAIT_PEEK_SEC
             if state["override"] is None or state["override"] == state.get("roam_anim"):
@@ -14786,15 +15549,18 @@ def run_gui():
         lo_pct_l = tab_label(t("s_leftover_pct"), "leftover_pct_label")
         f_lo_pct = tab_field("leftover_pct",
                              f"{_leftover_number(RUNTIME.get('leftover_pct'), LEFTOVER_PCT):g}")
-        # 주간 페이스(TOK-94)
-        weekly_pace = tab_check(t("s_weekly_pace"), "weekly_pace",
-                                config_bool(RUNTIME.get("weekly_pace"), True))
+        # 토큰 소비 말풍선(TOK-118) — 켜고 끄기와 배수
+        usage_bubble = tab_check(t("s_usage_bubble"), "usage_bubble",
+                                 config_bool(RUNTIME.get("usage_bubble"), True))
+        ub_mult_l = tab_label(t("s_usage_bubble_mult"), "usage_bubble_mult_label")
+        f_ub_mult = tab_field("usage_bubble_mult", f"{_burn_mult(RUNTIME):g}")
         # Claude Code 세션 알림(TOK-95) — 켤 때만 훅을 넣는다. 넣을 내용을 그대로 보인다
         whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setFont_(NSFont.boldSystemFontOfSize_(13))
         wait_cb = tab_check(t("s_wait_alert"), "wait_alert", config_bool(RUNTIME.get("wait_alert"), False))
         done_cb = tab_check(t("s_done_alert"), "done_alert", config_bool(RUNTIME.get("done_alert"), False))
-        wnote = tab_label(t("s_wait_note"), "wait_note")
+        # 자동화(Apple 이벤트)가 거절된 적이 있으면 한 줄 안내(TOK-118) — 터미널 탭까지 가려면 허용이 필요하다
+        wnote = tab_label(t("s_auto_hint") if SESSION_AUTOMATION["denied"] else t("s_wait_note"), "wait_note")
         wnote.setFont_(NSFont.systemFontOfSize_(10))
         wnote.setTextColor_(NSColor.secondaryLabelColor())
         wnote.cell().setWraps_(True)
@@ -14806,7 +15572,7 @@ def run_gui():
         wprev.cell().setWraps_(True)
         wprev.setSelectable_(True)
         tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
-                                  weekly_pace, whead, wait_cb, done_cb, wnote, wprev]
+                                  usage_bubble, ub_mult_l, f_ub_mult, whead, wait_cb, done_cb, wnote, wprev]
         for w_ in tab_widgets["alerts"]:
             w_.setHidden_(True)                          # 처음엔 "AI 연결" 탭
 
@@ -14829,7 +15595,7 @@ def run_gui():
                    "show_gemini": show_gemini, "gemini_g": gemini_g,
                    "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
                    "reset_react": reset_react,
-                   "weekly_pace": weekly_pace,
+                   "usage_bubble": usage_bubble, "usage_bubble_mult": f_ub_mult,
                    "leftover_alert": leftover,
                    "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                    "tabs": tabs, "tab_widgets": tab_widgets,
@@ -14998,8 +15764,9 @@ def run_gui():
                 form[key] = bool(ui[key].state())
         if ui.get("reset_react") is not None:
             form["reset_react"] = bool(ui["reset_react"].state())
-        if ui.get("weekly_pace") is not None:
-            form["weekly_pace"] = bool(ui["weekly_pace"].state())
+        if ui.get("usage_bubble") is not None:
+            form["usage_bubble"] = bool(ui["usage_bubble"].state())
+            form["usage_bubble_mult"] = ui["usage_bubble_mult"].stringValue()
         if ui.get("leftover_alert") is not None:
             form["leftover_alert"] = bool(ui["leftover_alert"].state())
             form["leftover_hours"] = ui["leftover_hours"].stringValue()
@@ -15040,6 +15807,9 @@ def run_gui():
     class Handler(NSObject):
         def openSettings_(self, sender):
             open_settings()
+
+        def sessionPick_(self, sender):
+            session_pick_row(int(sender.tag()))
 
         def settingsTab_(self, sender):
             show_settings_tab(int(sender.selectedSegment()))
@@ -15429,6 +16199,11 @@ def run_gui():
             state["wait_tick_n"] = state.get("wait_tick_n", 0) + 1
             if state["wait_tick_n"] % 10 == 0 and wait_tick():
                 dirty = True
+            # 말풍선(TOK-118)이 떴다 사라지는 순간 다시 그린다
+            _bub = bool((state.get("bubble_summary") or (lambda: None))())
+            if _bub != state.get("bubble_drawn", False):
+                state["bubble_drawn"] = _bub
+                dirty = True
 
             # 조용한 동행 — 스스로 돌아다니기 (인사 판정 뒤, 같은 틱 안에서)
             if roam_tick():
@@ -15474,11 +16249,13 @@ def run_gui():
                     s = compute_usage(model_keyword=model_keyword_from_rows(oauth))
                     now_utc = s["now"]
                     codex_entries = []
+                    codex_read = False
                     codex_logs = (provider_shown(RUNTIME, "codex")
                                   and RUNTIME.get("codex_mode") != "api")
                     if codex_logs and (codex or LEARNED_LIMITS.get("codex_session")
                                        or LEARNED_LIMITS.get("codex_weekly")):
                         codex_entries = parse_codex_entries(now_utc - timedelta(days=7))
+                        codex_read = True
                     # 급증 한도는 서버 %로부터 배운다(보정 UI 대체). 배운 뒤 같은 패스의
                     # 로그로 급증을 다시 판정한다 — 파일을 다시 읽지 않는 계산뿐이다.
                     rows = s.pop("rows", None) or []
@@ -15548,6 +16325,16 @@ def run_gui():
                     # claude 를 못 찾는 사용자에게 실제로 길을 열어 주는 자리는 자동
                     # 경로가 아니라 사용자가 직접 누른 경로다 — _summary_click_work 참조.
                     _recovery_step()
+                    # 토큰 소비 말풍선(TOK-118) — 이번 패스의 로그를 시간당 합계로, Gemini 는 사용량 변화로 쌓고 판정한다.
+                    # state 훅으로 부른다: 앱(run_gui)만 훅을 걸고, 창 없는 시험의 손으로 만든 state 에는 훅이 없어
+                    # 진짜 ~/.claude 를 읽거나 ~/.claude_pet 에 쓰는 일이 없다.
+                    burn_p = None
+                    burn_hook = state.get("usage_burn")
+                    if burn_hook is not None:
+                        try:
+                            burn_p = burn_hook(rows, codex_entries if codex_read else None, now_utc)
+                        except Exception:
+                            burn_p = None       # 기록·판정이 실패해도 새로고침은 그대로(다음 패스에 다시)
                     prev_oauth, prev_codex = state["oauth"], state.get("codex")
                     if not commit_refresh_result(state, gen, values):
                         return                             # 더 새 요청이 있다 → 버림
@@ -15562,6 +16349,11 @@ def run_gui():
                     # 리셋 전 남는 한도(TOK-93) — 한 주기에 한 번 손을 흔든다. 점프가 이미 재생 중이면 그것을 끊지 않는다.
                     if leftover_tick(state, oauth, codex, state.get("gemini")) and state["override"] is None:
                         set_override("waving")
+                    # 말풍선 — 펫이 말하며 손을 흔든다(새 그림 없음)
+                    if burn_p:
+                        bubble_show(state, burn_bubble_text(burn_p), _time.monotonic())
+                        if state["override"] is None or state["override"] == state.get("roam_anim"):
+                            set_override("waving")
                     # 주기적 새 버전 확인 — 마지막 확인(또는 앱 시작)에서 UPDATE_CHECK_SEC 가 지났을 때만.
                     # 30초 새로고침에 얹혀 있으므로 실제 확인은 주기가 찬 뒤 첫 새로고침에서 일어난다.
                     if not state.get("update") and time.time() - _upd_cache["t"] > UPDATE_CHECK_SEC:

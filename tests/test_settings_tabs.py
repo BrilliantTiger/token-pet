@@ -68,7 +68,8 @@ class Size(unittest.TestCase):
 
 class Layout(unittest.TestCase):
     NAMES = ("reset_react", "leftover_alert", "leftover_hours_label", "leftover_hours",
-             "leftover_pct_label", "leftover_pct", "weekly_pace", "wait_head", "wait_alert",
+             "leftover_pct_label", "leftover_pct", "usage_bubble", "usage_bubble_mult_label",
+             "usage_bubble_mult", "wait_head", "wait_alert",
              "done_alert", "wait_note", "wait_preview")
 
     def test_tabs(self):
@@ -144,6 +145,8 @@ def _texts():
                 x, y, w, h = cp.settings_tab_rect(name, PHT)
                 if kind in ("check", "label", "head", "note"):
                     out.append((lang, name, kind, cp.t(key), w, h))
+                if name == "wait_note":   # 자동화가 거절되면 같은 자리에 안내 한 줄(TOK-118)
+                    out.append((lang, "wait_note_hint", kind, cp.t("s_auto_hint"), w, h))
                 elif kind == "preview":
                     out.append((lang, name, kind, cp.wait_hook_preview("darwin" if sys.platform != "win32"
                                                                        else "win32"), w, h))

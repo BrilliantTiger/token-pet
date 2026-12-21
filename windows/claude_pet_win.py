@@ -493,6 +493,18 @@ class PetWindow(QWidget):
         self.wait_board = cp.WaitBoard()
         self.state["wait_counts"] = (0, 0)
         self.state["wait_summary"] = lambda: cp.wait_summary_segment(*(self.state.get("wait_counts") or (0, 0)))
+        # 말풍선(TOK-118) — 필 자리에 몇 초 대신 그리는 한 줄(macOS 판과 같은 훅)
+        self.state["bubble_summary"] = lambda: cp.bubble_segment(self.state, time.monotonic())
+        # 승인 대기·작업 끝 → 누르면 그 세션으로(TOK-118, macOS 판 session_jump 와 같은 코어). 데려가기는 뒤 스레드에서,
+        # 안 되면 목록을 메인 스레드(wait_tick)가 띄운다.
+        self._session_rows = []
+        self._session_list_pending = None
+        # 알림을 켠 사용자의 settings.json 에 옛 형식 줄이 있으면 새 형식으로(다른 글자는 그대로) — 한 번, 뒤에서.
+        threading.Thread(target=lambda: cp.upgrade_wait_hooks(cp.RUNTIME), daemon=True, name="hook-upgrade").start()
+        # 토큰 소비 기록·판정(TOK-118) — 워커가 이 훅으로만 부른다(macOS 판과 같다)
+        self.state["usage_burn"] = lambda rows, codex_entries, now_utc: cp.burn_refresh_step(
+            cp.BURN_STATE, self.state, rows, codex_entries, now_utc,
+            can_speak=not cp.bubble_segment(self.state, time.monotonic()))
         self.sticky = {"on": False}
         self._down = None
         self._moved = False
@@ -721,6 +733,9 @@ class PetWindow(QWidget):
         show_claude = cp.provider_shown(R, "claude")
         show_codex = cp.provider_shown(R, "codex")
         show_gemini = cp.provider_shown(R, "gemini")
+        # 말풍선(TOK-118)이 떠 있으면 필 자리는 그 한 줄이다(macOS 판과 같은 훅).
+        bubble_hook = st.get("bubble_summary")
+        bubble_seg = bubble_hook() if bubble_hook else None
         key = (R["mode"], cp.L["lang"], st.get("onboard"), id(stats), id(oauth),
                st["cost"], st["cost_month"], R.get("api_budget"),
                bool(cp.OAUTH_STATUS.get("auth_error")), bool(st.get("api_error")),
@@ -735,7 +750,7 @@ class PetWindow(QWidget):
                bool(cp.GEMINI_STATUS.get("auth_error")), cp.GEMINI_STATUS.get("last_error"),
                st.get("wait_counts"),
                st.get("reset_marks_rev", 0),
-               R.get("weekly_pace"),
+               bubble_seg,
                st.get("leftover_marks_rev", 0),
                int(time.time() / 5))
         memo = getattr(self, "_summary_memo", None)
@@ -785,14 +800,6 @@ class PetWindow(QWidget):
             codex_seg = cp.attach_reset_marks(codex_seg, cp.leftover_segment_marks(st, "codex"))
             gemini_seg = cp.attach_reset_marks(gemini_seg, cp.leftover_segment_marks(
                 st, "gemini", buckets=cp.GEMINI_BUCKETS))
-        # 주간 페이스(TOK-94) — 주간 리셋 뒤에 단어 하나(macOS 판과 같은 cp.pace_segment_marks).
-        now_p = datetime.now(timezone.utc)
-        segment = cp.attach_reset_marks(segment, cp.pace_segment_marks(
-            st["oauth"], None, None, "claude", now_p, R))
-        codex_seg = cp.attach_reset_marks(codex_seg, cp.pace_segment_marks(
-            None, st.get("codex"), None, "codex", now_p, R))
-        gemini_seg = cp.attach_reset_marks(gemini_seg, cp.pace_segment_marks(
-            None, None, st.get("gemini"), "gemini", now_p, R, buckets=cp.GEMINI_BUCKETS))
         # Codex(또는 Gemini)만 쓰는 사용자에게 "Claude Code 미설치/로그인 필요"를 계속 들이밀지 않는다 —
         # Codex 행이 실제로 뜬다면(= 그 제공자를 켜서 쓰고 있다는 뜻) 온보딩 안내는 그 사람에게
         # 할 일이 없는 문구다. 토큰 만료·조회 중 같은 다른 status 는 그대로 둔다 — 저건
@@ -875,6 +882,10 @@ class PetWindow(QWidget):
         wait_seg = wait_hook() if wait_hook else None
         if wait_seg:
             groups.insert(0, (None, [wait_seg]))
+        # 말풍선(TOK-118)은 몇 초 동안 필 자리를 통째로 쓴다 — macOS 판과 같다.
+        if bubble_seg:
+            groups = [(None, [bubble_seg])]
+            st["summary_status"] = None
         # 폭을 **접기 전** 내용에서 정한다. 접은 뒤의 폭으로 정하면 영원히 안 커진다:
         # 접힘은 지금 예산에 맞춰 줄을 나누므로 결과는 언제나 예산 안이고, 그러면 "더
         # 필요하다"는 신호가 나올 자리가 없다. 펼친 폭으로 창을 먼저 키우고(화면이 끝이다),
@@ -926,7 +937,8 @@ class PetWindow(QWidget):
         mode = self.roam_display.mode(phase, self.state["show_panel"])
         # 승인 대기·끝남이 새로 보이면 접어 둔 필도 잠시 펼친다(macOS 판과 같은 cp.WAIT_PEEK_SEC).
         if (mode == cp.DISPLAY_FOLDED and phase not in ("out", "jump", "follow")
-                and self.state.get("wait_peek_until", 0.0) > time.monotonic()):
+                and (self.state.get("wait_peek_until", 0.0) > time.monotonic()
+                     or cp.bubble_segment(self.state, time.monotonic()))):   # 말풍선(TOK-118)도 펼친다
             mode = cp.DISPLAY_SUMMARY
         text_w, text_h = (self.roam_summary_text()[1:] if mode != cp.DISPLAY_FOLDED else (0.0, cp.SUMMARY_H))
         w_, h_ = self.roam_env()
@@ -968,7 +980,8 @@ class PetWindow(QWidget):
             st["reduce_motion"] = reduce_motion()
         enabled = bool(cp.RUNTIME.get("roam")) and not st["reduce_motion"]
         blocked = (bool(st["hover"]) or (st["override"] is not None and st["override"] != st["roam_anim"])
-                   or bool((st.get("wait_counts") or (0, 0))[0]))   # 승인 대기 중엔 돌아다니지 않는다
+                   or bool((st.get("wait_counts") or (0, 0))[0])    # 승인 대기 중엔 돌아다니지 않는다
+                   or bool(cp.bubble_segment(st, time.monotonic())))    # 말하는 동안(TOK-118)도 서 있는다
         busy = bool(st["menu_open"]) or bool(st["roam_hold"]) or bool(spike_info(st["stats"]))
         st["roam_hold"] = False
         gap = now - self.roam_clock.get("last", now)
@@ -1060,12 +1073,52 @@ class PetWindow(QWidget):
         counts = (res["wait"], res["done"])
         dirty = counts != st.get("wait_counts")
         st["wait_counts"] = counts
+        # 새로 답을 기다리거나 끝난 세션 → 말풍선 한 번(TOK-118). 여럿이면 하나로 묶는다.
+        if res.get("new_wait") or res.get("new_done"):
+            folder = {r["sid"]: r["folder"] for r in self._visible_sessions()}
+            text = cp.session_bubble_text([folder.get(s) for s in res.get("new_wait") or ()],
+                                          [folder.get(s) for s in res.get("new_done") or ()])
+            if text:
+                cp.bubble_show(st, text, now, kind="sessions")
+                dirty = True
+        pending, self._session_list_pending = self._session_list_pending, None
+        if pending:
+            self._show_session_list(pending)
         if res["wave"] or res["jump"]:
             st["wait_peek_until"] = now + cp.WAIT_PEEK_SEC
             if st["override"] is None or st["override"] == st.get("roam_anim"):
                 self.set_override("jumping" if res["jump"] and not res["wave"] else "waving")
             dirty = True
         return dirty
+
+    def _visible_sessions(self):
+        return self.wait_board.sessions(time.monotonic(),
+                                        done_on=cp.config_bool(cp.RUNTIME.get("done_alert"), False),
+                                        wait_on=cp.config_bool(cp.RUNTIME.get("wait_alert"), False))
+
+    def _session_jump(self):
+        """필의 대기·완료나 세션 말풍선을 눌렀다 → 하나면 그 세션(창)으로, 여럿이면 목록 (macOS 판 session_jump)."""
+        plan = cp.session_jump_plan(self._visible_sessions())
+        if plan is None:
+            return
+        if plan[0] == "list":
+            self._show_session_list(plan[1])
+            return
+        one = plan[1]
+
+        def go():
+            if not cp.session_go(one):
+                self._session_list_pending = [one]
+        threading.Thread(target=go, daemon=True, name="session-go").start()
+
+    def _show_session_list(self, rows):
+        """세션 목록(폴더 · 상태 · 얼마 전) — 고르면 그 세션으로."""
+        m = QMenu(self)
+        for title, one in zip(cp.session_list_titles(rows, time.monotonic()), rows):
+            act = m.addAction(title)
+            act.triggered.connect(lambda _c=False, o=one: threading.Thread(
+                target=lambda: cp.session_go(o), daemon=True, name="session-go").start())
+        m.exec(QCursor.pos())
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──
     def set_override(self, name, sticky=False):
@@ -1124,6 +1177,12 @@ class PetWindow(QWidget):
                 and cp.leftover_tick(st, st["oauth"], st.get("codex"), st.get("gemini"))
                 and st["override"] is None):
             self.set_override("waving")
+        # 토큰 소비 말풍선(TOK-118) — 워커가 고른 제공자 하나. 펫이 말하며 손을 흔든다(macOS 판과 같다).
+        burn_p = pending.get("burn_provider")
+        if burn_p:
+            cp.bubble_show(st, cp.burn_bubble_text(burn_p), time.monotonic())
+            if st["override"] is None or st["override"] == st.get("roam_anim"):
+                self.set_override("waving")
         return True
 
     def _relayout(self):
@@ -1138,6 +1197,11 @@ class PetWindow(QWidget):
         st = self.state
         now = time.monotonic()
         dirty = self._apply_pending()
+        # 말풍선(TOK-118)이 떴다 사라지는 순간 다시 그린다
+        _bub = bool(cp.bubble_segment(st, now))
+        if _bub != st.get("bubble_drawn", False):
+            st["bubble_drawn"] = _bub
+            dirty = True
         if st.pop("ai_refresh", False):            # 설치·로그인이 끝났다 — 기다리지 않고 다시 받는다
             self.refresh()
         if st.pop("relayout", False):              # paint 밖에서 크기를 바꾼다 (paint 중 resize 는 재진입 위험)
@@ -1234,11 +1298,13 @@ class PetWindow(QWidget):
                 s = cp.compute_usage(model_keyword=cp.model_keyword_from_rows(oauth))
                 now_utc = s["now"]
                 codex_entries = []
+                codex_read = False
                 codex_logs = (cp.provider_shown(cp.RUNTIME, "codex")
                               and cp.RUNTIME.get("codex_mode") != "api")
                 if codex_logs and (codex or cp.LEARNED_LIMITS.get("codex_session")
                                    or cp.LEARNED_LIMITS.get("codex_weekly")):
                     codex_entries = cp.parse_codex_entries(now_utc - timedelta(days=7))
+                    codex_read = True
                 # 급증 한도는 서버 %로부터 배운다(보정 UI 대체). 배운 뒤 같은 패스의 로그로
                 # 급증을 다시 판정한다 — 파일을 다시 읽지 않는 계산뿐이다. 엔트리는 state 에
                 # 남기지 않는다(macOS 판 워커처럼 꺼내서 쓴다).
@@ -1301,6 +1367,14 @@ class PetWindow(QWidget):
                 # 맥에서 그 두 줄은 도달 불가능한 코드였고, 조건을 느슨하게 풀면 이번엔 반대로
                 # 보여 줄 수치가 있는 사용자의 필을 '미설치' 문구로 덮는다.
                 self._recovery_step()
+                # 토큰 소비 말풍선(TOK-118) — macOS 판 워커와 같은 훅(usage_burn → cp.burn_refresh_step → cp.burn_tick).
+                # 띄우는 것은 메인 스레드(_apply_pending). 훅이 없으면(창 없는 시험) 아무것도 읽거나 쓰지 않는다.
+                burn_hook = self.state.get("usage_burn")
+                if burn_hook is not None:
+                    try:
+                        values["burn_provider"] = burn_hook(rows, codex_entries if codex_read else None, now_utc)
+                    except Exception as e:
+                        print(f"[bubble] failed: {type(e).__name__}", file=sys.stderr)
             except Exception as e:  # 실패한 패스는 화면에 대기 상태로 남고 다음 새로고침에 다시 시도
                 print(f"[refresh] failed: {type(e).__name__}", file=sys.stderr)
             finally:
@@ -1512,7 +1586,25 @@ class PetWindow(QWidget):
             return
         x, y, w, h = pill
         p.setPen(Qt.NoPen)
-        p.setBrush(self._color(cp.PILL_BG, 0.96))
+        bubble_hook = self.state.get("bubble_summary")
+        if bubble_hook is not None and bubble_hook():
+            # 말풍선(TOK-118): 밝은 바탕 + 펫 쪽으로 꼬리(펫과 필 사이 틈 안) — macOS 판과 같은 모양.
+            p.setBrush(self._color(cp.BUBBLE_BG))
+            px, py = self.pet_origin()
+            tx = min(max(px + self.PW / 2.0, x + cp.SUMMARY_RADIUS + 6), x + w - cp.SUMMARY_RADIUS - 6)
+            tail = QPainterPath()
+            if y + h <= py + 1:
+                tail.moveTo(tx - 5, y + h - 0.5)
+                tail.lineTo(tx, y + h + cp.GAP - 1)
+                tail.lineTo(tx + 5, y + h - 0.5)
+            else:
+                tail.moveTo(tx - 5, y + 0.5)
+                tail.lineTo(tx, y - cp.GAP + 1)
+                tail.lineTo(tx + 5, y + 0.5)
+            tail.closeSubpath()
+            p.drawPath(tail)
+        else:
+            p.setBrush(self._color(cp.PILL_BG, 0.96))
         # 반지름은 **고정**이다. h/2 로 하면 한 줄일 때만 알약이고 네 줄이면 반지름이
         # 39pt 가 되어 타원이 된다. SUMMARY_RADIUS 는 한 줄의 모서리가 정확히 반원이 되는
         # 값이고, 더 크면 곡선이 다음 줄을 먹는다.
@@ -1636,6 +1728,21 @@ class PetWindow(QWidget):
         self._down = None
         self.update()
         if moved:
+            return
+        # 말풍선(TOK-118)을 누르면 바로 닫힌다 — 그 클릭은 다른 뜻을 갖지 않는다(macOS 판과 같다).
+        # 세션 말풍선이나 필의 대기·완료를 누르면 그 세션으로(TOK-118) — 하나면 바로, 여럿이면 목록.
+        pr = self.pill_rect()
+        pos = e.position()
+        on_pill = bool(pr) and pr[0] <= pos.x() <= pr[0] + pr[2] and pr[1] <= pos.y() <= pr[1] + pr[3]
+        if on_pill and cp.bubble_segment(self.state, time.monotonic()):
+            kind = (self.state.get("bubble") or {}).get("kind")
+            cp.bubble_dismiss(self.state)
+            self.update()
+            if kind == "sessions":
+                self._session_jump()
+            return
+        if on_pill and any(self.state.get("wait_counts") or ()):
+            self._session_jump()
             return
         if self.state["hover"] and self._on_button(e.position().toPoint()):
             self.state["show_panel"] = self.roam_display.toggle(self.state["show_panel"])
@@ -2427,8 +2534,9 @@ class PetWindow(QWidget):
                 form[key] = bool(ui[key].isChecked())
         if ui.get("reset_react") is not None:
             form["reset_react"] = bool(ui["reset_react"].isChecked())
-        if ui.get("weekly_pace") is not None:
-            form["weekly_pace"] = bool(ui["weekly_pace"].isChecked())
+        if ui.get("usage_bubble") is not None:
+            form["usage_bubble"] = bool(ui["usage_bubble"].isChecked())
+            form["usage_bubble_mult"] = ui["usage_bubble_mult"].text()
         if ui.get("leftover_alert") is not None:
             form["leftover_alert"] = bool(ui["leftover_alert"].isChecked())
             form["leftover_hours"] = ui["leftover_hours"].text()
@@ -2728,9 +2836,11 @@ class SettingsDialog(QDialog):
         lo_pct_l = tab_label(t("s_leftover_pct"), "leftover_pct_label")
         f_lo_pct = tab_field("leftover_pct",
                              f"{cp._leftover_number(R.get('leftover_pct'), cp.LEFTOVER_PCT):g}")
-        # 주간 페이스(TOK-94)
-        weekly_pace = tab_check(t("s_weekly_pace"), "weekly_pace",
-                                cp.config_bool(R.get("weekly_pace"), True))
+        # 토큰 소비 말풍선(TOK-118) — 켜고 끄기와 배수
+        usage_bubble = tab_check(t("s_usage_bubble"), "usage_bubble",
+                                 cp.config_bool(R.get("usage_bubble"), True))
+        ub_mult_l = tab_label(t("s_usage_bubble_mult"), "usage_bubble_mult_label")
+        f_ub_mult = tab_field("usage_bubble_mult", f"{cp._burn_mult(R):g}")
         # Claude Code 세션 알림(TOK-95)
         whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setStyleSheet("font-weight: bold;")
@@ -2740,14 +2850,15 @@ class SettingsDialog(QDialog):
         wnote.setWordWrap(False)
         wnote.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wnote.setStyleSheet("color: palette(placeholder-text); font-size: 10pt;")
-        wnote.setText(self._wrap_words(t("s_wait_note"), wnote))
+        wnote.setText(self._wrap_words(
+            t("s_auto_hint") if cp.SESSION_AUTOMATION["denied"] else t("s_wait_note"), wnote))
         wprev = tab_label(cp.wait_hook_preview(), "wait_preview")
         wprev.setWordWrap(True)
         wprev.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wprev.setTextInteractionFlags(Qt.TextSelectableByMouse)
         wprev.setStyleSheet("color: palette(placeholder-text); font-family: Consolas, monospace; font-size: 8pt;")
         self.tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
-                                       weekly_pace, whead, wait_cb, done_cb, wnote, wprev]
+                                       usage_bubble, ub_mult_l, f_ub_mult, whead, wait_cb, done_cb, wnote, wprev]
         self.show_tab(0)                                 # 처음엔 "AI 연결" 탭
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
@@ -2768,7 +2879,7 @@ class SettingsDialog(QDialog):
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
                        "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
                        "reset_react": reset_react,
-                       "weekly_pace": weekly_pace,
+                       "usage_bubble": usage_bubble, "usage_bubble_mult": f_ub_mult,
                        "leftover_alert": leftover,
                        "leftover_hours": f_lo_hours, "leftover_pct": f_lo_pct,
                        "pet": pet_pop, "pet_ids": pet_ids})

@@ -102,7 +102,7 @@ class HookPlan(unittest.TestCase):
     def test_windows_command_sends_only_kind_and_session(self):
         cmd = cp.wait_hook_command("done", "win32")
         self.assertIn("UdpClient", cmd)
-        self.assertIn("'tokenpet1 done '+$Matches[1]", cmd)
+        self.assertIn("'tokenpet2 done '+$s+' '+$h+' '+$g+' '+$y", cmd)   # TOK-118: 세션 뒤에 도는 곳
         self.assertIn("exit 0", cmd)
         for bad in ("transcript", "cwd", "tool_input", "message"):
             self.assertNotIn(bad, cmd)
@@ -318,8 +318,12 @@ class HookCommandRuns(unittest.TestCase):
                 p, _dt = _run_hook(kind, self._payload(), port)
                 self.assertEqual(p.returncode, 0)
                 data, _addr = s.recvfrom(1024)
-                self.assertEqual(data, ("tokenpet1 %s %s" % (kind, SID)).encode())
-                self.assertEqual(cp.parse_wait_message(data), (kind, SID))
+                # TOK-118: 종류·세션 뒤에 그 세션이 도는 곳(Orca handle·터미널 앱·tty)이 붙는다 — 입력 JSON 의
+                # 폴더·명령·기록 경로는 여전히 보내지 않는다.
+                self.assertTrue(data.startswith(("tokenpet2 %s %s " % (kind, SID)).encode()), data)
+                self.assertEqual(cp.parse_wait_message(data)[:2], (kind, SID))
+                for leak in (b"secret", b"rm -rf", b"other-id", b"/Users/me"):
+                    self.assertNotIn(leak, data)
 
     def test_no_listener_still_exits_zero_quickly(self):
         p, dt = _run_hook("wait", self._payload(), _free_port())
@@ -344,13 +348,14 @@ class HookCommandRuns(unittest.TestCase):
         p, dt = _run_hook("resume", big, port, timeout=20)
         self.assertEqual(p.returncode, 0)
         self.assertLess(dt, 15.0)
-        self.assertEqual(s.recvfrom(1024)[0], ("tokenpet1 resume %s" % SID).encode())
+        self.assertTrue(s.recvfrom(1024)[0].startswith(("tokenpet2 resume %s " % SID).encode()))
 
 
 class MessageAndBoard(unittest.TestCase):
     def test_parse(self):
-        self.assertEqual(cp.parse_wait_message(b"tokenpet1 wait abc-1_2"), ("wait", "abc-1_2"))
-        self.assertEqual(cp.parse_wait_message(b"tokenpet1 end abc\n"), ("end", "abc"))
+        # TOK-118: 결과는 (종류, 세션, Orca handle, 터미널 앱, tty) — 옛 형식(tokenpet1)은 뒤 셋이 None.
+        self.assertEqual(cp.parse_wait_message(b"tokenpet1 wait abc-1_2"), ("wait", "abc-1_2", None, None, None))
+        self.assertEqual(cp.parse_wait_message(b"tokenpet1 end abc\n"), ("end", "abc", None, None, None))
         for bad in (b"", b"tokenpet1 wait", b"tokenpet1 prompt abc", b"tokenpet2 wait abc",
                     b"tokenpet1 wait a b", b"tokenpet1 wait " + b"a" * 129, b"\xff\xfe",
                     b"x" * 300, "tokenpet1 wait 세션".encode()):
@@ -381,12 +386,12 @@ class MessageAndBoard(unittest.TestCase):
         self.assertTrue(b.step(122.0 + cp.WAIT_REWAVE_SEC)["wave"])
         b.note("resume", "s1", 400.0)
         b.note("end", "s2", 400.0)
-        self.assertEqual(b.step(401.0), {"wait": 0, "done": 0, "wave": False, "jump": False})
+        self.assertEqual(b.step(401.0), {"wait": 0, "done": 0, "wave": False, "jump": False, "new_wait": [], "new_done": []})
 
     def test_done_is_off_by_default_and_jumps_once(self):
         b = cp.WaitBoard()
         b.note("done", "s1", 100.0)
-        self.assertEqual(b.step(100.5), {"wait": 0, "done": 0, "wave": False, "jump": False})
+        self.assertEqual(b.step(100.5), {"wait": 0, "done": 0, "wave": False, "jump": False, "new_wait": [], "new_done": []})
         st = b.step(101.0, done_on=True)
         self.assertEqual((st["done"], st["jump"]), (1, True))
         self.assertFalse(b.step(102.0, done_on=True)["jump"])
@@ -445,8 +450,8 @@ class PillSegment(unittest.TestCase):
         self.assertEqual(seg, ("notice", [("wait_n", 2), ("done_n", 1)]))
         cp.set_lang("ko")
         main, sub = cp.roam_summary_runs([seg, ("exact", [("세션", 42.0, False, None)])], cp.t)
-        self.assertEqual(main[0], ("승인 대기 2", "notice"))
-        self.assertEqual(main[2], ("끝남 1", "notice"))
+        self.assertEqual(main[0], ("⏳ 대기 2", "notice"))      # TOK-118: 짧은 필 글자
+        self.assertEqual(main[2], ("✓ 완료 1", "notice"))
         self.assertIn("notice", cp.SUMMARY_COLORS)
         self.assertEqual(sub, [])
 
@@ -460,8 +465,8 @@ class PillSegment(unittest.TestCase):
             self.assertIn("{n}", cp.TR[lang]["wait_n"])
             self.assertIn("{n}", cp.TR[lang]["done_n"])
         cp.set_lang("ko")
-        self.assertEqual(cp.t("wait_n", n=2), "승인 대기 2")
-        self.assertEqual(cp.t("done_n", n=1), "끝남 1")
+        self.assertEqual(cp.t("wait_n", n=2), "⏳ 대기 2")      # TOK-118: 짧은 필 글자
+        self.assertEqual(cp.t("done_n", n=1), "✓ 완료 1")
 
 
 class SettingsKeys(unittest.TestCase):

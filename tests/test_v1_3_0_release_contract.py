@@ -5032,7 +5032,8 @@ class StagedV130NotesFormatTests(unittest.TestCase):
         import claude_pet
         problems: list[str] = []
         checks = {row[0] for row in claude_pet.ALERTS_TAB_LAYOUT if row[1] == "check"}
-        for key in ("wait_alert", "done_alert", "reset_react", "leftover_alert", "weekly_pace"):
+        # 주간 페이스 단어(weekly_pace)는 TOK-118 에서 말풍선(usage_bubble)으로 바뀌었다 — 끄는 칸은 그 이름으로 남는다.
+        for key in ("wait_alert", "done_alert", "reset_react", "leftover_alert", "usage_bubble"):
             if key not in checks:
                 problems.append(f"the Alerts tab has no check box for {key}")
         if not self._bullets(r"승인.*작업.*켤 수"):
@@ -5053,8 +5054,7 @@ class StagedV130NotesFormatTests(unittest.TestCase):
         pace = self._bullets(r"여유·빠름")
         if not pace:
             problems.append("a bullet must name the two pace words")
-        if (ko["pace_slow"], ko["pace_fast"]) != ("여유", "빠름"):
-            problems.append("the Korean pace words are not the ones the notes use")
+        # 앱의 페이스 단어(pace_slow/pace_fast)는 TOK-118 에서 없어졌다 — 게시된 v1.3.0 노트만 그 단어를 기록한다.
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v130_windows_ships_the_same_version(self):
