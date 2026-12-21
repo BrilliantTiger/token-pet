@@ -4334,7 +4334,8 @@ class PublishedV112NotesContractTests(unittest.TestCase):
         # And for v1.2.2: v1.2.1 was published above that, so it is the fourth.
         # And for v1.3.0: v1.2.2 was published above that, so it is the fifth.
         # And for v1.4.0: v1.3.0 was published above that, so it is the sixth.
-        self.assertEqual(headings[5:6], ["1.1.2"],
+        # And for v1.4.1: v1.4.0 was published above that, so it is the seventh.
+        self.assertEqual(headings[6:7], ["1.1.2"],
                          f"v1.1.2 must sit directly below v1.2.0; got {headings[:5]!r}")
 
     def test_v112_the_quoted_status_is_the_loading_line_the_fix_covers(self):

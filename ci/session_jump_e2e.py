@@ -82,15 +82,28 @@ def orca_active_tab(orca, worktree):
     return tabs, text
 
 
+def orca_token_pet_worktree(orca):
+    """시험 탭을 둘 곳: Orca 에 등록된 이 저장소(token-pet / claude-pet)의 본 작업 폴더. 남의 저장소에는 두지 않는다."""
+    rows = orca_json(orca, "worktree", "ps")["result"]["worktrees"]
+    mine = [w for w in rows if w.get("repo") in ("token-pet", "claude-pet") and not w.get("isArchived")
+            and w.get("hostId", "local") == "local"]
+    mine.sort(key=lambda w: (not w.get("isMainWorktree"), w.get("repo") != "token-pet"))
+    return ("id:" + mine[0]["worktreeId"]) if mine else None
+
+
 def check_orca():
     orca = cp.find_orca_cli()
     if not orca:
         report("orca", False, "orca CLI 를 짧은 PATH 와 알려진 자리에서 찾지 못했다 (Orca 가 설치돼 있어야 한다)")
         report("menu", False, "orca 없음 — 목록 경로를 확인할 수 없다")
         return
-    worktree = os.environ.get("TP_E2E_ORCA_WORKTREE") or "active"
     made = []
     try:
+        worktree = os.environ.get("TP_E2E_ORCA_WORKTREE") or orca_token_pet_worktree(orca)
+        if not worktree:
+            report("orca", False, "Orca 에 token-pet 저장소의 작업 폴더가 없다 — 시험 탭을 둘 곳이 없다")
+            report("menu", False, "orca 시험 탭 없음 — 목록 경로를 확인할 수 없다")
+            return
         for n in ("tp-e2e-a", "tp-e2e-b"):
             r = orca_json(orca, "terminal", "create", "--worktree", worktree, "--title", n)
             t = r["result"]["terminal"]
@@ -220,7 +233,15 @@ def check_windows_console():
             report("console", False, "시험 콘솔의 cmd 프로세스를 찾지 못했다")
             return
         pid = int(out[0])
-        ok = cp.session_go({"handle": None, "term": "-", "tty": "p%d" % pid}, platform="win32", orca=None)
+        # 앱(GUI, 콘솔 없음)과 같은 조건에서 부른다 — 이 스크립트는 러너의 콘솔을 물고 있어 AttachConsole 이 실패한다.
+        code = ("import sys; sys.path[:0] = [%r, %r]; import win_core; cp = win_core.import_core(); "
+                "print('RESULT', cp.session_go({'handle': None, 'term': '-', 'tty': 'p%d'}, platform='win32', orca=None))"
+                % (ROOT, os.path.join(ROOT, "windows"), pid))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
+                           creationflags=0x00000008)          # DETACHED_PROCESS
+        ok = "RESULT True" in (r.stdout or "")
+        if not ok and "RESULT" not in (r.stdout or ""):
+            print("      | " + (r.stdout + r.stderr)[-600:].replace("\n", "\n      | "))
         time.sleep(1.0)
         fg = u32.GetForegroundWindow()
         buf = ctypes.create_unicode_buffer(256)
@@ -236,6 +257,10 @@ def check_windows_console():
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     if sys.platform == "darwin":
         check_orca()
         check_terminal()
