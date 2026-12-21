@@ -2,11 +2,11 @@
 
 [English](README.md) · [한국어](README.ko.md) · **日本語** · [Español](README.es.md)
 
-**claude-pet** ですぐに使える、完成済みのカスタムペット集です。
+**Token Pet** ですぐに使える、完成済みのカスタムペット集です。
 現在 4 種類が含まれています： **Dog · Fox · Scorpion · Elephant**。
 
 > ℹ️ **アプリが自動で入れます — 手でコピーする必要はありません。**
-> claude-pet はカスタムペットをホームディレクトリ `~/.claude_pet/pets/` から読み込みます。この
+> Token Pet はカスタムペットをホームディレクトリ `~/.claude_pet/pets/` から読み込みます。この
 > ツリーはアプリに同梱されて配布され、**起動のたびにホームに無いものだけを補充します**：
 > 4 つの `README*.md` は `~/.claude_pet/` 直下へ、各ペットは `~/.claude_pet/pets/<名前>/` へ。
 >

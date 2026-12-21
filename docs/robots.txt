@@ -1,4 +1,4 @@
-# Claude Pet — https://token-pet.brillianttiger.io/
+# Token Pet — https://token-pet.brillianttiger.io/
 # All crawlers welcome, including search, AI answer-engine and AI assistant crawlers.
 # A plain-text product reference for language models: /llms.txt and /llms-full.txt
 
