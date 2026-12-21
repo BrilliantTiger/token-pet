@@ -235,13 +235,14 @@ def check_windows_console():
         pid = int(out[0])
         # 앱(GUI, 콘솔 없음)과 같은 조건에서 부른다 — 이 스크립트는 러너의 콘솔을 물고 있어 AttachConsole 이 실패한다.
         code = ("import sys; sys.path[:0] = [%r, %r]; import win_core; cp = win_core.import_core(); "
+                "import ctypes; k = ctypes.windll.kernel32; a = k.AttachConsole(%d); print('attach', bool(a), 'hwnd', bool(k.GetConsoleWindow())); k.FreeConsole(); "
                 "print('RESULT', cp.session_go({'handle': None, 'term': '-', 'tty': 'p%d'}, platform='win32', orca=None))"
-                % (ROOT, os.path.join(ROOT, "windows"), pid))
+                % (ROOT, os.path.join(ROOT, "windows"), pid, pid))
         r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
                            creationflags=0x00000008)          # DETACHED_PROCESS
         ok = "RESULT True" in (r.stdout or "")
-        if not ok and "RESULT" not in (r.stdout or ""):
-            print("      | " + (r.stdout + r.stderr)[-600:].replace("\n", "\n      | "))
+        if not ok:
+            print("      | " + ((r.stdout or "") + (r.stderr or ""))[-600:].replace("\n", "\n      | "))
         time.sleep(1.0)
         fg = u32.GetForegroundWindow()
         buf = ctypes.create_unicode_buffer(256)

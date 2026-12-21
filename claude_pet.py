@@ -3118,6 +3118,13 @@ def win_focus_pid(pid):
         try:
             u32.BringWindowToTop(hwnd)
             ok = bool(u32.SetForegroundWindow(hwnd))
+            if not ok or u32.GetForegroundWindow() != hwnd:
+                # 앞으로 가져오기 잠금(우리 앱이 방금 입력을 받은 앱이 아닐 때) — ALT 를 한 번 눌렀다 떼면 풀린다(TOK-120).
+                u32.keybd_event(0x12, 0, 0, 0)
+                u32.keybd_event(0x12, 0, 2, 0)
+                u32.BringWindowToTop(hwnd)
+                ok = bool(u32.SetForegroundWindow(hwnd)) or u32.GetForegroundWindow() == hwnd
+            _dbg("session go: windows focus", ok)
         finally:
             if attached:
                 u32.AttachThreadInput(me, ft, False)
