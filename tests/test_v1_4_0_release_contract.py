@@ -1,4 +1,25 @@
-"""Static release-preparation gates for v1.3.0.
+"""Static release-preparation gates for v1.4.0.
+
+Status as of 2026-12-21 (TOK-119): v1.3.0 is published — tag ``v1.3.0``, GitHub release
+"Token Pet v1.3.0" (not a draft, published 2026-12-21T03:52:45Z).  From the ``**v1.3.0**``
+heading to the end, ``git show v1.3.0:RELEASE_NOTES.md`` and this tree's file are the same
+26981 bytes, so that suffix is frozen and pinned (``PUBLISHED_V130_AND_OLDER_SHA256``) beside
+the older pins.  The single unpublished section above it is ``**v1.4.0**``, and
+``APP_VERSION`` is ``"1.4.0"`` — a minor bump (연규님, 2026-12-21: "다 머지되면 바로
+릴리스해", "말풍선도 이번 릴리스에 같이 넣어"): the first-run window (TOK-49), the token-burn
+speech bubble that replaced the weekly pace word, the waiting / done session bubbles and the
+click that takes the user to that session (TOK-118).
+
+``StagedV130NotesFormatTests`` became ``PublishedV130NotesContractTests`` with its method
+names unchanged; three assertions were re-scoped because they compared against "the current
+version" (the numbers-are-the-version check, the heading check, the Windows version).
+``StagedV140NotesFormatTests`` holds the new section to CLAUDE.md's format and to what it
+must say.  The behaviour itself is gated in tests/test_first_run.py,
+tests/test_usage_bubble.py and tests/test_session_jump.py.
+
+The paragraphs below are the v1.3.0 module's docstring, kept as it was reviewed.
+
+Static release-preparation gates for v1.3.0.
 
 Status as of 2026-12-21 (TOK-117): v1.2.2 is published — tag ``v1.2.2``, GitHub release
 "Token Pet v1.2.2" (not a draft, published 2026-11-20T04:25:02Z).  From the ``**v1.2.2**``
@@ -567,6 +588,12 @@ PUBLISHED_V110_AND_OLDER_SHA256 = (
 # v1.2.2-and-older: from the ``**v1.2.2**`` heading through EOF, computed from the tag's tree
 # (`git show v1.2.2:RELEASE_NOTES.md`, suffix 26219 bytes) and identical in the working tree
 # before the v1.3.0 section is staged above it; `gh release view v1.2.2` is not a draft.
+# v1.3.0-and-older: from the ``**v1.3.0**`` heading through EOF, computed from the tag's tree
+# (`git show v1.3.0:RELEASE_NOTES.md`, suffix 26981 bytes) and identical in the working tree
+# before the v1.4.0 section is staged above it; `gh release view v1.3.0` is not a draft.
+PUBLISHED_V130_AND_OLDER_SHA256 = (
+    "6389b93ffdf5066d909c8fc5f47fa9583b784a97e01543f19fc7209a1554a252"
+)
 PUBLISHED_V122_AND_OLDER_SHA256 = (
     "2d77dd1817db3da1f20ab8b864fa785ce981ff2c86646a9c1fbfb60abd795aff"
 )
@@ -1026,16 +1053,16 @@ def _guards(root: ast.AST, node: ast.AST) -> list[ast.AST]:
 
 
 class VersionAndPinContractTests(unittest.TestCase):
-    def test_v130_version_and_final_source_pins_propagate(self):
+    def test_v140_version_and_final_source_pins_propagate(self):
         problems: list[str] = []
 
         versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
-        if versions != ["1.3.0"]:
-            problems.append(f"APP_VERSION must be one literal '1.3.0', got {versions!r}")
+        if versions != ["1.4.0"]:
+            problems.append(f"APP_VERSION must be one literal '1.4.0', got {versions!r}")
 
         verifier_text = RELEASE_VERIFIER.read_text(encoding="utf-8")
-        if "--expect-version 1.3.0" not in verifier_text:
-            problems.append("verify_release_artifact.py usage must show --expect-version 1.3.0")
+        if "--expect-version 1.4.0" not in verifier_text:
+            problems.append("verify_release_artifact.py usage must show --expect-version 1.4.0")
         # A bare version-number substring check would false-positive here: "1.0" is a
         # literal prefix of "1.0.1" (as "0.26" was of "0.26.1", and "1.1" is of "1.1.0"), so a naive
         # `f"--expect-version {stale}" in text` would flag the very string this test just
@@ -1049,11 +1076,13 @@ class VersionAndPinContractTests(unittest.TestCase):
         # "1.2.10" and "1.2.01"; "1.2.1" left it.  For 1.2.2 "1.2.1" came back (the version
         # before), "1.2.2" left, and "1.2.3", "1.2.20" and "1.2.02" joined.  For 1.3.0 "1.2.2"
         # came back (the version before), "1.3.0" left, and the wrong bumps "1.3", "1.3.1",
-        # "1.3.00", "1.30.0" and "1.4.0" joined.
-        for stale in ("1.2.2", "1.2.1", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0", "0.26.1",
+        # "1.3.00", "1.30.0" and "1.4.0" joined.  For 1.4.0 "1.3.0" came back, "1.4.0" left,
+        # and the wrong bumps "1.4", "1.4.1", "1.4.00", "1.40.0" and "1.5.0" joined.
+        for stale in ("1.3.0", "1.2.2", "1.2.1", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0", "0.26.1",
                       "0.26", "0.25", "0.24", "1.0", "1.1", "1.1.3", "1.2", "1.2.3", "2.0.0",
                       "1.2.00", "1.2.10", "1.2.01", "1.2.20", "1.2.02",
-                      "1.3", "1.3.1", "1.3.00", "1.30.0", "1.4.0"):
+                      "1.3", "1.3.1", "1.3.00", "1.30.0",
+                      "1.4", "1.4.1", "1.4.00", "1.40.0", "1.5.0"):
             if re.search(rf"--expect-version {re.escape(stale)}(?!\.?\d)", verifier_text):
                 problems.append(
                     f"verify_release_artifact.py still advertises --expect-version {stale}"
@@ -1238,7 +1267,18 @@ class PublishedNotesImmutabilityTests(unittest.TestCase):
             "published v1.2.2-and-older bytes were rewritten or dropped",
         )
 
-    def test_v130_is_the_only_unpublished_heading_and_sits_directly_above_v122(self):
+    def test_published_v130_and_older_bytes_are_untouched(self):
+        raw = RELEASE_NOTES.read_bytes()
+        published_marker = b"**v1.3.0**"
+        self.assertEqual(raw.count(published_marker), 1, "published v1.3.0 heading changed")
+        published_suffix = raw[raw.index(published_marker) :]
+        self.assertEqual(
+            hashlib.sha256(published_suffix).hexdigest(),
+            PUBLISHED_V130_AND_OLDER_SHA256,
+            "published v1.3.0-and-older bytes were rewritten or dropped",
+        )
+
+    def test_v140_is_the_only_unpublished_heading_and_sits_directly_above_v130(self):
         """Rivals this heading-shape regex must not miss: a stale two-part-only pattern
         (``\\d+\\.\\d+``) silently fails to match a three-part heading like
         ``**v0.26.1**`` at all — a regex bug that would have made every assertion below
@@ -1254,11 +1294,11 @@ class PublishedNotesImmutabilityTests(unittest.TestCase):
         self.assertTrue(headings, "changelog has no release heading")
         self.assertEqual(
             headings[:2],
-            ["1.3.0", "1.2.2"],
-            "the unpublished v1.3.0 section must sit directly above the published "
-            f"v1.2.2 heading, with nothing newer above it; got {headings[:2]!r}",
+            ["1.4.0", "1.3.0"],
+            "the unpublished v1.4.0 section must sit directly above the published "
+            f"v1.3.0 heading, with nothing newer above it; got {headings[:2]!r}",
         )
-        self.assertEqual(headings.count("1.3.0"), 1, "v1.3.0 heading must appear once")
+        self.assertEqual(headings.count("1.4.0"), 1, "v1.4.0 heading must appear once")
 
 
 class PublishedV023NotesContractTests(unittest.TestCase):
@@ -4256,7 +4296,8 @@ class PublishedV112NotesContractTests(unittest.TestCase):
         headings = [h for h, _ in _changelog_sections(self.text)]
         # And for v1.2.2: v1.2.1 was published above that, so it is the fourth.
         # And for v1.3.0: v1.2.2 was published above that, so it is the fifth.
-        self.assertEqual(headings[4:5], ["1.1.2"],
+        # And for v1.4.0: v1.3.0 was published above that, so it is the sixth.
+        self.assertEqual(headings[5:6], ["1.1.2"],
                          f"v1.1.2 must sit directly below v1.2.0; got {headings[:5]!r}")
 
     def test_v112_the_quoted_status_is_the_loading_line_the_fix_covers(self):
@@ -4524,7 +4565,8 @@ class PublishedV120NotesContractTests(unittest.TestCase):
         # APP_VERSION has moved on (StagedV121NotesFormatTests holds that check now).
         # Re-scoped again for v1.2.2: v1.2.1 was published above it, so it is the third.
         # And for v1.3.0: v1.2.2 was published above that, so it is the fourth.
-        heading = _changelog_sections(self.text)[3][0]
+        # And for v1.4.0: v1.3.0 was published above that, so it is the fifth.
+        heading = _changelog_sections(self.text)[4][0]
         self.assertEqual(heading, "1.2.0")
 
     def test_v120_gemini_usage_comes_from_antigravity_on_macos_and_windows(self):
@@ -4821,7 +4863,8 @@ class PublishedV121NotesContractTests(unittest.TestCase):
         # Re-scoped for v1.2.2: v1.2.1 is published, so it is the second section and
         # APP_VERSION has moved on (StagedV122NotesFormatTests holds that check now).
         # And for v1.3.0: v1.2.2 was published above it, so it is the third.
-        heading = _changelog_sections(self.text)[2][0]
+        # And for v1.4.0: v1.3.0 was published above that, so it is the fourth.
+        heading = _changelog_sections(self.text)[3][0]
         self.assertEqual(heading, "1.2.1")
 
     def test_v121_says_the_name_is_token_pet_and_nothing_is_lost(self):
@@ -4910,7 +4953,8 @@ class PublishedV122NotesContractTests(unittest.TestCase):
     def test_v122_heading_and_version_are_the_bump(self):
         # Re-scoped for v1.3.0: v1.2.2 is published, so it is the second section and
         # APP_VERSION has moved on (StagedV130NotesFormatTests holds that check now).
-        heading = _changelog_sections(self.text)[1][0]
+        # Re-scoped again for v1.4.0: v1.3.0 is published too, so v1.2.2 is the third.
+        heading = _changelog_sections(self.text)[2][0]
         self.assertEqual(heading, "1.2.2")
 
     def test_v122_gemini_reads_session_then_weekly_and_the_duplicate_line_is_gone(self):
@@ -4952,8 +4996,10 @@ class PublishedV122NotesContractTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
 
-class StagedV130NotesFormatTests(unittest.TestCase):
-    """The unpublished v1.3.0 section: CLAUDE.md's format, and what it must say — the settings
+class PublishedV130NotesContractTests(unittest.TestCase):
+    """The published v1.3.0 section (frozen above): CLAUDE.md's format, and what it says.
+    Was ``StagedV130NotesFormatTests``; the version checks are re-scoped to the section's own
+    heading now that ``APP_VERSION`` has moved on.  What it says — the settings
     window's right column is the "AI 연결" / "알림" tabs, the Claude Code session alerts can be
     switched on there, the waiting session's folder shows in the menu, the reset reactions,
     leftover wave and weekly pace word, the pile-up fix, the new alerts can be switched off, and
@@ -4994,9 +5040,7 @@ class StagedV130NotesFormatTests(unittest.TestCase):
             match = re.search(pattern, self.body.replace("`", ""), re.I)
             if match:
                 problems.append(f"remove {label}: {match.group(0)!r}")
-        rest = self.body
-        for version in _literal_assignments(APP_SOURCE, "APP_VERSION"):
-            rest = rest.replace(str(version), " ")
+        rest = self.body.replace("1.3.0", " ")       # re-scoped: the section's own version
         leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", rest)))
         if leftover:
             problems.append(f"the notes carry numbers this tree cannot audit: {leftover!r}")
@@ -5005,10 +5049,9 @@ class StagedV130NotesFormatTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v130_heading_and_version_are_the_bump(self):
-        versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
-        heading = _changelog_sections(self.text)[0][0]
-        self.assertEqual(versions, [heading],
-                         f"the staged heading is v{heading}; APP_VERSION is {versions!r}")
+        # Re-scoped for v1.4.0: v1.3.0 is published, so it is the second section and
+        # APP_VERSION has moved on (StagedV140NotesFormatTests holds that check now).
+        heading = _changelog_sections(self.text)[1][0]
         self.assertEqual(heading, "1.3.0")
 
     def test_v130_every_quote_is_the_tab_the_app_shows(self):
@@ -5058,6 +5101,142 @@ class StagedV130NotesFormatTests(unittest.TestCase):
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v130_windows_ships_the_same_version(self):
+        problems: list[str] = []
+        windows = self._bullets(r"Windows")
+        versions = ["1.3.0"]                         # re-scoped: the section's own version
+        named = [m.group(1) for b in windows for m in re.finditer(r"(\d+\.\d+(?:\.\d+)?)", b)]
+        if not windows:
+            problems.append("no bullet mentions Windows")
+        elif any([v] != versions for v in named):
+            problems.append(f"the Windows bullet names {named!r}; the section is {versions!r}")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+
+class StagedV140NotesFormatTests(unittest.TestCase):
+    """The unpublished v1.4.0 section: CLAUDE.md's format, and what it must say — the
+    first-run window that asks which AIs the user uses and installs / signs in only those, one
+    after another, and is not shown to an existing user; the token-burn speech bubble; the
+    waiting / done session bubbles and the click that takes the user to that session; the pace
+    word gone in favour of the bubble; the bubbles switched on and off in the "알림" tab; and
+    Windows ships the same number.
+
+    The behaviour is gated in tests/test_first_run.py, tests/test_usage_bubble.py and
+    tests/test_session_jump.py.  This class ties the prose to it.
+    """
+
+    def setUp(self):
+        text = RELEASE_NOTES.read_text(encoding="utf-8")
+        self.text = text
+        self.visible = _notes_block(text, "**v1.4.0**", "**v1.3.0**")
+        self.top_level, self.nested, self.bullets = _bullet_shape(self.visible)
+        self.body = "\n".join(self.bullets)
+
+    def _bullets(self, pattern: str) -> list[str]:
+        return [b for b in self.bullets if re.search(pattern, b)]
+
+    def test_v140_notes_follow_the_three_bullet_450_character_format(self):
+        """Numbers: the version and nothing else."""
+        problems: list[str] = []
+        if len(self.top_level) != 3:
+            problems.append(f"v1.4.0 must have exactly 3 top-level bullets, got {len(self.top_level)}")
+        if self.nested:
+            problems.append("v1.4.0 must not contain nested bullets")
+        normalized_body = " ".join(self.visible.split())
+        if len(normalized_body) > 450:
+            problems.append(f"v1.4.0 Korean body is {len(normalized_body)} Unicode characters; max is 450")
+        for index, bullet in enumerate(self.bullets, 1):
+            if not re.search(r"[가-힣]", bullet):
+                problems.append(f"bullet {index} must be Korean")
+            count = len(_sentences(bullet))
+            if not 1 <= count <= 2:
+                problems.append(f"bullet {index} has {count} sentences; CLAUDE.md allows 1-2")
+        for label, pattern in FORBIDDEN_NOTE_PATTERNS.items():
+            match = re.search(pattern, self.body.replace("`", ""), re.I)
+            if match:
+                problems.append(f"remove {label}: {match.group(0)!r}")
+        rest = self.body
+        for version in _literal_assignments(APP_SOURCE, "APP_VERSION"):
+            rest = rest.replace(str(version), " ")
+        leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", rest)))
+        if leftover:
+            problems.append(f"the notes carry numbers this tree cannot audit: {leftover!r}")
+        if re.search(r"5\s*시간", self.body):
+            problems.append("the notes name the short window something other than 세션")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v140_heading_and_version_are_the_bump(self):
+        versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
+        heading = _changelog_sections(self.text)[0][0]
+        self.assertEqual(versions, [heading],
+                         f"the staged heading is v{heading}; APP_VERSION is {versions!r}")
+        self.assertEqual(heading, "1.4.0")
+
+    def test_v140_first_run_asks_once_and_only_new_users_see_it(self):
+        """Rivals: notes promising the window to everyone; providers the window does not
+        offer; installing everything at once."""
+        import claude_pet
+        problems: list[str] = []
+        first = self._bullets(r"처음 실행")
+        if not first:
+            problems.append("a bullet must describe the first-run window")
+        else:
+            bullet = first[0]
+            for word in ("Claude", "ChatGPT", "Gemini", "고른 것만", "차례로", "설치", "로그인"):
+                if word not in bullet:
+                    problems.append(f"the first-run bullet must say {word!r}")
+            if not re.search(r"이미 쓰던 분.*나오지 않", bullet):
+                problems.append("the first-run bullet must say an existing user does not see it")
+        if not claude_pet.first_run_due({}, False):
+            problems.append("first_run_due must show the window when there is no config file")
+        if claude_pet.first_run_due({}, True):
+            problems.append("first_run_due must not show the window to a user who has a config file")
+        ko = _tr_table()["ko"]
+        for key in ("first_hint_claude", "first_hint_codex", "first_hint_gemini"):
+            if key not in ko:
+                problems.append(f"the first-run window has no Korean {key}")
+        if not callable(getattr(claude_pet, "start_first_run_connects", None)):
+            problems.append("the one-after-another queue (start_first_run_connects) is gone")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v140_bubbles_and_the_jump_to_the_session_match_the_app(self):
+        import claude_pet
+        problems: list[str] = []
+        if not self._bullets(r"토큰 소비.*평소보다 빠르면.*말풍선"):
+            problems.append("a bullet must say the pet speaks up when tokens burn faster than usual")
+        if not self._bullets(r"승인을 기다리.*작업을 끝내.*말풍선.*누르면.*세션"):
+            problems.append("a bullet must say the session bubbles appear and a click goes to that session")
+        if not callable(getattr(claude_pet, "session_jump_plan", None)):
+            problems.append("session_jump_plan is gone; the notes promise the click")
+        if not callable(getattr(claude_pet, "session_bubble_text", None)):
+            problems.append("session_bubble_text is gone; the notes promise the session bubble")
+        ko = _tr_table()["ko"]
+        if "bubble_fast" not in ko:
+            problems.append("the token-burn bubble has no Korean text")
+        for gone in ("pace_slow", "pace_fast"):
+            if gone in ko:
+                problems.append(f"{gone} is still in the app; the notes say the pace word became the bubble")
+        if not self._bullets(r"사용 속도 표시.*말풍선으로 바뀌"):
+            problems.append("a bullet must say the pace word became the bubble")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v140_every_quote_is_the_tab_that_holds_the_switches(self):
+        import claude_pet
+        problems: list[str] = []
+        ko = _tr_table()["ko"]
+        for quote in re.findall(r'"([^"]+)"', self.body):
+            if quote not in ko.values():
+                problems.append(f"quoted {quote!r} is not a Korean UI string")
+        if ko["s_sec_alerts"] != "알림" or ("alerts", "s_sec_alerts") not in claude_pet.SETTINGS_TABS:
+            problems.append("the settings window has no 알림 tab")
+        checks = {row[0] for row in claude_pet.ALERTS_TAB_LAYOUT if row[1] == "check"}
+        for key in ("usage_bubble", "wait_alert", "done_alert"):
+            if key not in checks:
+                problems.append(f"the Alerts tab has no check box for {key}")
+        if not self._bullets(r'"알림" 탭.*켜고 끌 수'):
+            problems.append("a bullet must say the bubbles are switched on and off in the 알림 tab")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v140_windows_ships_the_same_version(self):
         problems: list[str] = []
         windows = self._bullets(r"Windows")
         versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
