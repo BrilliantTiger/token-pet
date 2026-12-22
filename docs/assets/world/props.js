@@ -237,7 +237,10 @@ export class Props {
     this.setVersion(''); this.setCountdown('0:05', false);   // the page says which version is out as soon as it has the world
   }
   // ── what the page tells the props ──
-  loadFigures(renderer){ for (const f of this.figures) f.load(renderer); }
+  // The five drawings are asked for together and put on the graphics card one at a time, a few frames apart: five uploads in
+  // one frame is a stutter on a phone.
+  loadFigures(renderer){ const got = this.figures.map(f => f.fetch()); let p = Promise.resolve();
+    this.figures.forEach((f, i) => { p = p.then(() => got[i]).then(t => f.show(t, renderer)).then(() => new Promise(r => setTimeout(r, 80))); }); return p; }
   setProviders(state){ for (const k of this.keys) if (k.key in state) k.on = !!state[k.key]; }
   pressKey(key){ const k = this.keys.find(x => x.key === key); if (!k || this.reduced) return; this.tweens.add(0.28, e => { k.down = Math.sin(e * Math.PI) * 0.09; }, ease.lin, () => { k.down = 0; }); }
   setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;

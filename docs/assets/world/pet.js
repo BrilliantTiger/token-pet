@@ -60,7 +60,9 @@ function loadTexture(url){
   const loader = new THREE.TextureLoader(); try { if (new URL(url, location.href).origin === location.origin) loader.setCrossOrigin(undefined); } catch (e) {}
   return new Promise((ok, fail) => loader.load(url, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.anisotropy = 4; ok(t); }, undefined, fail));
+    t.anisotropy = 4;
+    // decoded before it is handed on, off the main thread where the browser can: the frame that first shows it only uploads it
+    const im = t.image, done = () => ok(t); if (im && typeof im.decode === 'function') im.decode().then(done, done); else done(); }, undefined, fail));
 }
 // where the pet stands inside its cell: read once from the first idle frame
 function measure(img, whole){
@@ -101,11 +103,13 @@ export class Figure {
     this.base = base; this.ready = null; this.mesh.visible = false;
   }
   // the drawing is fetched when the figure is about to be seen; given the renderer, it is on the graphics card before its first frame
-  load(renderer){
-    return this.ready || (this.ready = loadTexture(this.base + 'portraits/' + this.key + '.webp').then(t => { this.tex = t; this.u.uMap.value = t; this.shadowMat.map = t; this.shadowMat.needsUpdate = true;
-      this.box = measure(t.image, true); this.mesh.position.y = -this.box.foot; this.caster.position.y = -this.box.foot; this.mesh.visible = true; this.caster.visible = true;
-      try { if (renderer && renderer.initTexture) renderer.initTexture(t); } catch (e) {} }).catch(() => {}));
+  fetch(){ return this.ready || (this.ready = loadTexture(this.base + 'portraits/' + this.key + '.webp').catch(() => null)); }
+  show(t, renderer){
+    if (!t || this.tex) return; this.tex = t; this.u.uMap.value = t; this.shadowMat.map = t; this.shadowMat.needsUpdate = true;
+    this.box = measure(t.image, true); this.mesh.position.y = -this.box.foot; this.caster.position.y = -this.box.foot; this.mesh.visible = true; this.caster.visible = true;
+    try { if (renderer && renderer.initTexture) renderer.initTexture(t); } catch (e) {}
   }
+  load(renderer){ return this.fetch().then(t => this.show(t, renderer)); }
   update(camera, light){
     this.root.getWorldPosition(_v); const dx = camera.position.x - _v.x, dz = camera.position.z - _v.z;
     this.root.getWorldQuaternion(_q2); _e.setFromQuaternion(_q2, 'YXZ');
