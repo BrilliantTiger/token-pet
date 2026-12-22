@@ -36,7 +36,7 @@
   그랬다 — 같은 기기의 사용자 셸에서는 값이 읽혔다). 잡 로그의 첫 줄 `login keychain locked: True` 가 그 표시다.
 
   ```sh
-  cd ~/actions-runner/token-pet-mac-1 && ./svc.sh stop
+  cd /Volumes/extra2t/actions-runner/token-pet-mac-1 && ./svc.sh stop   # 러너 폴더. 2026-12-22 에 ~/actions-runner 에서 옮겼다
   /usr/libexec/PlistBuddy -c "Delete :SessionCreate" ~/Library/LaunchAgents/actions.runner.BrilliantTiger.token-pet-mac-1.plist
   ./svc.sh start
   ```
@@ -116,7 +116,7 @@ BrilliantTiger 조직 러너의 공통 규칙이다(연규님, 2026-12-22). 잡�
 
 | 원본 | 러너 | 설치된 자리 |
 | --- | --- | --- |
-| `ci/runner-hooks/job-completed.sh` | `token-pet-mac-1` | `~/actions-runner/token-pet-mac-1/cleanup-after-job.sh` |
+| `ci/runner-hooks/job-completed.sh` | `token-pet-mac-1` | `/Volumes/extra2t/actions-runner/token-pet-mac-1/cleanup-after-job.sh` |
 | `ci/runner-hooks/job-completed.ps1` | `token-pet-win-1` | 러너 폴더에 복사(아직 켜지 않았다 — 2026-12-22) |
 
 러너 폴더의 `.env` 에 `ACTIONS_RUNNER_HOOK_JOB_COMPLETED=<설치된 파일의 전체 경로>` 를 적고 러너를 다시 시작하면 켜진다.

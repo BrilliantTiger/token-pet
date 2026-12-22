@@ -129,6 +129,10 @@ class Workflow(unittest.TestCase):
         last = job[job.index("- name: Remove what this job left behind"):]
         self.assertIn("if: always()", last)
         self.assertIn('rm -rf "$SUITE_BOX"', last)
+        # 우리가 만든 폴더일 때만 지운다: 링크가 아니고, 이 계정의 것이다
+        guard = last[:last.index('rm -rf "$SUITE_BOX"')]
+        for test in ('[ -d "$SUITE_BOX" ]', '[ ! -L "$SUITE_BOX" ]', '[ -O "$SUITE_BOX" ]'):
+            self.assertIn(test, guard)
         self.assertLess(last.index('rm -rf "$SUITE_BOX"'), last.index("git clean -ffdx"))
 
     def test_windows_checks_after_every_test_step(self):
