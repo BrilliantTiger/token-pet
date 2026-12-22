@@ -44,17 +44,32 @@
     </title>
     <meta name="description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
     <meta name="robots" content="index,follow">
-    <meta name="theme-color" content="#F1EDE4">
+    <meta name="theme-color" content="#F1EDE4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0E0E0B" media="(prefers-color-scheme: dark)">
     <link rel="canonical" href="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Token Pet">
     <meta property="og:url" content="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:title" content="Privacy — Token Pet">
     <meta property="og:description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
-    <link rel="icon" href="assets/frames/idle/00.png">
+    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Token Pet: a small cat on a desk mat beside a laptop, with a pill of example usage values. For Claude Code, Codex and Gemini.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" crossorigin>
+    <!-- The colours are chosen before the first paint, so a dark screen never flashes the light page. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('claudepet-theme');
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {}
+    </script>
     <style>
       :root {
         --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
@@ -79,6 +94,14 @@
       }
       html[lang="ko"] body, html[lang="ja"] body {
         font-family:"Pretendard Variable","Pretendard",var(--font-ui)
+      }
+      :focus-visible {
+        outline:2px solid #07704D;
+        outline-offset:3px;
+        border-radius:6px
+      }
+      html[data-theme=dark] :focus-visible {
+        outline-color:var(--lime)
       }
       * {
         box-sizing:border-box

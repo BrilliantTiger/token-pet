@@ -1,20 +1,24 @@
-"""TOK-11 — the site's sharing image is the Token Pet one, and every reference agrees.
+"""TOK-11, TOK-133 — the site's sharing image, and every reference to it, agree.
 
 The first sharing image, ``docs/assets/social-preview-20260913.png``, has "Claude Pet",
-"Claude usage" and the old address drawn into its pixels, so no text change can fix it.  It is
-replaced by a new file, and the file name changes too: sharing caches (X, Slack, Facebook …)
-keep an image per URL, so a new image under the old URL would keep showing the old words.
+"Claude usage" and the old address drawn into its pixels, so no text change could fix it (TOK-11).
+Its replacement, ``social-preview-token-pet.png``, kept that artwork under new words.  The site
+was then redrawn around a 3D desk, and the image is now a picture of that first screen:
+``social-preview-desk.jpg`` (TOK-133, built by ``make_social_preview.mjs``).  The file name changes
+each time: sharing caches (X, Slack, Facebook …) keep an image per URL, so a new image under an
+old URL would keep showing the old picture.
 
 What these hold:
 
 * the page's ``og:image``, ``twitter:image``, the JSON-LD ``image`` and
-  ``primaryImageOfPage``, and the sitemap's first image all name the same file on the site;
-* that file exists under ``docs/assets``, is a 1200 x 630 PNG (what ``og:image:width`` /
-  ``height`` declare), and is not the old file name;
-* the old file is gone from ``docs/assets``, so the site no longer serves the old name;
+  ``primaryImageOfPage``, the sitemap's first image and the privacy page's ``og:image`` all name
+  the same file on the site;
+* that file exists under ``docs/assets``, is 1200 x 630 (what ``og:image:width`` / ``height``
+  declare), is the kind of image ``og:image:type`` says, and has none of the old file names;
+* the old files are gone from ``docs/assets``, so the site no longer serves the old names;
 * the home page's ``dateModified`` and the sitemap's ``lastmod`` for it say the same date.
 
-Stdlib only (the PNG header is read by hand).
+Stdlib only (the PNG and JPEG headers are read by hand).
 """
 import json
 import re
@@ -25,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SITE = "https://token-pet.brillianttiger.io/"
-OLD_FILE = "social-preview-20260913.png"
+OLD_FILES = ("social-preview-20260913.png", "social-preview-token-pet.png")
 
 
 def _html():
@@ -50,10 +54,25 @@ def _sitemap():
     return (DOCS / "sitemap.xml").read_text(encoding="utf-8")
 
 
-def _png_size(path):
-    head = path.read_bytes()[:24]
-    assert head[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
-    return struct.unpack(">II", head[16:24])
+def _image(path):
+    """(MIME type, (width, height)) of a PNG or a JPEG, read from its header."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png", struct.unpack(">II", data[16:24])
+    assert data[:2] == b"\xff\xd8", "neither a PNG nor a JPEG"
+    at = 2
+    while at + 9 < len(data):
+        assert data[at] == 0xFF, "lost in the JPEG"
+        kind = data[at + 1]
+        if kind == 0xFF:  # a fill byte before a marker
+            at += 1
+            continue
+        (size,) = struct.unpack(">H", data[at + 2:at + 4])
+        if 0xC0 <= kind <= 0xCF and kind not in (0xC4, 0xC8, 0xCC):  # a frame header: it holds the size
+            height, width = struct.unpack(">HH", data[at + 5:at + 9])
+            return "image/jpeg", (width, height)
+        at += 2 + size
+    raise AssertionError("no frame header in the JPEG")
 
 
 class SocialPreview(unittest.TestCase):
@@ -64,24 +83,30 @@ class SocialPreview(unittest.TestCase):
             "SoftwareApplication.image": _node("SoftwareApplication")["image"],
             "WebPage.primaryImageOfPage": _node("WebPage")["primaryImageOfPage"],
             "sitemap": re.search(r"<image:loc>([^<]+)</image:loc>", _sitemap()).group(1),
+            "privacy og:image": re.search(r'<meta property="og:image" content="([^"]+)"',
+                                          (DOCS / "privacy.html").read_text(encoding="utf-8")).group(1),
         }
         self.assertEqual(len(set(urls.values())), 1, urls)
         url = urls["og:image"]
         self.assertTrue(url.startswith(SITE + "assets/"), url)
-        self.assertNotIn(OLD_FILE, url)
+        for old in OLD_FILES:
+            self.assertNotIn(old, url)
 
-    def test_the_file_is_a_1200_by_630_png(self):
+    def test_the_file_is_1200_by_630_and_what_the_page_says_it_is(self):
         url = _meta("property", "og:image")
         path = DOCS / url[len(SITE):]
         self.assertTrue(path.is_file(), path)
-        self.assertEqual(_png_size(path), (1200, 630))
+        kind, size = _image(path)
+        self.assertEqual(size, (1200, 630))
+        self.assertEqual(_meta("property", "og:image:type"), kind)
         self.assertEqual(_meta("property", "og:image:width"), "1200")
         self.assertEqual(_meta("property", "og:image:height"), "630")
 
-    def test_old_file_is_gone(self):
-        self.assertFalse((DOCS / "assets" / OLD_FILE).exists())
-        for name in ("index.html", "sitemap.xml", "llms.txt", "llms-full.txt", "privacy.html"):
-            self.assertNotIn(OLD_FILE, (DOCS / name).read_text(encoding="utf-8"), name)
+    def test_old_files_are_gone(self):
+        for old in OLD_FILES:
+            self.assertFalse((DOCS / "assets" / old).exists(), old)
+            for name in ("index.html", "sitemap.xml", "llms.txt", "llms-full.txt", "privacy.html"):
+                self.assertNotIn(old, (DOCS / name).read_text(encoding="utf-8"), name)
 
     def test_home_page_dates_agree(self):
         lastmod = re.search(r"<loc>%s</loc>\s*<lastmod>([^<]+)</lastmod>" % re.escape(SITE), _sitemap()).group(1)

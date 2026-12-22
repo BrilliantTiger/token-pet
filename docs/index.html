@@ -62,18 +62,18 @@
     <meta property="og:url" content="https://token-pet.brillianttiger.io/">
     <meta property="og:title" content="Token Pet — Claude Code, Codex &amp; Gemini usage monitor for macOS &amp; Windows">
     <meta property="og:description" content="A free, open-source desktop pet for macOS and Windows. See your Claude Code, Codex and Gemini usage in one small pill, and get a nudge when a session needs you.">
-    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-token-pet.png">
-    <meta property="og:image:type" content="image/png">
+    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Token Pet desktop companion for Mac and Windows; illustrated usage values">
+    <meta property="og:image:alt" content="Token Pet: a small cat on a desk mat beside a laptop, with a pill of example usage values. For Claude Code, Codex and Gemini.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Token Pet — Claude Code, Codex &amp; Gemini usage monitor for macOS &amp; Windows">
     <meta name="twitter:description" content="A free, open-source desktop pet for macOS and Windows. See your Claude Code, Codex and Gemini usage in one small pill, and get a nudge when a session needs you.">
-    <meta name="twitter:image" content="https://token-pet.brillianttiger.io/assets/social-preview-token-pet.png">
-    <meta name="twitter:image:alt" content="Token Pet desktop companion for Mac and Windows; illustrated usage values">
-    <link rel="icon" type="image/png" href="assets/frames/idle/00.png">
-    <link rel="apple-touch-icon" href="assets/frames/idle/00.png">
+    <meta name="twitter:image" content="https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg">
+    <meta name="twitter:image:alt" content="Token Pet: a small cat on a desk mat beside a laptop, with a pill of example usage values. For Claude Code, Codex and Gemini.">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <!-- The page is a 3D world (assets/world.js). three.js comes from jsDelivr at a fixed version, and the browser checks
          each file against the hash here before running it. The map has to come before anything that loads a module. -->
     <script>document.documentElement.classList.add("js", "loading");
@@ -130,7 +130,7 @@
       "featureList": [
         "Claude Code, Codex and Gemini usage in one compact pill, one line per provider, with reset times",
         "Server-reported usage only, with local spike alerts for Claude Code and Codex",
-        "Session alerts: a bubble when a Claude Code session waits for approval or finishes, and a click jumps to its terminal",
+        "Session alerts (beta, off by default): a bubble when a Claude Code session waits for approval or finishes, and a click lands where that session runs — its terminal, an Orca tab or the Claude desktop app",
         "A bubble when tokens burn faster than usual",
         "AI connections: install and sign in to the official Claude Code, Codex and Antigravity CLIs from the app",
         "Desktop roaming and cursor following",
@@ -144,7 +144,7 @@
         "Token Pet desktop pet"
       ],
       "applicationSubCategory": "Developer tool; usage monitor; desktop pet",
-      "image": "https://token-pet.brillianttiger.io/assets/social-preview-token-pet.png",
+      "image": "https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg",
       "screenshot": "https://token-pet.brillianttiger.io/assets/preview.png",
       "license": "https://opensource.org/licenses/MIT",
       "datePublished": "2026-10-06",
@@ -217,7 +217,7 @@
       "mainEntity": {
         "@id": "https://token-pet.brillianttiger.io/#app"
       },
-      "primaryImageOfPage": "https://token-pet.brillianttiger.io/assets/social-preview-token-pet.png",
+      "primaryImageOfPage": "https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg",
       "dateModified": "2026-12-22",
       "inLanguage": "en",
       "speakable": {
@@ -357,7 +357,7 @@
   --wrap:min(1180px, 100vw - 48px); --ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:light;
 }
-:root[data-theme="dark"],:root[data-tone="dark"]{
+:root[data-theme="dark"],:root[data-tone="dark"],html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{
   --bg:#0E0E0B; --bg2:#090907; --panel:#161612; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --muted:#8F8A7D;
   --line:rgba(242,238,229,.13); --line2:rgba(242,238,229,.07);
   --accent:#3BE0A6; --accent-soft:rgba(59,224,166,.12); --ok:#3BE0A6; --warn:#FFC53D; --bad:#FF6B5E;
@@ -938,7 +938,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 }
 @media (max-width: 420px){
   /* a long label in a narrow column takes a second line instead of leaving the screen */
-  .cta .btn{max-width:100%;min-width:0;height:auto;min-height:52px;padding:10px 16px;white-space:normal;text-align:center;line-height:1.25}
+  .cta .btn{max-width:100%;min-width:0;height:auto;min-height:52px;padding:10px 16px;white-space:normal;text-align:center;line-height:1.25;text-wrap:balance}
 }
 @media (max-width: 380px){
   .pill,.pill.big{gap:2px;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:19px}
@@ -1013,6 +1013,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 @media (max-width: 560px){ .feats > div{grid-template-columns:104px minmax(0, 1fr);gap:12px} }
 /* the page under the strip follows the floor between day and night (world.js); it is set every frame, so it does not ease */
 .floor-live body{transition:color .35s}
+/* Without the 3D world the night chapter is a dark band in a light page. What floats over it takes its colours while it is there. */
+html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--ink)}
     </style>
   </head>
 <body>
@@ -2315,7 +2317,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   const slotBy = {}; for (const s of SLOTS) slotBy[s.key] = s;
   const stills = SLOTS.map(s => (s.still = new Sprite(s.el.querySelector(".still"), true)));
   const hit = $("petHit"), bubble = $("bubble"), bubbleIn = bubble.firstElementChild, ringEls = [$("rl0"), $("rl1"), $("rl2")];
-  let stage = null, active = null;
+  let stage = null, active = null, named = null, again = null;   // named: the part the address asked for; again: land on it once more when the world is up
   const rigPlay = name => { if (stage) stage.play(name); else if (active) active.still.set(name); };
   const rigJump = () => { if (stage) stage.jump(); else if (active) active.still.set("jumping"); };
   function rigMood(name){ if (stage) stage.setMood(name); for (const s of stills){ s.rest = name; if (!ONCE.has(s.state)) s.set(name); } }
@@ -2394,12 +2396,20 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     stage.setRoam(roaming); stage.setPetScale(+$("petSize").value / 100); paintReset();
     if (active){ applyRings(); stage.setMood(active.key === "usage" ? usageMood() : "idle"); }
   }
+  // Without the world the night chapter is a dark band in a light page: the header and the step marks take its ink while they are over it.
+  function overNight(){
+    const band = stage ? null : document.querySelector(".ch.night"), n = band && band.getBoundingClientRect();
+    for (const [sel, cls] of [[".hud", "hud-night"], [".steps", "steps-night"]]){
+      const r = n && document.querySelector(sel).getBoundingClientRect(), y = r ? (r.top + r.bottom) / 2 : 0;
+      root.classList.toggle(cls, !!r && r.height > 0 && n.top <= y && n.bottom >= y);
+    }
+  }
   // the world is gone (no WebGL, a lost context, a file that did not load): the page lays its own pieces out again
   function dropStage(){
     stage = null; root.classList.remove("world", "world-press"); delete root.dataset.tone;
     for (const el of [hit, bubble, ...ringEls, ...SLOTS.map(s => s.pill)]) if (el){ el.removeAttribute("style"); el.classList.remove("on", "away"); }
     const was = active; active = null; pickSlot(); if (!active && was) enter(was);
-    unveil();
+    unveil(); overNight();
   }
   async function boot3d(){
     let mod = null, meta = null;
@@ -2409,16 +2419,20 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     if (meta && meta.cols && Array.isArray(meta.rows)) HI = meta;
     veilTo(70);
     if (mod && meta){
+      // The world takes its own pictures out of the page, so what is below moves up: a part named in the address is landed on again,
+      // unless the reader has moved on since.
+      again = named && Math.abs(scrollY - named.y) < 2 ? named.sec : null; named = null;
       root.classList.add("world"); // the canvas needs its size before the world reads it
       stage = mod.createStage($("stage3d"), {dark: isDark(), pet, meta, reducedMotion: REDUCED, sprites: "assets/sprites/",
         overlay: {hit, bubble, labels: ringEls}, onError: dropStage, onReady: unveil,
         onChapter: key => enter(slotBy[key]),
         onTone: night => { if (night) root.dataset.tone = "dark"; else delete root.dataset.tone; },
-      onFloor: css => { root.classList.toggle("floor-live", !!css); document.body.style.backgroundColor = css; },
+        onFloor: css => { root.classList.toggle("floor-live", !!css); document.body.style.backgroundColor = css; },
         on: {provider: key => { const b = document.querySelector('#provToggles .tog[data-prov="' + key + '"]'); if (b) setProv(b, true); },
           term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); }}});
     }
     if (!stage){ dropStage(); return; }
+    if (again){ landOn(again, false); again = null; }
     hit.after(bubble);   // next to the pet's own button, where the keyboard meets it; the world places it on screen
     stage.setSlots(SLOTS.map(s => ({key: s.key, el: s.el, pill: s.pill})));
     syncWorld();
@@ -2876,7 +2890,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     {rootMargin: "0px 0px -6% 0px", threshold: 0.06});
   document.querySelectorAll(".rv").forEach(el => reveal.observe(el));
   let queued = false;
-  const onMove = () => { if (stage || queued) return; queued = true; requestAnimationFrame(() => { queued = false; pickSlot(); }); };
+  const onMove = () => { if (stage || queued) return; queued = true; requestAnimationFrame(() => { queued = false; pickSlot(); overNight(); }); };
   addEventListener("scroll", onMove, {passive: true}); addEventListener("resize", onMove);
   let last = performance.now();
   function loop(now){
@@ -2896,7 +2910,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     let top = null;
     if (sec.id === "top") top = 0;
     else if (wideView.matches){ const copy = sec.querySelector(".copy") || sec, r = copy.getBoundingClientRect(), hud = parseFloat(getComputedStyle(root).getPropertyValue("--hud")) || 64;
-      top = Math.max(0, scrollY + r.top - Math.max(hud + 28, (innerHeight - r.height) / 2)); }
+      // words that have not made their entrance yet sit a little lower than where they come to rest
+      let rise = 0; try { rise = new DOMMatrixReadOnly(getComputedStyle(copy).transform).m42 || 0; } catch (e) {}
+      top = Math.max(0, scrollY + r.top - rise - Math.max(hud + 28, (innerHeight - r.height) / 2)); }
     const go = how => { if (top == null) sec.scrollIntoView({behavior: how, block: "start"}); else scrollTo({top, behavior: how}); };
     const far = Math.abs((top == null ? scrollY + sec.getBoundingClientRect().top : top) - scrollY) > innerHeight * 1.6;
     clearTimeout(cutT);
@@ -2917,11 +2933,18 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   // Back and forward through the parts visited here: the browser puts the page back where it was, and the world is simply there
   // with it instead of travelling the length of the desk to catch up.
   addEventListener("popstate", () => { const land = () => { if (stage) stage.snap(); }; land(); requestAnimationFrame(() => { land(); requestAnimationFrame(land); }); });
+  // The browser's own jump to a part (an address changed by hand, or a step back that it answers with a jump) stops with the part's words
+  // under the top pieces. That spot is known, so the part is landed on properly; a place the browser restored is left as it is.
+  addEventListener("hashchange", () => { const sec = wideView.matches && partFor(location.hash); if (!sec || sec.id === "top") return;
+    const own = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
+    if (Math.abs(sec.getBoundingClientRect().top - own) < 3) landOn(sec, false); });
   // at the very top the dots along the bottom keep out of the way of the first screen's buttons
   { const atTop = () => root.classList.toggle("at-top", scrollY < innerHeight * 0.35); atTop(); addEventListener("scroll", atTop, {passive: true}); addEventListener("resize", atTop); }
   let started = false;
   const start = () => { if (started) return; started = true; veilTo(20); terms.forEach(termText); boot3d();
-    const sec = wideView.matches && partFor(location.hash); if (sec) landOn(sec, false); };
+    // An address that names a part lands on it. After a reload or a step back the browser has already put the page where the reader was.
+    const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null, sec = (!nav || nav.type === "navigate") && partFor(location.hash);
+    if (sec){ if (wideView.matches) landOn(sec, false); named = {sec, y: scrollY}; } };
   // The fonts' style sheets do not hold the page back: they arrive as print sheets and are switched on here (and by their own
   // onload). The world waits a moment for them and their faces, so on an ordinary connection the first frame is set in the right type.
   const sheetIn = l => new Promise(go => { const on = () => { l.media = "all"; go(); };
