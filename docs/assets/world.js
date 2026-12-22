@@ -16,15 +16,15 @@ import {Props} from './world/props.js';
 // arranged; labels: the gauges carry their names; night/lamp: the light; m: what differs when the world is the strip.
 const SHOTS = {
   hero:      {az: -21, el: 12, fov: 27, frame: 3.5, wide: 4.6, lift: 0.82, rings: 'armillary', stand: 0.11, look: [0.3, 0, -0.25], m: {frame: 2.55, look: [0.15, 0, 0], lift: 0.7}},
-  providers: {az: 20,  el: 18, fov: 28, frame: 3.2, wide: 4.4, lift: 0.6,  rings: 'orbit', look: [1.15, 0, -0.2], m: {frame: 2.5, look: [0.6, 0, -0.2]}},
+  providers: {az: 20,  el: 18, fov: 28, frame: 3.2, wide: 4.9, lift: 0.6,  rings: 'orbit', look: [1.15, 0, -0.2], m: {frame: 2.6, wide: 7.4, look: [0.9, 0, -0.2]}},
   usage:     {az: -7,  el: 40, fov: 30, frame: 4.2, wide: 4.7, lift: 0.3,  rings: 'dial', labels: true, m: {frame: 3.3}},
-  reset:     {az: 9,   el: 5,  fov: 26, frame: 3.8, wide: 5.4, lift: 1.05, rings: 'halo', night: 1, lamp: 0, bubble: 'side', look: [0.2, 0, 0], m: {frame: 3.0, bubble: 'none', look: [-0.25, 0, 0]}},
-  alerts:    {az: -22, el: 15, fov: 30, frame: 5.2, wide: 6.6, lift: 1.9,  rings: 'off', look: [1.0, 0, -1.1], m: {frame: 5.0, lift: 2.3, look: [0.6, 0, -1.0]}},
-  connect:   {az: 16,  el: 12, fov: 28, frame: 3.5, wide: 4.6, lift: 0.95, rings: 'off', look: [0.95, 0, -0.1], m: {frame: 2.9, look: [0.75, 0, -0.1]}},
+  reset:     {az: 9,   el: 5,  fov: 26, frame: 3.8, wide: 5.4, lift: 1.05, rings: 'halo', night: 1, lamp: 0, bubble: 'side', look: [-0.6, 0, 0], m: {frame: 3.0, bubble: 'none', look: [-0.25, 0, 0]}},
+  alerts:    {az: -22, el: 15, fov: 30, frame: 5.2, wide: 6.6, lift: 1.9,  rings: 'off', bubble: 'side', look: [1.0, 0, -1.1], m: {frame: 5.0, lift: 2.3, bubble: 'head', look: [0.6, 0, -1.0]}},
+  connect:   {az: 16,  el: 12, fov: 28, frame: 3.5, wide: 4.9, lift: 0.95, rings: 'off', look: [1.2, 0, -0.1], m: {frame: 2.9, look: [0.75, 0, -0.1]}},
   pets:      {az: 0,   el: 17, fov: 30, frame: 3.9, wide: 4.9, lift: 0.75, rings: 'off', stand: 0.12, look: [0, 0, -0.9], m: {frame: 3.1}},
-  walk:      {az: 12,  el: 13, fov: 30, frame: 3.7, wide: 5.2, lift: 0.6,  rings: 'off', look: [0.35, 0, -0.6], m: {frame: 2.9}},
+  walk:      {az: 15,  el: 23, fov: 30, frame: 3.9, wide: 5.6, lift: 0.45, rings: 'off', look: [0.25, 0, -0.9], m: {frame: 3.1}},
   releases:  {az: 19,  el: 15, fov: 28, frame: 3.4, wide: 4.3, lift: 0.6,  rings: 'off', look: [0.55, 0, -0.2], m: {frame: 2.8}},
-  download:  {az: 13,  el: 10, fov: 27, frame: 3.5, wide: 4.6, lift: 0.82, rings: 'armillary', stand: 0.11, look: [0.35, 0, -0.3], m: {frame: 2.55, look: [0.2, 0, 0], lift: 0.7}},
+  download:  {az: 13,  el: 10, fov: 27, frame: 3.3, wide: 4.6, lift: 0.82, rings: 'armillary', stand: 0.11, look: [0.35, 0, -0.3], m: {frame: 2.55, look: [0.2, 0, 0], lift: 0.7}},
 };
 const EDGE = [0.06, 0.94];   // of the way from one stop to the next: a moment of rest at each end
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
@@ -51,7 +51,7 @@ class World {
     this.focus = new THREE.Vector3(); this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.ppu = 100; this.cx0 = 0; this.cy0 = 0;
     this.intro = this.reduced ? 1 : 0; this.fade = this.reduced ? 0 : 1; this.started = false;
     this.term = {i: -1, w: 0}; this.roam = {on: true, x: 0, dir: 1, pause: 0.6}; this.petScale = 1; this.burn = 0; this.wantBurn = false;
-    this.ray = new THREE.Raycaster(); this.dpr = Math.min(devicePixelRatio || 1, this.q.dpr); this.slow = 0; this.frames = 0;
+    this.ray = new THREE.Raycaster(); this.dpr = 1; this.slow = 0; this.quick = 0; this.frames = 0; this.steps = 0; this.backAfter = 300; this.grace = 0; this.glow = this.q.bloom; this.blink = 0;
     this.W = 1; this.H = 1; this.strip = false; this.hud = 60; this.resize();
     this.on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); this.off.push(() => t.removeEventListener(ev, fn, opt)); }; this.off = [];
     this.on(window, 'scroll', () => { this.read(); }, {passive: true});
@@ -59,7 +59,7 @@ class World {
     this.on(window, 'pointermove', e => { if (e.pointerType === 'touch') return; const x = e.clientX - this.cx0, y = e.clientY - this.cy0;
       this.pointer.set(clamp(x / this.W, 0, 1) * 2 - 1, -(clamp(y / this.H, 0, 1) * 2 - 1)); this.px = x; this.py = y; this.hoverAt = e.target; }, {passive: true});
     this.on(window, 'click', e => this.click(e));
-    this.on(document, 'visibilitychange', () => { this.clock.getDelta(); this.dirty = true; });
+    this.on(document, 'visibilitychange', () => { this.clock.getDelta(); this.dirty = true; this.grace = 40; });
     this.on(canvas, 'webglcontextlost', e => { e.preventDefault(); this.fail(); });
     const hit = o.overlay && o.overlay.hit;
     if (hit){ let down = null;   // a sideways drag on the pet spins its rings
@@ -71,12 +71,18 @@ class World {
     this.pet.setPet(o.pet || 'cat').then(() => { this.props.choose(this.pet.key, true); this.ready(); }, () => this.fail());
   }
   fail(){ if (!this.alive) return; const f = this.o.onError; this.destroy(); if (f) f(); }
-  ready(){ if (!this.alive || this.started) return; this.started = true; this.resize(); this.measure(); this.read(); this.smooth = this.exact; this.raf = requestAnimationFrame(this.loop);
+  ready(){ if (!this.alive || this.started) return; this.started = true; this.resize(); this.measure(); this.read(); this.smooth = this.exact;
+    // every stop's materials are built now, while the page is still opening, and not as each stop first comes into view
+    try { const r = this.renderer; if (typeof r.compileAsync === 'function'){ r.setRenderTarget(this.post.scene); r.compileAsync(this.scene, this.camera).catch(() => {}); r.setRenderTarget(null); } } catch (e) {}
+    this.raf = requestAnimationFrame(this.loop);
     if (!this.reduced){ this.tweens.add(1.9, k => { this.intro = k; }, ease.out5); this.tweens.add(0.9, k => { this.fade = 1 - k; }, ease.out3); }
   }
   first(){ if (this.shown) return; this.shown = true; if (this.o.onReady) this.o.onReady(); }   // the first frame is on screen (or there is nothing to draw)
+  // how sharp this window is drawn: the screen's own ratio, what the device is good for, a budget of pixels, less what the governor took
+  dprFor(w, h){ const cap = clamp(Math.min(devicePixelRatio || 1, this.q.dpr, Math.sqrt(this.q.pixels / Math.max(1, w * h))), 0.75, 3), floor = Math.min(cap, 1);
+    this.drops = Math.ceil((cap - floor) / 0.25 - 1e-6); return Math.max(floor, cap - 0.25 * Math.min(this.steps, this.drops)); }
   resize(){
-    const c = this.canvas, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
+    const c = this.canvas, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.dpr = this.dprFor(w, h);
     this.strip = getComputedStyle(c).position !== 'fixed';   // on a narrow screen the canvas is a strip pinned over the page
     this.hud = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 60;
     if (w === this.W && h === this.H && this.sized === this.dpr) return; this.W = w; this.H = h; this.sized = this.dpr;
@@ -85,7 +91,8 @@ class World {
   }
   // ── the conductor: where the page has scrolled to, as "stop 2.35" ──
   setSlots(list){ this.slots = list.filter(s => s.el && SHOTS[s.key]).map(s => Object.assign({}, s, {shot: SHOTS[s.key], shotM: Object.assign({}, SHOTS[s.key], SHOTS[s.key].m),
-    at: STATIONS[s.key], pad: ORDER.indexOf(s.key), section: s.el.closest('section') || s.el, words: (s.el.closest('section') || s.el).querySelector('.copy'), pillOn: null})); this.measure(); this.read(); this.smooth = this.exact; this.dirty = true; }
+    at: STATIONS[s.key], pad: ORDER.indexOf(s.key), section: s.el.closest('section') || s.el, words: (s.el.closest('section') || s.el).querySelector('.copy'), pillOn: null}));
+    this.petsAt = this.slots.findIndex(s => s.key === 'pets'); this.measure(); this.read(); this.smooth = this.exact; this.dirty = true; }
   // Each part of the page holds its stop while it fills the part of the screen the words are read in (all of it, or what is
   // left under the strip), however tall it is; the journey to the next stop happens as one part hands over to the next.
   measure(){
@@ -104,6 +111,8 @@ class World {
   progress(){ return this.slots.length > 1 ? this.exact / (this.slots.length - 1) : 0; }
   // ── what the page asks for ──
   setTheme(dark){ this.dark = !!dark; this.dirty = true; }
+  // the page has cut to another part behind its own dip: the world is simply there, with no journey and no blink
+  snap(){ this.measure(); this.read(); this.smooth = this.exact; if (this.blinkTw){ this.tweens.cancel(this.blinkTw); this.blinkTw = null; } this.blink = 0; this.dirty = true; }
   setPet(key){ if (key === this.pet.key) return; this.props.choose(key); this.pet.setPet(key).then(() => { this.pet.poke(); this.dirty = true; }, () => {}); this.dirty = true; }
   play(name){ this.pet.play(name === 'running-right' || name === 'running-left' ? 'running' : name); }
   jump(){ this.pet.jump(); }
@@ -137,19 +146,24 @@ class World {
   loop(){
     if (!this.alive) return; this.raf = requestAnimationFrame(this.loop);
     if (document.hidden) return;
-    const dt = Math.min(this.clock.getDelta(), 1 / 30); const busy = this.tweens.list.length > 0 || Math.abs(this.smooth - this.exact) > 1e-4;
+    const raw = this.clock.getDelta(), dt = Math.min(raw, 1 / 30); this.raw = raw; const busy = this.tweens.list.length > 0 || Math.abs(this.smooth - this.exact) > 1e-4;
     if (this.reduced && !this.dirty && !busy) return;
     const n = this.slots.length; if (!n) return;
     const cr = this.canvas.getBoundingClientRect(); this.cx0 = cr.left; this.cy0 = cr.top;
     if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); } this.first(); return; }   // the strip has scrolled out with the page
     this.away = false; this.dirty = false; this.t += this.reduced ? 0 : dt; this.tweens.update(dt);
+    // a jump across the page (a link to a part far away, a dragged scrollbar) is a cut: the world lands just short of the stop, behind a blink of the page's own colour
+    if (!this.reduced && Math.abs(this.exact - this.smooth) > 1.5){ this.smooth = this.exact - Math.sign(this.exact - this.smooth) * 0.5;
+      if (this.blinkTw) this.tweens.cancel(this.blinkTw); this.blink = 1; this.blinkTw = this.tweens.add(0.6, k => { this.blink = 1 - k; }, ease.inOut); }
     const prev = this.smooth; this.smooth = this.reduced ? this.exact : damp(this.smooth, this.exact, 4.6, dt); if (Math.abs(this.smooth - this.exact) < 1e-4) this.smooth = this.exact;
     const i = clamp(Math.floor(this.smooth), 0, n - 1), j = Math.min(n - 1, i + 1), f = j === i ? 0 : this.smooth - i, e = sstep(EDGE[0], EDGE[1], f);
     const A = this.slots[i], B = this.slots[j], a = this.strip ? A.shotM : A.shot, b = this.strip ? B.shotM : B.shot, mix = (k, d) => lerp(a[k] == null ? d : a[k], b[k] == null ? d : b[k], e);
     // the light: the theme's, or the night a stop asks for
     this.themeNight = damp(this.themeNight, this.dark ? 1 : 0, 3.2, dt); if (Math.abs(this.themeNight - (this.dark ? 1 : 0)) < 0.012) this.themeNight = this.dark ? 1 : 0;
-    this.night = Math.max(this.themeNight, sstep(0.22, 0.78, mix('night', 0))); this.lamp = Math.max(mix('lamp', 1), this.lampUp || 0);
-    const tone = this.night > (this.tone ? 0.45 : 0.55); if (tone !== this.tone){ this.tone = tone; if (this.o.onTone) this.o.onTone(tone); }
+    this.night = Math.max(this.themeNight, sstep(0.32, 0.68, mix('night', 0))); this.lamp = Math.max(mix('lamp', 1), this.lampUp || 0);
+    // The floor blends in linear light, so half way to night it is still pale. The page's type turns light only where light type
+    // reads better on it than dark type does, about four fifths of the way, and turns back a little before that.
+    const tone = this.night > (this.tone ? 0.75 : 0.81); if (tone !== this.tone){ this.tone = tone; if (this.o.onTone) this.o.onTone(tone); }
     // the pet: on its way between two stops it runs, and only while the page is actually moving
     const pet = this.pet, pos = pet.root.position, w = {};
     this.slots.forEach((s, k) => { w[s.key] = clamp(1 - Math.abs(this.smooth - k), 0, 1); });
@@ -172,8 +186,12 @@ class World {
     const full = {left: cr.left + this.W * 0.05, top: cr.top + (this.strip ? this.hud + 2 : this.H * 0.12), width: this.W * 0.9, height: Math.max(80, this.strip ? this.H - this.hud - 64 : this.H * 0.76)};
     const rect = el => { if (this.strip) return full; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : full; };
     const fa = rect(A.el), fb = j === i ? fa : rect(B.el), R = this.rect;
-    R.cx = lerp(fa.left + fa.width / 2, fb.left + fb.width / 2, e) - cr.left; R.cy = lerp(fa.top + fa.height / 2, fb.top + fb.height / 2, e) - cr.top;
+    // where the two slots are on opposite sides of the page, the crossing happens in the middle of the way, while both mats are rolled up
+    R.cx = lerp(fa.left + fa.width / 2, fb.left + fb.width / 2, sstep(0.26, 0.74, e)) - cr.left; R.cy = lerp(fa.top + fa.height / 2, fb.top + fb.height / 2, e) - cr.top;
     R.w = lerp(fa.width, fb.width, e); R.h = lerp(fa.height, fb.height, e);
+    // while the world is still catching up with the page, the slots it measures may be far off screen: it stays in view
+    const late = sstep(0.3, 0.8, Math.abs(this.exact - this.smooth));
+    if (late > 0){ R.cx = lerp(R.cx, clamp(R.cx, this.W * 0.22, this.W * 0.78), late); R.cy = lerp(R.cy, clamp(R.cy, this.H * 0.3, this.H * 0.7), late); }
     // the camera
     const cam = this.camera, fov = mix('fov', 28), frame = mix('frame', 3.3), wide = mix('wide', frame * 0.86) * (this.strip ? 0.6 : 1), tanH = Math.tan(fov * DEG / 2);
     if (this.fine && !this.reduced){ this.par.x = damp(this.par.x, this.pointer.x, 3, dt); this.par.y = damp(this.par.y, this.pointer.y, 3, dt); }
@@ -195,7 +213,8 @@ class World {
     // (the same eased measure of nearness runs the mat and what stands on it, so one follows the other)
     for (const v of this.desk.padOn) v.x = 0; const we = {};
     this.slots.forEach((s, k) => { const u = i + e - k, near = clamp(1 - Math.abs(u), 0, 1); we[s.key] = near;
-      if (s.pad >= 0) this.desk.padOn[s.pad].set(sstep(0.35, 0.7, near) * (k ? 1 : sstep(0, 0.75, this.intro)), u > 0 ? 1 : -1); });
+      if (s.pad >= 0) this.desk.padOn[s.pad].set(sstep(0.66, 0.9, near) * (k ? 1 : sstep(0, 0.75, this.intro)), u > 0 ? 1 : -1); });
+    if (!this.figs && Math.abs(this.smooth - this.petsAt) < 2){ this.figs = true; this.props.loadFigures(this.renderer); }   // the other pets' drawings are fetched as their stop comes near
     this.focus.set(px - roamX, 0, pz); this.desk.update(this.t, this.night, this.lamp, this.focus, this.dpr);
     this.scene.environmentIntensity = lerp(0.6, 0.16, this.night);
     pet.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); pet.update(dt, cam, this.desk.keyDir);
@@ -210,7 +229,7 @@ class World {
     this.rings.setMode(near.rings); this.rings.update(dt, this.t, this.night, Math.atan2(cam.position.x - px, cam.position.z - pz), this.reduced);
     this.props.update(dt, this.t, we, cam, this.desk.keyDir, this.night, this.lamp, pet.key);
     this.overlay(moving, !!near.labels && (e < 0.15 || e > 0.85), near.bubble, e < 0.5 ? i : j);
-    this.post.render(this.scene, cam, {bloom: lerp(0.3, 0.7, this.night), knee: lerp(1.9, 0.85, this.night), vignette: lerp(0.07, 0.3, this.night), grain: this.reduced ? 0 : 0.022, time: this.t, fade: this.fade, fadeColor: this.desk.bg});
+    this.post.render(this.scene, cam, {bloom: this.glow ? lerp(0.3, 0.7, this.night) : 0, knee: lerp(1.9, 0.85, this.night), vignette: lerp(0.07, 0.3, this.night), grain: this.reduced ? 0 : 0.022, time: this.t, fade: Math.max(this.fade, this.blink), fadeColor: this.desk.bg});
     this.govern(dt); this.first();
   }
   // the page's own pieces that follow the world: the button over the pet, its bubble, the app's pill under it, the gauge labels
@@ -242,22 +261,32 @@ class World {
       if (on !== sl.pillOn){ sl.pillOn = on; el.classList.toggle('on', on); }
       if (on){ const pw = el.offsetWidth, lo = !this.strip && innerWidth > 1020 ? 52 : 8, x = clamp(X + fx - pw / 2, lo, Math.max(lo, innerWidth - pw - 8));   // clear of the ladder at the left edge
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (Y + fy + (this.strip ? 8 : 18)).toFixed(1) + 'px,0)'; } }
+    const rest = !moving && Math.abs(this.smooth - this.active) < 0.12; if (rest !== this.rest){ this.rest = rest; document.documentElement.classList.toggle('world-rest', rest); }
     // a hand over what can be pressed in the world
     if (this.fine && this.px != null && (this.frames & 3) === 0){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
       document.documentElement.classList.toggle('world-press', !over && !!this.pick(this.px, this.py)); }
   }
   hideOverlay(){ const ov = this.o.overlay || {}; if (ov.hit) ov.hit.style.visibility = 'hidden'; if (ov.bubble) ov.bubble.classList.add('away');
     for (const el of ov.labels || []) if (el) el.classList.remove('on'); for (const s of this.slots) if (s.pill){ s.pill.classList.remove('on'); s.pillOn = false; } }
-  // frames that run long cost sharpness first, then the glow
+  // Frames that run long cost sharpness first, a quarter at a time, and the glow last. A long run of quick frames gives one
+  // step back, and each time that turns out too much it waits twice as long before trying again.
   govern(dt){
-    this.frames++; this.slow = dt > 1 / 40 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow > 50 && this.frames > 120){ this.slow = 0;
-      if (this.dpr > 1.01){ this.dpr = Math.max(1, this.dpr - 0.25); this.resize(); } else if (this.q.bloom){ this.q.bloom = false; } }
+    this.frames++;
+    if (this.frames < 150 || this.grace > 0){ if (this.grace > 0) this.grace--; this.slow = 0; return; }   // opening, and coming back to the tab, are not this device's pace
+    this.pace = this.pace ? this.pace + (Math.min(this.raw, 0.25) - this.pace) * 0.05 : this.raw; if (this.steady) return;
+    this.slow = dt > 1 / 40 ? this.slow + 1 : Math.max(0, this.slow - 0.5); this.quick = dt < 1 / 50 ? this.quick + 1 : 0;
+    if (this.slow > 45){ this.slow = 0; if (this.steps === 0) this.paceAt = this.pace;
+      // Steps that bought nothing: the pace is not the picture's doing (a screen or a power mode that draws thirty a second).
+      // The picture gets its quality back and is left alone.
+      if (this.steps >= Math.min(2, this.drops + 1) && this.pace > this.paceAt * 0.88){ this.steady = true; this.steps = 0; this.quality(); return; }
+      if (this.steps <= this.drops){ this.quick = 0; this.steps++; if (this.stepped) this.backAfter = Math.min(this.backAfter * 2, 4800); this.stepped = false; this.quality(); } }
+    else if (this.steps > 0 && this.quick > this.backAfter){ this.quick = 0; this.slow = 0; this.steps--; this.stepped = true; this.quality(); }
   }
+  quality(){ this.resize(); this.glow = this.q.bloom && this.steps <= this.drops; this.dirty = true; }
   destroy(){
     if (!this.alive) return; this.alive = false; cancelAnimationFrame(this.raf); for (const f of this.off) f(); if (this.ro) this.ro.disconnect();
     // nothing the world placed stays where it left it: the page lays these out itself from here
-    const ov = this.o.overlay || {}; document.documentElement.classList.remove('world-press');
+    const ov = this.o.overlay || {}; document.documentElement.classList.remove('world-press', 'world-rest');
     for (const el of [ov.hit, ov.bubble, ...(ov.labels || []), ...this.slots.map(s => s.pill)]) if (el){ el.removeAttribute('style'); el.classList.remove('on', 'away', 'side'); }
     this.pet.dispose(); this.rings.dispose(); this.props.dispose(); this.desk.dispose(); this.post.dispose();
     this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ for (const k in m){ const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); } });

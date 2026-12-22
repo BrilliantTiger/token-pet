@@ -76,11 +76,16 @@
     <link rel="apple-touch-icon" href="assets/frames/idle/00.png">
     <!-- The page is a 3D world (assets/world.js). three.js comes from jsDelivr at a fixed version, and the browser checks
          each file against the hash here before running it. The map has to come before anything that loads a module. -->
-    <script>document.documentElement.classList.add("js", "loading");</script>
+    <script>document.documentElement.classList.add("js", "loading");
+      // a first visit shows the cookie notice: the page is laid out for it from the first paint
+      try { if (localStorage.getItem("claudepet-notice") !== "seen") document.documentElement.classList.add("fresh"); } catch (e) { document.documentElement.classList.add("fresh"); }</script>
     <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js":"sha256-dwCBXBDN3ed+cXvJGG8/mw+mQDTHZiLvxfiVRZ0sMF4=","https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.core.min.js":"sha256-hcdMD+jzWjSCgrwbLAmaoeKaDr9FPJ3xxbpo6n1tQ/U="}}</script>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <!-- The fonts' style sheets must not hold the page back on a slow network: they are fetched as print sheets and switched on
+         when they arrive (here, and again by the page's script). Without the script they are ordinary style sheets. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" media="print" onload="this.media='all'" data-fonts>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" data-fonts>
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js" integrity="sha256-dwCBXBDN3ed+cXvJGG8/mw+mQDTHZiLvxfiVRZ0sMF4=" crossorigin>
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.core.min.js" integrity="sha256-hcdMD+jzWjSCgrwbLAmaoeKaDr9FPJ3xxbpo6n1tQ/U=" crossorigin>
     <link rel="modulepreload" href="assets/world.js">
@@ -371,7 +376,9 @@
   }
 }
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:84px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+/* With the script a link to a part of the page is moved by the script, and going back lands at once. Without it the page glides. */
+@media (prefers-reduced-motion: no-preference){ html:not(.js){scroll-behavior:smooth} }
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--font-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;overflow-x:clip;transition:background-color .5s var(--ease), color .35s}
 :lang(ja){--font-body:"Pretendard JP Variable","Pretendard Variable","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
   --font-display:"Bricolage Grotesque Variable","Bricolage Grotesque","Pretendard JP Variable","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
@@ -515,13 +522,13 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .feats p{font-size:14.5px;line-height:1.5;color:var(--ink2);max-width:none}
 /* ── connections: the first-run window ── */
 .window{border-radius:18px;border:1px solid var(--line);background:var(--raised);box-shadow:var(--shadow), 0 50px 80px -50px rgba(60,48,20,.4);overflow:hidden;max-width:520px;margin-inline:auto}
-.window .wb{display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-bottom:1px solid var(--line2);font:600 13px/1 var(--font-body);color:var(--muted)}
+.window .wb{display:flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-bottom:1px solid var(--line2);font:600 13px/1 var(--font-body);color:var(--muted)}
 .window .wb i{width:11px;height:11px;border-radius:50%;background:var(--line)}
 .window .wb span{margin:0 auto;transform:translateX(-27px)}
-.window .wc{padding:24px}
-.window h3{font:700 22px/1.2 var(--font-display);letter-spacing:-.03em;margin-bottom:6px}
-.window .sub{font-size:14px;color:var(--muted);margin-bottom:18px}
-.ai{display:grid;grid-template-columns:22px 30px 1fr auto;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line2)}
+.window .wc{padding:20px 22px}
+.window h3{font:700 20px/1.2 var(--font-display);letter-spacing:-.03em;margin-bottom:4px}
+.window .sub{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.ai{display:grid;grid-template-columns:22px 30px 1fr auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line2)}
 .ai input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
 .ai svg{width:26px;height:26px}
 .ai .nm{font:600 15px/1.2 var(--font-body)}
@@ -532,10 +539,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .ai .badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font:600 12px/1 var(--font-body);border:1px solid var(--line);color:var(--muted)}
 .ai.ok .badge{border-color:transparent;background:var(--accent-soft);color:var(--accent)}
 .ai.ok .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.window .wf{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.window .wf .btn{height:40px;border-radius:11px;font-size:14px;padding:0 18px}
-.checks{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px}
-.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:15.5px;line-height:1.5;color:var(--ink2)}
+.window .wf{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.window .wf .btn{height:36px;border-radius:11px;font-size:14px;padding:0 18px}
+.checks{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:15px;line-height:1.45;color:var(--ink2)}
 .checks li::before{content:"";width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%2317B383' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50%/18px no-repeat}
 /* ── pets ── */
 .gallery{display:grid;grid-template-columns:repeat(5, minmax(0,1fr));gap:10px;margin-top:30px}
@@ -545,6 +552,12 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .card[aria-pressed="true"]{border-color:var(--ink);background:var(--raised);box-shadow:0 0 0 1px var(--ink) inset}
 .card small{font:500 11.5px/1.2 var(--font-body);color:var(--muted)}
 .spr{display:block;width:96px;height:104px;background-repeat:no-repeat;background-size:768px 1144px}
+/* with the script, the small pets' drawings are fetched as their part of the page comes near; without it, they are simply there */
+html:not(.js) .card[data-pet="cat"] .spr{background-image:url(assets/sheets/cat.webp)}
+html:not(.js) .card[data-pet="dog"] .spr{background-image:url(assets/sheets/dog.webp)}
+html:not(.js) .card[data-pet="fox"] .spr{background-image:url(assets/sheets/fox.webp)}
+html:not(.js) .card[data-pet="scorpion"] .spr{background-image:url(assets/sheets/scorpion.webp)}
+html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets/elephant.webp)}
 .card .spr{zoom:.72}
 .tryit{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb, var(--raised) 62%, var(--bg));overflow:hidden}
 .tryit .art{position:relative;height:190px;border-bottom:1px solid var(--line2);background:linear-gradient(180deg, var(--panel), var(--bg2));overflow:hidden}
@@ -638,26 +651,34 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .sp-heart{display:inline-block;animation:beat 1.6s ease-in-out infinite}
 @keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.25)}24%{transform:scale(1)}36%{transform:scale(1.18)}}
 /* ── footer ── */
-footer{padding:clamp(56px, 8vw, 110px) 0 44px;border-top:1px solid var(--line);margin-top:clamp(40px, 6vw, 80px)}
+footer{padding:clamp(56px, 8vw, 110px) 0 calc(44px + var(--dock, 0px));border-top:1px solid var(--line);margin-top:clamp(40px, 6vw, 80px)}
 footer h2{font-size:clamp(40px, 7.4vw, 104px);line-height:.92;margin-bottom:38px}
 :lang(ko) footer h2,:lang(ja) footer h2{font-size:clamp(34px, 5.8vw, 84px);line-height:1.1}
 footer .links{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:34px}
 footer small{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--muted)}
 .heartlink{color:#B8245A !important;border-color:rgba(224,69,123,.35) !important}
 /* ── cookie notice ── */
-.notice{position:fixed;left:16px;bottom:16px;z-index:60;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;max-width:min(560px, 100vw - 32px);padding:16px 18px;border-radius:18px;
-  background:var(--inset);color:var(--inset-ink);box-shadow:0 30px 60px -24px rgba(0,0,0,.6);font-size:13.5px;line-height:1.5}
+/* A strip docked to the bottom edge, in the page's own paper. The script writes its height to --dock, and what sits down
+   there (the dots, the captions under the pet, the footer) makes room for it. It comes up after the first screen has. */
+.notice{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 20px;
+  padding:10px max(18px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  background:color-mix(in srgb, var(--panel) 94%, transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);color:var(--ink2);font-size:13px;line-height:1.45}
+.js .notice{transform:translateY(102%);transition:transform .6s var(--ease) .9s}
+.js.ready .notice{transform:none}
 .notice[hidden]{display:none}
-.notice p{grid-column:1 / -1;color:var(--inset-muted)}
-.notice a{color:var(--inset-ink)}
-.notice-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
-.notice-opt input{accent-color:#3BE0A6;width:16px;height:16px;margin:0}
-.notice button{height:36px;padding:0 16px;border-radius:99px;border:0;background:var(--inset-ink);color:var(--inset);font:600 13.5px/1 var(--font-body);cursor:pointer}
+.notice p{margin:0;max-width:76ch;color:var(--ink2)}
+.notice a{color:var(--ink)}
+.notice-opt{display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.notice-opt input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.notice button{flex:none;height:32px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font:600 13px/1 var(--font-body);cursor:pointer}
 /* ── reveal on scroll (only when the script is running) ── */
 .js .rv{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease), transform .8s var(--ease);transition-delay:calc(var(--d, 0) * 80ms)}
 .js .rv.in{opacity:1;transform:none}
 .js h1 .ln,.js .hero .rv0{opacity:0;transform:translateY(.35em);transition:opacity .9s var(--ease), transform .9s var(--ease);transition-delay:calc(var(--d, 0) * 90ms + 60ms)}
 .js.ready h1 .ln,.js.ready .hero .rv0{opacity:1;transform:none}
+/* if the script never gets to lift the veil, the words it was holding back come out with it */
+.js.loading h1 .ln,.js.loading .hero .rv0,.js.loading .rv{animation:rv-bail .6s linear 7s forwards}
+@keyframes rv-bail{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -669,7 +690,11 @@ footer small{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--mut
 html{scroll-padding-top:0}
 :root[data-theme="dark"] .heartlink,:root[data-tone="dark"] .heartlink{color:#FF86B2 !important}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .heartlink{color:#FF86B2 !important}}
-main,footer{position:relative;z-index:1}
+main,footer{position:relative;z-index:1;transition:opacity .36s var(--ease)}
+main:focus{outline:none}
+/* a jump across the page: the page dips out, lands, and comes back, with the world already at the new stop */
+.cut main,.cut footer{opacity:0;transition-duration:.16s}
+.cut .ringlab,.cut .bubble{opacity:0 !important;transition:opacity .16s}
 #stage3d{display:none}
 .world #stage3d{display:block;position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none}
 .world-press,.world-press main{cursor:pointer}
@@ -678,7 +703,7 @@ main,footer{position:relative;z-index:1}
 
 /* the loader: one gauge ring that fills while the world arrives. It leaves by itself, even if the script never runs. */
 .veil{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:var(--bg);transition:opacity .7s var(--ease), visibility 0s linear .7s}
-.js.loading .veil{display:grid;animation:veil-bail .6s linear 10s forwards}
+.js.loading .veil{display:grid;animation:veil-bail .6s linear 7s forwards}
 .veil.out{opacity:0;visibility:hidden}
 @keyframes veil-bail{to{opacity:0;visibility:hidden}}
 .veil svg{grid-area:1 / 1;width:96px;height:96px;transform:rotate(-90deg)}
@@ -721,7 +746,21 @@ main,footer{position:relative;z-index:1}
 .slot{position:absolute;inset:0 0 44px}
 .slot .still{position:absolute;left:50%;bottom:20%;width:min(46%, 280px);aspect-ratio:192/208;transform:translateX(-50%);background:url(assets/sprites/cat.webp) 0 0 / 800% 600% no-repeat;cursor:pointer}
 .world .slot .still{visibility:hidden}
-.stagecol .example,.stagecol .hint{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;font:400 12.5px/1.4 var(--font-body);color:var(--muted)}
+/* the captions under the pet: at the foot of the column, and on a tall screen no further below the pet than a caption should be */
+.stagecol .example,.stagecol .hint{position:absolute;left:0;right:0;bottom:calc(max(6px, 50% - 300px) + var(--dock, 0px));margin:0;text-align:center;font:400 12.5px/1.4 var(--font-body);color:var(--muted)}
+/* the hint is about the world (drag it, double-click it): it shows there, once the world has come to rest at a stop */
+.stagecol .hint{display:none}
+.world .stagecol .hint{display:block;opacity:0;transition:opacity .35s}
+.world.world-rest .stagecol .hint{opacity:1}
+@media (min-width: 821px){
+  /* over the world a caption is a small paper label, so it reads whatever the floor is doing behind it */
+  .world .stagecol .example{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(100%, 52ch);padding:5px 12px;border-radius:10px;background:color-mix(in srgb, var(--bg) 84%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink2);opacity:0;transition:opacity .35s}
+  .world.world-rest .stagecol .example{opacity:1}   /* like the hint, a caption belongs to a stop the world has arrived at */
+}
+@media (min-width: 1021px){
+  /* where the pet stands on the left, its slot starts clear of the ladder of parts, so no mat runs under the ticks */
+  .ch.flip .slot{left:56px}
+}
 .hero h1{font-size:clamp(40px, 5.6vw, 88px)}
 :lang(ko) .hero h1{font-size:clamp(36px, 5vw, 76px)}
 :lang(ja) .hero h1{font-size:clamp(32px, 4.3vw, 64px)}
@@ -757,8 +796,14 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 .term:hover{transform:translateX(3px)}
 .term .tb{display:flex;align-items:center;gap:9px;color:#A7A294;font-size:11px}
 .term .tb b{color:#F3EFE6;font-weight:600;font-size:12.5px}
-.term .tb .state{margin-left:auto;font:600 11px/1 var(--font-body);color:#FFC53D}
+/* what the session is doing, on its title bar: working, waiting for its person, finished */
+.term .tb .state{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--font-body);color:#A7A294}
+.term .tb .state:empty{display:none}
+.term .tb .state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:term-busy 1.5s ease-in-out infinite}
+.term.wait .tb .state{color:#FFC53D}
 .term.done .tb .state{color:#50C878}
+.term.wait .tb .state::before,.term.done .tb .state::before{animation:none}
+@keyframes term-busy{50%{opacity:.25}}
 .term .tx{white-space:pre-wrap}
 .world .term .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .term .tx .p{color:#50C878}
@@ -769,7 +814,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 .term .here{display:none;justify-self:start;height:20px;padding:0 9px;border-radius:99px;background:#50C878;color:#0E1A12;font:700 11px/20px var(--font-body)}
 .term.front .here{display:inline-block}
 
-.winwrap{margin-top:26px;max-width:460px}
+.winwrap{margin-top:22px;max-width:460px}
 .ch .gallery{margin-top:26px}
 .trio{display:grid;gap:10px;margin-top:28px;max-width:31em}
 .world .tryit .art{display:none}
@@ -782,13 +827,24 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 
 /* ───────── small and folded screens ───────── */
 @media (max-width: 1020px){
-  .steps{left:50%;top:auto;bottom:calc(10px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);flex-direction:row;padding:0 8px;border-radius:99px;background:color-mix(in srgb, var(--bg) 76%, transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2)}
+  .steps{left:50%;top:auto;bottom:calc(10px + max(var(--dock, 0px), env(safe-area-inset-bottom, 0px)));transform:translateX(-50%);flex-direction:row;padding:0 8px;border-radius:99px;background:color-mix(in srgb, var(--bg) 76%, transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);transition:transform .45s var(--ease), opacity .3s}
+  /* at the top of the page the dots keep out of the way of the first screen's buttons; they come up with the first scroll */
+  .at-top .steps:not(:focus-within){transform:translate(-50%, calc(100% + 28px));opacity:0;pointer-events:none}
+  footer{padding-bottom:calc(64px + max(var(--dock, 0px), env(safe-area-inset-bottom, 0px)))}
   .steps a{width:22px;height:32px;justify-content:center}
   .steps a > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
   .steps i{width:5px;height:5px;border-radius:50%}
   .steps a:hover i{width:5px}
   .steps a[aria-current] i{width:16px;height:5px;border-radius:99px}
   .notice{z-index:60}
+}
+@media (min-width: 821px) and (max-width: 1020px){
+  /* two columns with the dots along the bottom: the pet's slot and its captions end above them, and five friends stand as three and two */
+  .slot{inset:0 0 88px}
+  .stagecol .example,.stagecol .hint{bottom:calc(52px + var(--dock, 0px))}
+  .gallery{grid-template-columns:repeat(6, minmax(0, 1fr));gap:8px}
+  .gallery .card{grid-column:span 2}
+  .gallery .card:nth-child(4){grid-column:2 / span 2}
 }
 @media (min-width: 821px) and (max-height: 760px){
   :root{--hud:54px}
@@ -808,7 +864,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 }
 @media (max-width: 820px){
   /* the world becomes a strip pinned over the page: the pet stays in sight while the words and the controls go by under it */
-  :root{--hud:56px;--pad:max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));--stage:clamp(210px, 38vh, 340px)}
+  :root{--hud:56px;--pad:max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));--stage:clamp(196px, calc(38vh - var(--give, 0px)), 340px)}
   .world #stage3d{position:sticky;height:calc(var(--hud) + var(--stage));z-index:3;pointer-events:auto;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px), transparent);mask-image:linear-gradient(#000 calc(100% - 18px), transparent)}
   .ch,.ch.hero{scroll-margin-top:var(--hud)}
   .world .ch,.world .ch.hero{scroll-margin-top:calc(var(--hud) + var(--stage))}
@@ -844,13 +900,20 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   .rel-meta{flex-direction:row;align-items:baseline;gap:12px}
   .faq{grid-template-columns:minmax(0, 1fr)}
 }
-@supports (height: 1svh){ @media (max-width: 820px){ :root{--stage:clamp(210px, 38svh, 340px)} } }
+@supports (height: 1svh){ @media (max-width: 820px){ :root{--stage:clamp(196px, calc(38svh - var(--give, 0px)), 340px)} } }
 @media (max-width: 820px) and (vertical-viewport-segments: 2){
   /* folded like a small laptop: the pet has the upper half, the page the lower */
   :root{--stage:calc(env(viewport-segment-bottom 0 0, 50vh) - var(--hud))}
 }
 @media (max-width: 820px) and (max-height: 720px){
   .lede{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media (max-width: 820px) and (max-height: 520px){
+  /* a short, narrow window (a page zoomed to 200% is one): a pinned strip would take most of it, so the strip scrolls away with the page */
+  :root{--stage:150px}
+  .world #stage3d{position:relative}
+  .world .ch,.world .ch.hero{scroll-margin-top:var(--hud)}
+  .steps{display:none}
 }
 @media (max-width: 480px){
   /* a phone's header has no room for the language's name: its code stands there, with the same list behind it */
@@ -888,6 +951,63 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   /* the narrowest phones: the mark alone, the name still read out */
   .hud .brand{gap:0;padding:0 5px;font-size:0}
 }
+.notice .brief{display:none}
+@media (max-width: 560px){
+  /* on a phone the notice is two short lines over one row of controls, low enough to leave the first screen's buttons alone */
+  .notice{display:grid;grid-template-columns:minmax(0, 1fr) auto;align-items:center;justify-content:stretch;gap:5px 12px;padding:8px max(14px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));font-size:12px;line-height:1.35}
+  .notice p{grid-column:1 / -1;max-width:none}
+  .notice .full{display:none}
+  .notice .brief{display:inline}
+  .notice-opt{white-space:normal;gap:7px;min-height:30px}
+  .notice button{position:relative;height:30px;padding:0 15px;font-size:12.5px}
+  .notice button::after{content:"";position:absolute;inset:-8px -6px}   /* a full-size touch target around a small button */
+  /* the dots would stack on top of the notice: they wait until it is put away */
+  :root:has(.notice:not([hidden])) .steps{display:none}
+  /* on a first visit the strip gives up some of its height, so the notice fits under the first screen's buttons */
+  .fresh{--give:58px}
+}
+@media (max-width: 560px) and (min-height: 521px) and (max-height: 700px){
+  /* a short phone on a first visit: the first screen is set a little closer, so both buttons clear the notice */
+  .fresh{--give:74px}
+  :root{--stage:clamp(176px, calc(38svh - var(--give, 0px)), 340px)}
+  .fresh.world .ch.hero .ch-in{padding-top:14px}
+  .fresh .newchip{margin-bottom:12px}
+  .fresh .hero h1{margin-bottom:12px}
+  .fresh .cta{margin-top:14px;gap:8px}
+  .fresh .cta .btn{min-height:48px}
+}
+@media (min-width: 1021px){
+  /* The ladder: a link is its tick, and that narrow column is all the pointer finds. The names open beside the ticks as one
+     list while the pointer or the keyboard is on the ladder. Until then they are not there to be hit, so the words of the
+     page under them can be selected and clicked. */
+  .steps{display:grid;grid-template-columns:34px max-content;pointer-events:none}
+  .steps a{display:grid;grid-template-columns:subgrid;grid-column:1 / -1;gap:0;pointer-events:none}
+  .steps a::before{content:"";grid-area:1 / 1;align-self:stretch;pointer-events:auto}
+  .steps i{grid-area:1 / 1}
+  .steps a > span{grid-area:1 / 2;display:flex;align-items:center;height:24px;padding:0 14px 0 10px;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .steps::after{content:"";position:absolute;left:30px;right:-2px;top:-8px;bottom:-8px;z-index:-1;border-radius:12px;border:1px solid var(--line2);background:color-mix(in srgb, var(--raised) 92%, transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none}
+  .steps:hover a,.steps:has(a:focus-visible) a{pointer-events:auto}
+  .steps:hover::after,.steps:has(a:focus-visible)::after{opacity:1}
+  .steps:has(a:focus-visible) a > span{opacity:1;transform:none}
+  .steps a:hover > span b{color:var(--accent)}
+}
+@media (max-width: 820px){
+  /* under the header there is only the strip, which is the world: nothing to blur, and a blur over a moving canvas is paid for on every frame */
+  .world .hud::before{display:none}
+}
+@media (max-width: 820px) and (max-height: 520px){
+  .world .hud::before{display:block}   /* here the strip scrolls away and the words pass under the header again */
+}
+@media (min-width: 821px) and (max-height: 920px){
+  /* a laptop screen is short: the parts sit a little closer and the first-run window drops its second line, so they fit one screen */
+  .rule{margin-bottom:18px}
+  .copy h2{margin-bottom:16px}
+  .checks{margin-top:16px}
+  .winwrap{margin-top:16px}
+  .window .sub{display:none}
+  .window h3{margin-bottom:10px}
+  .ai{padding:9px 0}
+}
     </style>
   </head>
 <body>
@@ -923,8 +1043,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   <a href="#download" data-ch="download"><i aria-hidden="true"></i><span><b class="num" aria-hidden="true">09</b> <span data-i18n="nav.download">Download</span></span></a>
 </nav>
 <button type="button" class="pet" id="petHit" aria-label="Cat — click to say hi, drag to spin."></button>
+<div class="bubble" id="bubble" role="status"><div class="in"></div></div>
 
-<main id="main">
+<main id="main" tabindex="-1">
 <canvas id="stage3d" aria-hidden="true"></canvas>
 <section class="ch hero" id="top" data-ch="hero" aria-labelledby="h-hero">
   <div class="ch-in">
@@ -1023,9 +1144,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 <section class="ch" id="alerts" data-ch="alerts" aria-labelledby="h-alerts">
   <div class="ch-in">
     <div class="copy rv">
-      <p class="rule"><span class="idx">04</span><span data-i18n="alerts.kicker">Session alerts</span><span class="newtag"><span data-i18n="tag.new">New</span> · v1.4</span></p>
+      <p class="rule"><span class="idx">04</span><span data-i18n="alerts.kicker">Session alerts</span><span class="newtag"><span data-i18n="tag.beta">Beta</span> · v1.4</span></p>
       <h2 id="h-alerts" data-i18n="alerts.h">A nudge when<br>you’re needed.</h2>
-      <p data-i18n="alerts.p">Turn on session alerts and the pet speaks up when a Claude Code session is waiting for your approval or has finished its task. Click the bubble and you land in that session’s terminal — even a tab inside Orca.</p>
+      <p data-i18n="alerts.p">Turn on session alerts and the pet speaks up when a Claude Code session is waiting for your approval or has finished its task. Click the bubble and you land where that session runs: its terminal, a tab inside Orca, or the Claude desktop app.</p>
       <div class="feats ctl">
         <div><h3 data-i18n="alerts.f1h">Waiting for approval</h3><p data-i18n="alerts.f1p">The pet waves, and the session’s folder name goes to the top of the right-click menu.</p></div>
         <div><h3 data-i18n="alerts.f2h">Task finished</h3><p data-i18n="alerts.f2p">One bubble when the work is done, so you can stop checking the terminal.</p></div>
@@ -1042,10 +1163,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 </span><span class="d">✻ Running tests…
 </span></span><span class="here" data-i18n="alerts.here">You’re here</span></button>
       </div>
+      <p class="example ctl" data-i18n="alerts.note">Example screen · Session alerts are in beta and start switched off. Turn on “Claude Code session alerts (Beta)” in Settings → Alerts.</p>
     </div>
     <div class="stagecol">
       <div class="slot" id="slot-alerts" aria-hidden="true"><span class="still"></span></div>
-      <p class="example" data-i18n="alerts.note">Example screen · Session alerts are off until you turn them on in Settings → Alerts</p>
     </div>
   </div>
 </section>
@@ -1056,7 +1177,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
       <p class="rule"><span class="idx">05</span><span data-i18n="conn.kicker">AI connections</span><span class="newtag"><span data-i18n="tag.new">New</span> · v1.4</span></p>
       <h2 id="h-conn" data-i18n="conn.h">Pick your AI.<br>The pet plugs it in.</h2>
       <p data-i18n="conn.p">On first launch, choose which of Claude, ChatGPT and Gemini you use. Token Pet installs the official CLI for just those and walks you straight into each sign-in. Already set up? You won’t see the screen at all.</p>
-      <ul class="checks"><li data-i18n="conn.li1">One Install button per provider, any time, in Settings → AI connections</li><li data-i18n="conn.li2">Downloaded from the vendor’s own server, with its hash and code signature checked</li><li data-i18n="conn.li3">Kept in an app-private folder — your PATH and shell files stay as they are</li></ul>
+      <ul class="checks"><li data-i18n="conn.li1">The same Install button, one per provider, stays in Settings → AI connections (there since v1.2)</li><li data-i18n="conn.li2">Downloaded from the vendor’s own server, with its hash and code signature checked</li><li data-i18n="conn.li3">Kept in an app-private folder — your PATH and shell files stay as they are</li></ul>
           <div class="ctl winwrap"><div class="window" id="aiWin">
         <div class="wb" aria-hidden="true"><i></i><i></i><i></i><span>Token Pet</span></div>
         <div class="wc">
@@ -1083,11 +1204,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
       <h2 id="h-pets" data-i18n="pets.h">Who’s joining<br>your next session?</h2>
       <p data-i18n="pets.p">The cat is built in; the dog, fox, scorpion and elephant come bundled. Switch from the app’s right-click menu, or bring your own character with a compatible pet.json and sprite-sheet folder. Pick one here and it walks the rest of the page with you.</p>
       <div class="gallery ctl" id="gallery">
-        <button type="button" class="card" data-pet="cat" aria-pressed="true"><span class="spr" style="background-image:url(assets/sheets/cat.webp)"></span><span data-i18n="pet.cat">Cat</span><small data-i18n="note.builtin">Built in</small></button>
-        <button type="button" class="card" data-pet="dog" aria-pressed="false"><span class="spr" style="background-image:url(assets/sheets/dog.webp)"></span><span data-i18n="pet.dog">Dog</span><small data-i18n="note.bundled">Bundled</small></button>
-        <button type="button" class="card" data-pet="fox" aria-pressed="false"><span class="spr" style="background-image:url(assets/sheets/fox.webp)"></span><span data-i18n="pet.fox">Fox</span><small data-i18n="note.bundled">Bundled</small></button>
-        <button type="button" class="card" data-pet="scorpion" aria-pressed="false"><span class="spr" style="background-image:url(assets/sheets/scorpion.webp)"></span><span data-i18n="pet.scorpion">Scorpion</span><small data-i18n="note.bundled">Bundled</small></button>
-        <button type="button" class="card" data-pet="elephant" aria-pressed="false"><span class="spr" style="background-image:url(assets/sheets/elephant.webp)"></span><span data-i18n="pet.elephant">Elephant</span><small data-i18n="note.bundled">Bundled</small></button>
+        <button type="button" class="card" data-pet="cat" aria-pressed="true"><span class="spr"></span><span data-i18n="pet.cat">Cat</span><small data-i18n="note.builtin">Built in</small></button>
+        <button type="button" class="card" data-pet="dog" aria-pressed="false"><span class="spr"></span><span data-i18n="pet.dog">Dog</span><small data-i18n="note.bundled">Bundled</small></button>
+        <button type="button" class="card" data-pet="fox" aria-pressed="false"><span class="spr"></span><span data-i18n="pet.fox">Fox</span><small data-i18n="note.bundled">Bundled</small></button>
+        <button type="button" class="card" data-pet="scorpion" aria-pressed="false"><span class="spr"></span><span data-i18n="pet.scorpion">Scorpion</span><small data-i18n="note.bundled">Bundled</small></button>
+        <button type="button" class="card" data-pet="elephant" aria-pressed="false"><span class="spr"></span><span data-i18n="pet.elephant">Elephant</span><small data-i18n="note.bundled">Bundled</small></button>
       </div>
     </div>
     <div class="stagecol">
@@ -1107,9 +1228,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
       <div class="tryit rv"><div class="art" id="artRoam" aria-hidden="true"><span class="mini" style="left:7%;top:26%;width:40%;height:46%"></span><span class="mini" style="left:52%;top:40%;width:40%;height:44%"></span><span class="walker spr"></span></div>
         <div class="tx"><h3 data-i18n="walk.h1">Wander, then settle.</h3><p data-i18n="walk.p1">It strolls around the screen, walking over windows and the desktop or crossing to another monitor. Turn roaming off when you want it to stay put.</p><div class="row"><label class="switch"><input type="checkbox" id="roam" checked><i></i><span data-i18n="walk.roam">Roam</span></label></div></div></div>
       <div class="tryit rv" style="--d:1"><div class="art" id="artSize" aria-hidden="true"><span class="sizer spr"></span></div>
-        <div class="tx"><h3 data-i18n="walk.h2">Make a little room.</h3><p data-i18n="walk.p2">Drag the pet to a new spot, and change its size from the right-click menu. Here, you can try it with the slider.</p><div class="row"><label for="petSize" data-i18n="walk.size">Size</label><input type="range" id="petSize" min="60" max="140" step="10" value="100"><span class="num" id="petSizeOut">100%</span></div></div></div>
+        <div class="tx"><h3 data-i18n="walk.h2">Make a little room.</h3><p data-i18n="walk.p2">Drag the pet to a new spot. Scroll over it to make it bigger or smaller, and choose Reset size in the right-click menu to put it back. Here, the slider does the same.</p><div class="row"><label for="petSize" data-i18n="walk.size">Size</label><input type="range" id="petSize" min="60" max="140" step="10" value="100"><span class="num" id="petSizeOut">100%</span></div></div></div>
       <div class="tryit rv" style="--d:2"><div class="art" id="artHi" aria-hidden="true"><span class="greeter spr"></span><svg class="ptr" viewBox="0 0 18 18"><path d="M3 2l11 6.2-4.9 1.2 3 5.1-2 1.2-3-5.2L3 14z" fill="var(--ink)" stroke="var(--raised)" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
-        <div class="tx"><h3 data-i18n="walk.h3">It says hi when your cursor comes by.</h3><p data-i18n="walk.p3">Bring your cursor close and it waves. Turn on cursor following in the app, and it trails along at a polite distance.</p><div class="row hint"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2l11 6.2-4.9 1.2 3 5.1-2 1.2-3-5.2L3 14z" fill="currentColor"/></svg><span data-i18n="walk.try">Try it: bring your cursor close</span></div></div></div>
+        <div class="tx"><h3 data-i18n="walk.h3">It says hi when your cursor comes by.</h3><p data-i18n="walk.p3">Bring your cursor close and it waves. While it roams, it sometimes trails a moving cursor for a few seconds, at a polite distance.</p><div class="row hint"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2l11 6.2-4.9 1.2 3 5.1-2 1.2-3-5.2L3 14z" fill="currentColor"/></svg><span data-i18n="walk.try">Try it: bring your cursor close</span></div></div></div>
     </div>
     </div>
     <div class="stagecol">
@@ -1264,10 +1385,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 <div class="ringlab" id="rl0" aria-hidden="true"><span><i class="k"></i><b></b></span></div>
 <div class="ringlab" id="rl1" aria-hidden="true"><span><i class="k"></i><b></b></span></div>
 <div class="ringlab" id="rl2" aria-hidden="true"><span><i class="k"></i><b></b></span></div>
-<div class="bubble" id="bubble" role="status"><div class="in"></div></div>
 
 <div class="notice" id="notice" role="region" aria-label="Cookie notice" data-i18n-attr="aria-label:notice.label" hidden>
-  <p><span data-i18n="notice.text">This site uses Google Analytics cookies to count visits and see how the page is used. This measurement is required here and cannot be turned off.</span>
+  <p><span class="full" data-i18n="notice.text">This site uses Google Analytics cookies to count visits and see how the page is used. This measurement is required here and cannot be turned off.</span><span class="brief" data-i18n="notice.brief">Google Analytics cookies measure visits and page use here. That can't be turned off.</span>
   <a href="privacy.html" data-i18n="notice.more">What we collect</a></p>
   <label class="notice-opt"><input type="checkbox" id="notice-ads" checked><span data-i18n="notice.ads">Allow advertising cookies</span></label>
   <button type="button" id="notice-ok" data-i18n="notice.ok">Got it</button>
@@ -1343,8 +1463,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "reset.p": "When a session resets, the pet hops. It jumps for weekly and per-model resets too, and waves when a reset is close and you still have plenty left. Double-click the pet to refresh right away.",
     "reset.note": "Example screen · The reset is shortened to 5 seconds",
     "alerts.kicker": "Session alerts",
+    "tag.beta": "Beta",
     "alerts.h": "A nudge when<br>you’re needed.",
-    "alerts.p": "Turn on session alerts and the pet speaks up when a Claude Code session is waiting for your approval or has finished its task. Click the bubble and you land in that session’s terminal — even a tab inside Orca.",
+    "alerts.p": "Turn on session alerts and the pet speaks up when a Claude Code session is waiting for your approval or has finished its task. Click the bubble and you land where that session runs: its terminal, a tab inside Orca, or the Claude desktop app.",
     "alerts.f1h": "Waiting for approval",
     "alerts.f1p": "The pet waves, and the session’s folder name goes to the top of the right-click menu.",
     "alerts.f2h": "Task finished",
@@ -1354,11 +1475,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "alerts.deckAria": "The three sessions in this demo",
     "alerts.work": "Running tests…",
     "alerts.here": "You’re here",
-    "alerts.note": "Example screen · Session alerts are off until you turn them on in Settings → Alerts",
+    "alerts.note": "Example screen · Session alerts are in beta and start switched off. Turn on “Claude Code session alerts (Beta)” in Settings → Alerts.",
     "conn.kicker": "AI connections",
     "conn.h": "Pick your AI.<br>The pet plugs it in.",
     "conn.p": "On first launch, choose which of Claude, ChatGPT and Gemini you use. Token Pet installs the official CLI for just those and walks you straight into each sign-in. Already set up? You won’t see the screen at all.",
-    "conn.li1": "One Install button per provider, any time, in Settings → AI connections",
+    "conn.li1": "The same Install button, one per provider, stays in Settings → AI connections (there since v1.2)",
     "conn.li2": "Downloaded from the vendor’s own server, with its hash and code signature checked",
     "conn.li3": "Kept in an app-private folder — your PATH and shell files stay as they are",
     "conn.title": "Welcome to Token Pet",
@@ -1384,10 +1505,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "walk.p1": "It strolls around the screen, walking over windows and the desktop or crossing to another monitor. Turn roaming off when you want it to stay put.",
     "walk.roam": "Roam",
     "walk.h2": "Make a little room.",
-    "walk.p2": "Drag the pet to a new spot, and change its size from the right-click menu. Here, you can try it with the slider.",
+    "walk.p2": "Drag the pet to a new spot. Scroll over it to make it bigger or smaller, and choose Reset size in the right-click menu to put it back. Here, the slider does the same.",
     "walk.size": "Size",
     "walk.h3": "It says hi when your cursor comes by.",
-    "walk.p3": "Bring your cursor close and it waves. Turn on cursor following in the app, and it trails along at a polite distance.",
+    "walk.p3": "Bring your cursor close and it waves. While it roams, it sometimes trails a moving cursor for a few seconds, at a polite distance.",
     "walk.try": "Try it: bring your cursor close",
     "rel.kicker": "Release notes",
     "rel.h": "What’s new,<br>straight from GitHub.",
@@ -1443,6 +1564,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "foot.d3": "Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC.",
     "notice.label": "Cookie notice",
     "notice.text": "This site uses Google Analytics cookies to count visits and see how the page is used. This measurement is required here and cannot be turned off.",
+    "notice.brief": "Google Analytics cookies measure visits and page use here. That can't be turned off.",
     "notice.more": "What we collect",
     "notice.ads": "Allow advertising cookies",
     "notice.ok": "Got it",
@@ -1483,7 +1605,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "lines.alerts": ["When a session is waiting for you, I’ll say so."],
     "rel.see": "Read the notes on GitHub",
     "lines.connect": ["No terminal needed.", "Tick the AIs you use and I’ll walk you from install to sign-in."],
-    "lines.releases": ["This list follows GitHub Releases on its own."]
+    "lines.releases": ["This list follows GitHub Releases on its own."],
+    "alerts.sWork": "working"
   },
   "ko": {
     "meta.title": "Token Pet — macOS·Windows용 Claude Code·Codex·Gemini 사용량 모니터",
@@ -1540,8 +1663,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "reset.p": "세션이 리셋되면 펫이 폴짝 뛰어요. 주간·모델별 한도가 리셋될 때도 뛰고, 리셋이 가까운데 한도가 넉넉히 남았으면 손을 흔들어요. 펫을 더블클릭하면 바로 새로고침해요.",
     "reset.note": "예시 화면 · 리셋을 5초로 줄였어요",
     "alerts.kicker": "세션 알림",
+    "tag.beta": "베타",
     "alerts.h": "세션이 기다리면,<br>톡톡.",
-    "alerts.p": "세션 알림을 켜 두면, Claude Code 세션이 승인을 기다리거나 작업을 끝냈을 때 펫이 말풍선으로 알려 줘요. 말풍선을 누르면 그 세션의 터미널로 바로 가요. Orca 안의 탭이어도요.",
+    "alerts.p": "세션 알림을 켜 두면, Claude Code 세션이 승인을 기다리거나 작업을 끝냈을 때 펫이 말풍선으로 알려 줘요. 말풍선을 누르면 그 세션이 열려 있는 곳으로 바로 가요. 터미널이든, Orca 안의 탭이든, Claude 데스크톱 앱이든요.",
     "alerts.f1h": "승인 대기",
     "alerts.f1p": "펫이 손을 흔들고, 기다리는 세션의 폴더 이름이 우클릭 메뉴 맨 위에 나와요.",
     "alerts.f2h": "작업 완료",
@@ -1551,11 +1675,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "alerts.deckAria": "데모의 세션 3개",
     "alerts.work": "테스트 실행 중…",
     "alerts.here": "여기예요",
-    "alerts.note": "예시 화면 · 세션 알림은 설정 → 알림에서 켜야 나와요",
+    "alerts.note": "예시 화면 · 세션 알림은 베타라서 처음에는 꺼져 있어요. 설정 → 알림에서 ‘Claude Code 세션 알림 (Beta)’를 켜세요.",
     "conn.kicker": "AI 연결",
     "conn.h": "쓰는 AI만 고르면,<br>연결은 펫이.",
     "conn.p": "처음 실행하면 Claude, ChatGPT, Gemini 가운데 쓰는 AI를 고르는 화면이 나와요. 고른 것만 공식 CLI를 설치하고 로그인까지 차례로 이어 줘요. 이미 쓰고 있었다면 이 화면은 나오지 않아요.",
-    "conn.li1": "언제든 설정 → AI 연결에서, 제공자마다 [설치] 한 번",
+    "conn.li1": "설정 → AI 연결에도 제공자마다 같은 [설치] 버튼이 있어요 (v1.2부터)",
     "conn.li2": "제공사 공식 서버에서 받고, 해시와 코드 서명을 확인해요",
     "conn.li3": "앱 전용 폴더에 두고, PATH와 셸 설정은 건드리지 않아요",
     "conn.title": "Token Pet 시작하기",
@@ -1581,10 +1705,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "walk.p1": "화면을 산책하고, 창 위와 바탕화면을 걸어서 오가거나 모니터를 건너요. 한자리에 두고 싶을 때는 산책을 끄세요.",
     "walk.roam": "산책하기",
     "walk.h2": "집중할 공간을 남겨요.",
-    "walk.p2": "펫을 드래그해 자리를 옮기고, 우클릭 메뉴에서 크기를 조절하세요. 여기서는 슬라이더로 바꿔 볼 수 있어요.",
+    "walk.p2": "펫을 끌어서 원하는 자리에 두세요. 펫 위에서 스크롤하면 커지거나 작아지고, 우클릭 메뉴의 ‘크기 원래대로’로 되돌려요. 여기서는 슬라이더로 해 볼 수 있어요.",
     "walk.size": "크기",
     "walk.h3": "커서가 오면 인사해요.",
-    "walk.p3": "커서를 가까이 가져가면 손을 흔들어요. 앱에서 커서 따라가기를 켜면 조금 떨어져서 따라와요.",
+    "walk.p3": "커서를 가까이 가져가면 손을 흔들어요. 돌아다니는 동안에는 움직이는 커서를 몇 초쯤, 조금 떨어져서 따라오기도 해요.",
     "walk.try": "커서를 가까이 가져가 보세요",
     "rel.kicker": "릴리스 노트",
     "rel.h": "새 소식은<br>GitHub에서 그대로.",
@@ -1640,6 +1764,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "foot.d3": "Claude는 Anthropic PBC의 상표, Codex와 ChatGPT는 OpenAI의 상표, Gemini와 Antigravity는 Google LLC의 상표입니다.",
     "notice.label": "쿠키 안내",
     "notice.text": "이 사이트는 방문 수와 페이지 이용 방식을 파악하기 위해 Google Analytics 쿠키를 사용합니다. 이 측정은 필수라 끌 수 없어요.",
+    "notice.brief": "방문 수와 이용 방식을 재려고 Google Analytics 쿠키를 씁니다. 이 측정은 끌 수 없어요.",
     "notice.more": "수집 항목 보기",
     "notice.ads": "광고 쿠키 허용",
     "notice.ok": "확인",
@@ -1680,7 +1805,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "lines.alerts": ["세션이 너를 기다리면 내가 말해 줄게."],
     "rel.see": "GitHub에서 보기",
     "lines.connect": ["터미널은 안 열어도 돼.", "쓰는 AI만 골라 두면 설치부터 로그인까지 내가 안내할게."],
-    "lines.releases": ["이 목록은 GitHub 릴리스를 알아서 따라가."]
+    "lines.releases": ["이 목록은 GitHub 릴리스를 알아서 따라가."],
+    "alerts.sWork": "작업 중"
   },
   "ja": {
     "meta.title": "Token Pet — macOS・Windows 向け Claude Code・Codex・Gemini 使用量モニター",
@@ -1737,8 +1863,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "reset.p": "セッションがリセットされると、ペットがぴょんと跳ねます。週間やモデル別の上限がリセットされたときも跳ね、リセットが近いのに余裕がたっぷりあるときは手を振ります。ペットをダブルクリックすると、すぐに更新します。",
     "reset.note": "表示例 · リセットを5秒に縮めています",
     "alerts.kicker": "セッション通知",
+    "tag.beta": "ベータ",
     "alerts.h": "待たせていたら、<br>とんとん。",
-    "alerts.p": "セッション通知をオンにすると、Claude Code のセッションが承認待ちになったときや作業を終えたときに、ペットが吹き出しで知らせます。吹き出しを押すと、そのセッションのターミナルへ直行します。Orca の中のタブでも大丈夫です。",
+    "alerts.p": "セッション通知をオンにすると、Claude Code のセッションが承認待ちになったときや作業を終えたときに、ペットが吹き出しで知らせます。吹き出しを押すと、そのセッションが動いている場所へ直行します。ターミナルでも、Orca の中のタブでも、Claude デスクトップアプリでも。",
     "alerts.f1h": "承認待ち",
     "alerts.f1p": "ペットが手を振り、待っているセッションのフォルダ名が右クリックメニューのいちばん上に出ます。",
     "alerts.f2h": "作業完了",
@@ -1748,11 +1875,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "alerts.deckAria": "デモの3つのセッション",
     "alerts.work": "テストを実行中…",
     "alerts.here": "ここです",
-    "alerts.note": "表示例 · セッション通知は「設定 → 通知」でオンにすると有効になります",
+    "alerts.note": "表示例 · セッション通知はベータ版で、最初はオフです。「設定 → 通知」で「Claude Code セッション通知 (Beta)」をオンにしてください。",
     "conn.kicker": "AI 接続",
     "conn.h": "使う AI を選ぶだけ。<br>接続はおまかせ。",
     "conn.p": "初回起動時に、Claude・ChatGPT・Gemini のうち使っている AI を選ぶ画面が出ます。選んだものだけ公式 CLI をインストールし、そのままログインまで順番に案内します。すでに使っている方には表示されません。",
-    "conn.li1": "「設定 → AI 接続」から、いつでもサービスごとに［インストール］ひとつ",
+    "conn.li1": "「設定 → AI 接続」にも、サービスごとに同じ［インストール］ボタンがあります（v1.2 から）",
     "conn.li2": "提供元の公式サーバーから取得し、ハッシュとコード署名を確認します",
     "conn.li3": "アプリ専用フォルダに置き、PATH やシェルの設定は変更しません",
     "conn.title": "Token Pet をはじめる",
@@ -1778,10 +1905,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "walk.p1": "画面をおさんぽして、ウィンドウの上やデスクトップを歩いて行き来したり、モニターを渡ったりします。一か所にいてほしいときは、おさんぽをオフにしてください。",
     "walk.roam": "おさんぽする",
     "walk.h2": "集中する余白を。",
-    "walk.p2": "ペットをドラッグして場所を移し、右クリックメニューでサイズを調整してください。ここではスライダーで試せます。",
+    "walk.p2": "ペットをドラッグして好きな場所へ。ペットの上でスクロールすると大きさが変わり、右クリックメニューの「サイズを元に戻す」で戻せます。ここではスライダーで試せます。",
     "walk.size": "サイズ",
     "walk.h3": "カーソルが来たら、あいさつ。",
-    "walk.p3": "カーソルを近づけると手を振ります。アプリでカーソル追従をオンにすると、少し離れてついてきます。",
+    "walk.p3": "カーソルを近づけると手を振ります。歩き回っているあいだは、動くカーソルを数秒ほど、少し離れてついてくることもあります。",
     "walk.try": "カーソルを近づけてみてください",
     "rel.kicker": "リリースノート",
     "rel.h": "新着情報は、<br>GitHub からそのまま。",
@@ -1837,6 +1964,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "foot.d3": "Claude は Anthropic PBC の商標、Codex と ChatGPT は OpenAI の商標、Gemini と Antigravity は Google LLC の商標です。",
     "notice.label": "Cookie のお知らせ",
     "notice.text": "このサイトは訪問数とページの使われ方を把握するために Google Analytics の Cookie を使用します。この計測は必須でオフにはできません。",
+    "notice.brief": "訪問数と使われ方を Google Analytics の Cookie で計測します。オフにはできません。",
     "notice.more": "収集する項目",
     "notice.ads": "広告 Cookie を許可",
     "notice.ok": "了解",
@@ -1877,7 +2005,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "lines.alerts": ["セッションがあなたを待っていたら、お知らせしますね。"],
     "rel.see": "GitHub で読む",
     "lines.connect": ["ターミナルは開かなくていいよ。", "使うAIを選べば、インストールからログインまで案内するね。"],
-    "lines.releases": ["この一覧は GitHub のリリースに自動で合わせているよ。"]
+    "lines.releases": ["この一覧は GitHub のリリースに自動で合わせているよ。"],
+    "alerts.sWork": "作業中"
   },
   "es": {
     "meta.title": "Token Pet — monitor de uso de Claude Code, Codex y Gemini para macOS y Windows",
@@ -1934,8 +2063,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "reset.p": "Cuando una sesión se reinicia, la mascota da un saltito. También salta con los reinicios semanales y por modelo, y saluda cuando falta poco para un reinicio y aún te queda mucho margen. Haz doble clic en ella para actualizar al momento.",
     "reset.note": "Pantalla de ejemplo · El reinicio se acortó a 5 segundos",
     "alerts.kicker": "Avisos de sesión",
+    "tag.beta": "Beta",
     "alerts.h": "Un toque cuando<br>te necesitan.",
-    "alerts.p": "Activa los avisos de sesión y la mascota te avisa cuando una sesión de Claude Code espera tu aprobación o termina su tarea. Pulsa el bocadillo y llegas a la terminal de esa sesión, incluso si es una pestaña dentro de Orca.",
+    "alerts.p": "Activa los avisos de sesión y la mascota te avisa cuando una sesión de Claude Code espera tu aprobación o termina su tarea. Pulsa el bocadillo y llegas a donde se ejecuta esa sesión: su terminal, una pestaña dentro de Orca o la app de escritorio de Claude.",
     "alerts.f1h": "Espera aprobación",
     "alerts.f1p": "La mascota saluda y el nombre de la carpeta de la sesión aparece arriba del todo en el menú contextual.",
     "alerts.f2h": "Tarea terminada",
@@ -1945,11 +2075,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "alerts.deckAria": "Las tres sesiones de la demo",
     "alerts.work": "Ejecutando pruebas…",
     "alerts.here": "Estás aquí",
-    "alerts.note": "Pantalla de ejemplo · Los avisos de sesión se activan en Ajustes → Avisos",
+    "alerts.note": "Pantalla de ejemplo · Los avisos de sesión están en beta y vienen desactivados. Activa «Avisos de sesión de Claude Code (Beta)» en Ajustes → Avisos.",
     "conn.kicker": "Conexiones de IA",
     "conn.h": "Elige tu IA.<br>La mascota la conecta.",
     "conn.p": "En el primer arranque eliges cuáles usas entre Claude, ChatGPT y Gemini. Token Pet instala la CLI oficial solo de esas y te lleva directo a cada inicio de sesión. ¿Ya lo tenías todo? Entonces la pantalla ni aparece.",
-    "conn.li1": "Un botón Instalar por proveedor, cuando quieras, en Ajustes → Conexiones de IA",
+    "conn.li1": "El mismo botón Instalar, uno por proveedor, sigue en Ajustes → Conexiones de IA (desde la v1.2)",
     "conn.li2": "Se descarga del servidor del propio proveedor y se comprueban el hash y la firma de código",
     "conn.li3": "Se guarda en una carpeta privada de la app: tu PATH y tus archivos de shell no se tocan",
     "conn.title": "Empieza con Token Pet",
@@ -1975,10 +2105,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "walk.p1": "Pasea por la pantalla, camina sobre las ventanas y el escritorio o cruza a otro monitor. Desactiva el paseo cuando quieras que se quede en un sitio.",
     "walk.roam": "Pasear",
     "walk.h2": "Deja un poco de espacio.",
-    "walk.p2": "Arrastra la mascota a otro sitio y ajusta su tamaño desde el menú contextual. Aquí puedes probarlo con el control deslizante.",
+    "walk.p2": "Arrastra la mascota a otro sitio. Desplaza la rueda sobre ella para hacerla más grande o más pequeña, y elige «Restablecer tamaño» en el menú contextual para dejarla como estaba. Aquí puedes probarlo con el control deslizante.",
     "walk.size": "Tamaño",
     "walk.h3": "Saluda cuando llega el cursor.",
-    "walk.p3": "Acerca el cursor y te saludará. Activa el seguimiento del cursor en la app y te seguirá a cierta distancia.",
+    "walk.p3": "Acerca el cursor y te saludará. Mientras pasea, a veces sigue durante unos segundos al cursor en movimiento, a cierta distancia.",
     "walk.try": "Pruébalo: acerca el cursor",
     "rel.kicker": "Notas de la versión",
     "rel.h": "Las novedades,<br>directas de GitHub.",
@@ -2034,6 +2164,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "foot.d3": "Claude es una marca de Anthropic PBC; Codex y ChatGPT son marcas de OpenAI; Gemini y Antigravity son marcas de Google LLC.",
     "notice.label": "Aviso de cookies",
     "notice.text": "Este sitio usa cookies de Google Analytics para contar visitas y ver cómo se usa la página. Esta medición es obligatoria aquí y no se puede desactivar.",
+    "notice.brief": "Google Analytics mide con cookies las visitas y el uso. No se puede desactivar.",
     "notice.more": "Qué recopilamos",
     "notice.ads": "Permitir cookies publicitarias",
     "notice.ok": "Entendido",
@@ -2074,7 +2205,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     "lines.alerts": ["Si una sesión te está esperando, yo te aviso."],
     "rel.see": "Leer las notas en GitHub",
     "lines.connect": ["No hace falta abrir la terminal.", "Marca las IA que usas y te guío de la instalación al inicio de sesión."],
-    "lines.releases": ["Esta lista sigue por sí sola las versiones de GitHub."]
+    "lines.releases": ["Esta lista sigue por sí sola las versiones de GitHub."],
+    "alerts.sWork": "trabajando"
   }
   };
   const LANGS = Object.keys(I18N), LOCALE = {en: "en-US", ko: "ko-KR", ja: "ja-JP", es: "es-ES"};
@@ -2121,8 +2253,10 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     const on = adsBox.checked; persist("claudepet-ads", on ? "granted" : "denied");
     gtag("consent", "update", {ad_storage: on ? "granted" : "denied", ad_user_data: on ? "granted" : "denied", ad_personalization: on ? "granted" : "denied"});
   });
-  $("notice-ok").addEventListener("click", () => { noticeBar.hidden = true; persist("claudepet-notice", "seen"); });
-  if (stored("claudepet-notice") !== "seen") noticeBar.hidden = false;
+  // the notice is a strip along the bottom edge: --dock says how tall it is, so the dots, the captions and the footer make room
+  const dock = () => root.style.setProperty("--dock", (noticeBar.hidden ? 0 : noticeBar.offsetHeight) + "px");
+  $("notice-ok").addEventListener("click", () => { noticeBar.hidden = true; persist("claudepet-notice", "seen"); dock(); });
+  if (stored("claudepet-notice") !== "seen"){ noticeBar.hidden = false; dock(); if (typeof ResizeObserver !== "undefined") new ResizeObserver(dock).observe(noticeBar); }
 
   // ── sprites ──
   // Small sprites use the app's sheet layout: 8 columns x 11 rows of 96x104 cells. Frame times from the app's STATE_CFG.
@@ -2139,9 +2273,12 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   let HI = {cols: 8, rows: ["idle", "waving", "jumping", "failed", "waiting", "running"]};
   let pet = "cat", latestTag = ($("ver").textContent || "").trim() || "v1.4.1";
   // a pet drawn as a background image; hi = the large sheet, placed in percent so it scales with its box
+  // the small pets (the gallery, the three little demos) live far down the page: their sheets are fetched when that part comes near
+  let sheetsOn = false; const smallSprites = [];
+  function loadSheets(){ if (sheetsOn) return; sheetsOn = true; for (const s of smallSprites) s.setPet(s.key); }
   class Sprite {
-    constructor(el, hi, key){ this.el = el; this.hi = hi; this.state = "idle"; this.rest = "idle"; this.frame = 0; this.acc = 0; this.setPet(key || pet); }
-    setPet(key){ this.key = key; this.el.style.backgroundImage = "url(" + (this.hi ? sheetHi(key) : sheet(key)) + ")"; this.frame = 0; this.draw(); }
+    constructor(el, hi, key){ this.el = el; this.hi = hi; this.state = "idle"; this.rest = "idle"; this.frame = 0; this.acc = 0; if (!hi) smallSprites.push(this); this.setPet(key || pet); }
+    setPet(key){ this.key = key; if (this.hi || sheetsOn) this.el.style.backgroundImage = "url(" + (this.hi ? sheetHi(key) : sheet(key)) + ")"; this.frame = 0; this.draw(); }
     set(s){ if (this.hi && HI.rows.indexOf(s) < 0) s = "idle"; if (this.state !== s){ this.state = s; this.frame = 0; this.acc = 0; this.draw(); } }
     count(){ const m = this.hi && HI.pets && HI.pets[this.key]; return (m && m[this.state]) || PETS[this.key].counts[this.state] || 1; }
     tick(dt){
@@ -2215,12 +2352,13 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     for (const a of stepLinks){ if (a.dataset.ch === slot.key) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }
     hush(); bubble.dataset.slot = slot.key;
     if (!stage) slot.el.append(bubble);
+    if (SLOTS.indexOf(slot) >= 4) loadSheets();
     applyRings(); rigMood(slot.key === "usage" ? usageMood() : "idle");
     if (stage) stage.setBurn(slot.key === "usage" && performance.now() < spikeUntil);
     if (slot.key === "alerts") startAlerts(); else stopAlerts();
     runReset(slot.key === "reset");
     const key = slot.key;
-    if (!spoke[key] && I18N.en["lines." + key]) setTimeout(() => {
+    if (key !== "alerts" && !spoke[key] && I18N.en["lines." + key]) setTimeout(() => {   // at the alerts the bubble is the demo's own
       if (!active || active.key !== key || bubbleAct || spoke[key]) return;
       spoke[key] = true; rigPlay("waving"); say(() => L("lines." + key, {ver: latestTag}));
     }, key === "hero" ? 1500 : 750);
@@ -2240,9 +2378,9 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   function unveil(){
     if (unveiled) return; veilTo(100); unveiled = true;
     root.classList.add("ready"); veil.classList.add("out"); setTimeout(() => root.classList.remove("loading"), 750);
-    setTimeout(openPill, REDUCED ? 0 : 900);
+    setTimeout(openPill, REDUCED ? 0 : 250);
   }
-  setTimeout(unveil, 8000); // a slow network does not hold the page back: the flat pets stand in until the world arrives
+  setTimeout(unveil, 5000); // a slow network does not hold the page back: the flat pets stand in until the world arrives
 
   // everything the page knows that the world draws
   function syncWorld(){
@@ -2275,7 +2413,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
           term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); }}});
     }
     if (!stage){ dropStage(); return; }
-    document.body.append(bubble);
+    hit.after(bubble);   // next to the pet's own button, where the keyboard meets it; the world places it on screen
     stage.setSlots(SLOTS.map(s => ({key: s.key, el: s.el, pill: s.pill})));
     syncWorld();
   }
@@ -2314,11 +2452,18 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     if (!on && document.querySelectorAll('#provToggles .tog[aria-pressed="true"]').length < 2) return;
     if (fromWorld) GA.send("demo_interact", {target: "provider_toggle", action: b.dataset.prov + (on ? "_on" : "_off"), section_id: "providers"});
     b.setAttribute("aria-pressed", String(on));
-    document.querySelectorAll('#provPill [data-prov="' + b.dataset.prov + '"]').forEach(r => r.classList.toggle("off", !on));
+    document.querySelectorAll('#provPill [data-prov="' + b.dataset.prov + '"]').forEach(r => r.classList.toggle("off", !on)); pillLabel();
     if (stage){ stage.setProviders(provOn()); stage.pressKey(b.dataset.prov); }
     if (active && active.key === "providers") applyRings();
   }
   $("provToggles").addEventListener("click", e => { const b = e.target.closest(".tog"); if (b) setProv(b, false); });
+  // what the pill reads out: all three AIs in the page's own sentence, otherwise the lines that are still on it
+  function pillLabel(){
+    const pill = $("provPill"), rows = [...pill.querySelectorAll(".row:not(.off)")], names = {claude: "Claude Code", codex: "Codex", gemini: "Gemini"};
+    if (new Set(rows.map(r => r.dataset.prov)).size === 3){ pill.setAttribute("aria-label", t("prov.pillAria")); return; }
+    let last = ""; pill.setAttribute("aria-label", rows.map(r => { const who = r.dataset.prov === last ? "" : names[r.dataset.prov] + ": "; last = r.dataset.prov; return who + r.textContent.replace(/\s+/g, " ").trim(); }).join(". ") + ".");
+  }
+  $("language").addEventListener("change", () => setTimeout(pillLabel, 0));
 
   // ── usage: three sliders drive the pill, the rings and the pet's mood; label colour at 50/85 as in the app ──
   let bandC = "ok";
@@ -2351,11 +2496,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   function runReset(on){
     clearInterval(resetT); resetT = 0; rt = 0; paintReset();
     if (!on) return;
-    applyRings(); if (REDUCED) return; // with motion reduced it rests at five seconds to go
+    applyRings();
     resetT = setInterval(() => {
       if (document.hidden) return;
       rt = (rt + 1) % 9; const now = paintReset(); applyRings();
-      if (now){ if (stage) stage.resetNow(); else rigJump(); }
+      if (now && !REDUCED){ if (stage) stage.resetNow(); else rigJump(); }   // with motion reduced the numbers still count down; nothing jumps or bursts
     }, 1000);
   }
 
@@ -2375,7 +2520,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     if (kind === "wait") tx.append(termLine("q", "? " + t("alerts.ask") + "  src/routes.ts  (y/n)"));
     if (el.classList.contains("yes")) tx.append(termLine("d", "? " + t("alerts.ask") + "  src/routes.ts  (y/n) y"), termLine("d", "✻ " + t("alerts.work")));
     if (kind === "done") tx.append(termLine("p", "✓ " + t("alerts.fin")));
-    el.querySelector(".state").textContent = kind === "wait" ? t("alerts.sWait") : kind === "done" ? t("alerts.sDone") : "";
+    el.querySelector(".state").textContent = t(kind === "wait" ? "alerts.sWait" : kind === "done" ? "alerts.sDone" : "alerts.sWork");
     pushTerms();
   }
   function bringFront(front){ terms.forEach(x => x.classList.toggle("front", x === front)); pushTerms(); }
@@ -2405,7 +2550,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
     terms.forEach(x => { x.classList.remove("wait", "done", "yes"); termText(x); }); bringFront(null);
     later(wait, () => alertBubble("wait", "web-app"));
   }
-  function startAlerts(){ if (alertsOn) return; alertsOn = true; alertsRun(spoke.alerts ? 2000 : 4600); }
+  function startAlerts(){ if (alertsOn) return; alertsOn = true; alertsRun(1200); }
   function stopAlerts(){ alertsOn = false; alertsT.forEach(clearTimeout); alertsT = []; }
 
   // ── AI connections: the first-run screen. Start "installs" what is ticked: download, verify, sign in, connected ──
@@ -2502,7 +2647,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   }
   (async () => {
     const ua = navigator.userAgent, uad = navigator.userAgentData;
-    const os = /Windows/.test(ua) ? "win" : /Macintosh|Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : null;
+    const os = /Windows/.test(ua) ? "win" : /Macintosh|Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) && !(navigator.maxTouchPoints > 1) ? "mac" : null;   // an iPad asks for the desktop site as a Mac; it has a touch screen and a Mac has none
     if (!os) return;
     let arch = null;
     try { if (uad && uad.getHighEntropyValues){ const v = await uad.getHighEntropyValues(["architecture", "bitness"]); if (v.architecture) arch = v.architecture === "arm" ? "arm" : "x86"; } } catch (e) {}
@@ -2739,23 +2884,44 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   if (!REDUCED) requestAnimationFrame(loop); // with motion reduced every pet holds its first frame
   // ── a link to a part of the page lands on its words: centred when they fit under the top pieces, from their first line when they do not ──
   const wideView = matchMedia("(min-width: 821px)");
+  let cutT = 0;
   function landOn(sec, smooth){
-    const copy = sec.querySelector(".copy") || sec, r = copy.getBoundingClientRect(), hud = parseFloat(getComputedStyle(root).getPropertyValue("--hud")) || 64;
-    const top = sec.id === "top" ? 0 : Math.max(0, scrollY + r.top - Math.max(hud + 28, (innerHeight - r.height) / 2));
-    scrollTo({top, behavior: smooth && !REDUCED ? "smooth" : "instant"});
+    // on a narrow screen the words run under the strip, and the part's own scroll margin says where it lands
+    let top = null;
+    if (sec.id === "top") top = 0;
+    else if (wideView.matches){ const copy = sec.querySelector(".copy") || sec, r = copy.getBoundingClientRect(), hud = parseFloat(getComputedStyle(root).getPropertyValue("--hud")) || 64;
+      top = Math.max(0, scrollY + r.top - Math.max(hud + 28, (innerHeight - r.height) / 2)); }
+    const go = how => { if (top == null) sec.scrollIntoView({behavior: how, block: "start"}); else scrollTo({top, behavior: how}); };
+    const far = Math.abs((top == null ? scrollY + sec.getBoundingClientRect().top : top) - scrollY) > innerHeight * 1.6;
+    clearTimeout(cutT);
+    if (!smooth || REDUCED){ root.classList.remove("cut"); go("instant"); if (stage) stage.snap(); return; }
+    if (!far){ root.classList.remove("cut"); go("smooth"); return; }
+    // A long way: the page does not rush past everything in between. It dips out, lands, and comes back with the world already there.
+    root.classList.add("cut");
+    cutT = setTimeout(() => { go("instant"); if (stage) stage.snap(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("cut"))); }, 180);
   }
   const partFor = hash => { try { const el = document.getElementById(decodeURIComponent(String(hash).replace(/^#/, ""))); return el && el.classList.contains("ch") ? el : null; } catch (e) { return null; } };
   document.addEventListener("click", e => {
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !wideView.matches) return;
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href^="#"]'), sec = a && partFor(a.getAttribute("href")); if (!sec) return;
     e.preventDefault(); landOn(sec, true);
     try { history.pushState(null, "", "#" + sec.id); } catch (err) {}
     if (!sec.hasAttribute("tabindex")) sec.setAttribute("tabindex", "-1"); sec.focus({preventScroll: true});   // the keyboard goes on from there
   });
+  // Back and forward through the parts visited here: the browser puts the page back where it was, and the world is simply there
+  // with it instead of travelling the length of the desk to catch up.
+  addEventListener("popstate", () => { const land = () => { if (stage) stage.snap(); }; land(); requestAnimationFrame(() => { land(); requestAnimationFrame(land); }); });
+  // at the very top the dots along the bottom keep out of the way of the first screen's buttons
+  { const atTop = () => root.classList.toggle("at-top", scrollY < innerHeight * 0.35); atTop(); addEventListener("scroll", atTop, {passive: true}); addEventListener("resize", atTop); }
   let started = false;
   const start = () => { if (started) return; started = true; veilTo(20); terms.forEach(termText); boot3d();
     const sec = wideView.matches && partFor(location.hash); if (sec) landOn(sec, false); };
-  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start, start);
+  // The fonts' style sheets do not hold the page back: they arrive as print sheets and are switched on here (and by their own
+  // onload). The world waits a moment for them and their faces, so on an ordinary connection the first frame is set in the right type.
+  const sheetIn = l => new Promise(go => { const on = () => { l.media = "all"; go(); };
+    if (l.sheet) on(); else { l.addEventListener("load", on, {once: true}); l.addEventListener("error", go, {once: true}); } });
+  Promise.all([...document.querySelectorAll("link[data-fonts]")].map(sheetIn))
+    .then(() => { void document.body.offsetWidth; return document.fonts && document.fonts.ready; }).then(start, start);
   setTimeout(start, 1200); // slow fonts do not hold the page back
 })();
 </script>

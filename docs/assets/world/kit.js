@@ -79,8 +79,9 @@ export function qualityFor(){
   const coarse = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 700;
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
   const low = mem <= 4 || cores <= 4;
-  if (coarse || small) return {tier: low ? 0 : 1, dpr: low ? 1.25 : 1.6, msaa: low ? 2 : 4, shadow: low ? 1024 : 1536, bloom: !low, dust: low ? 50 : 110};
-  return {tier: low ? 1 : 2, dpr: low ? 1.5 : 2, msaa: 4, shadow: 2048, bloom: true, dust: low ? 120 : 220};
+  // pixels: how many the picture may have, whatever the window's size (a large window is drawn less sharp, never slower)
+  if (coarse || small) return {tier: low ? 0 : 1, dpr: low ? 1.25 : 1.6, pixels: low ? 1.2e6 : 2.2e6, msaa: low ? 2 : 4, shadow: low ? 1024 : 1536, bloom: !low, dust: low ? 30 : 60};
+  return {tier: low ? 1 : 2, dpr: low ? 1.5 : 2, pixels: low ? 2.6e6 : 5.2e6, msaa: 4, shadow: 2048, bloom: true, dust: low ? 60 : 110};
 }
 
 export function disposeTree(root){

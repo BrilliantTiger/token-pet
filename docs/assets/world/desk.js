@@ -8,11 +8,11 @@ export const STATIONS = {hero: [0, 0], providers: [10, 0.4], usage: [20, 0], res
   pets: [60, 1.6], walk: [70, 0.5], releases: [80, 0], download: [90, 0]};
 export const ORDER = Object.keys(STATIONS);
 // the mat under each stop, from where the pet stands: [centre x, centre z, half width, half depth]
-export const PADS = {hero: [1.075, -0.75, 2.875, 2.5], providers: [0.6, -0.05, 2.8, 1.9], usage: [0, 0, 2.55, 2.55], reset: [-0.55, -0.7, 3.25, 2.3],
-  alerts: [1.375, -1.15, 3.725, 2.6], connect: [0.65, -0.15, 2.75, 1.8], pets: [0.25, -1.48, 2.65, 2.9], walk: [0.075, -1.0, 3.125, 2.4],
+export const PADS = {hero: [1.075, -0.75, 2.875, 2.5], providers: [1.1, -0.05, 2.3, 1.9], usage: [0, 0, 2.55, 2.55], reset: [-1.0, -0.7, 2.5, 2.3],
+  alerts: [1.375, -1.15, 3.725, 2.6], connect: [1.2, -0.15, 2.3, 1.8], pets: [0.25, -1.48, 2.65, 2.9], walk: [0.25, -1.25, 2.65, 2.65],
   releases: [0.85, -0.3, 2.25, 1.8], download: [0.875, -0.5, 2.625, 2.1]};
 // a mat's number is printed in its front left corner; where the pill would cover that, somewhere it can be read: [x, z] from the stop
-const MARKS = {hero: [-0.8, -2.45], providers: [2.1, 1.2]};
+const MARKS = {hero: [-0.8, -2.45], providers: [2.45, 1.2], download: [2.15, 0.84]};
 const PAD_R = '0.3';
 
 const _c = new THREE.Color(), _c2 = new THREE.Color();
@@ -67,7 +67,7 @@ export class Desk {
           // the measured line the pet runs along
           'float tz = pp.y - uTrack.x, td = abs(fract(pp.x / 0.25 + 0.5) - 0.5) * 0.25, whole = step(abs(fract(pp.x + 0.5) - 0.5), 0.01);',
           'float tick = (1.0 - smoothstep(0.0, fw.x * 1.3, td)) * clamp(0.03 / fw.x, 0.0, 1.0) * step(0.0, tz) * step(tz, mix(0.07, 0.17, whole));',
-          'float track = max(tick, 1.0 - smoothstep(0.0, fw.y * 1.3, abs(tz))) * step(uTrack.y, pp.x) * step(pp.x, uTrack.z) * (1.0 - onPad);',
+          'float track = max(tick, 1.0 - smoothstep(0.0, fw.y * 1.3, abs(tz))) * step(uTrack.y, pp.x) * step(pp.x, uTrack.z) * (1.0 - onPad) * smoothstep(3.4, 1.3, abs(pp.x - uPool.x));',
           'vec3 desk = mix(mix(uBg, uLit, pool), uInk, track * 0.2);',
           'desk *= 1.0 - (1.0 - smoothstep(0.0, 0.13, sd)) * (1.0 - onPad) * 0.15;',   // a mat has some thickness: it shades the desk along its edge
           'vec3 pad = mix(mix(uPad, uPadLit, pool), uPadInk, print);',
@@ -98,7 +98,7 @@ export class Desk {
         'void main(){ vec3 p = position; p.y += sin(uTime * 0.25 + aSeed * 40.0) * 0.25; p.x += cos(uTime * 0.18 + aSeed * 31.0) * 0.3;',
         '  p.x = uCenter.x + mod(p.x - uCenter.x + 11.0, 22.0) - 11.0;',   // the cloud travels with the camera
         '  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;',
-        '  gl_PointSize = uSize * (0.6 + aSeed) * 60.0 / -mv.z; vA = 0.35 + 0.65 * fract(aSeed * 7.3); }'].join('\n'),
+        '  gl_PointSize = uSize * (0.6 + aSeed) * 60.0 / -mv.z; vA = (0.35 + 0.65 * fract(aSeed * 7.3)) * smoothstep(5.2, 2.2, distance(p.xz, uCenter.xz)); }'].join('\n'),
       fragmentShader: 'uniform vec3 uColor; uniform float uAlpha; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.08, d); gl_FragColor = vec4(uColor * a * vA * uAlpha, 1.0); }'}));
     this.dust.frustumCulled = false; this.dust.renderOrder = 4; this.group.add(this.dust);
     this.bg = new THREE.Color(INK.day.bg); this.fog = new THREE.Fog(INK.day.bg, 13, 44);
@@ -120,7 +120,7 @@ export class Desk {
     this.pool.uPool.value.set(focus.x, focus.z, lerp(11, lerp(4.2, 4.8, lamp), night), night);
     this.marks.forEach((m, i) => { const k = Math.min(1, Math.max(0, (this.padOn[i].x - 0.8) / 0.2)); m.visible = k > 0.01; m.material.color.copy(U.uPadInk.value); m.material.opacity = lerp(0.4, 0.3, night) * k; });
     this.dustU.uTime.value = t; this.dustU.uCenter.value.copy(focus); this.dustU.uSize.value = dpr;
-    this.dustU.uColor.value.setHex(0xFFF3DC).lerp(_c.setHex(0x9FF5D4), night); this.dustU.uAlpha.value = lerp(0.1, 0.5, night);
+    this.dustU.uColor.value.setHex(0xFFF3DC).lerp(_c.setHex(0x9FF5D4), night); this.dustU.uAlpha.value = lerp(0.08, 0.2, night);
   }
   dispose(){ this.env.dispose(); }
 }

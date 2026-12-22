@@ -62,9 +62,10 @@ function drawLaptop(g, w, h){
   g.fillStyle = '#12110D'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, 0, w, 36);
   for (let i = 0; i < 3; i++){ g.beginPath(); g.arc(24 + i * 19, 18, 5.5, 0, TAU); g.fillStyle = '#4b493f'; g.fill(); }
   g.font = '600 28px ' + FONT.mono; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#50C878'; g.fillText('\u276F', 34, 86); g.fillStyle = '#F3EFE6'; g.fillText('claude', 68, 86);
-  const bars = [[68, 0.5, '#6b675b'], [68, 0.34, '#6b675b'], [100, 0.42, '#4f4c43'], [100, 0.27, '#4f4c43'], [68, 0.58, '#6b675b'], [68, 0.2, '#3BE0A6']];
+  const bars = [[68, 0.5, '#6b675b'], [68, 0.34, '#6b675b'], [100, 0.42, '#4f4c43'], [100, 0.27, '#4f4c43'], [68, 0.2, '#3BE0A6'], [68, 0.4, '#FFC53D']];
   bars.forEach(([x, k, col], i) => { roundRect(g, x, 124 + i * 40, w * k, 15, 7.5); g.fillStyle = col; g.fill(); });
-  g.fillStyle = '#F3EFE6'; g.fillRect(68, 124 + bars.length * 40 - 5, 15, 26);
+  // the last line is a question: the session is waiting for its person, which is what the pet is there to say
+  const qy = 124 + (bars.length - 1) * 40 + 8; g.fillStyle = '#FFC53D'; g.fillText('?', 36, qy); g.fillStyle = '#F3EFE6'; g.fillRect(68 + w * 0.4 + 14, qy - 14, 15, 26);
 }
 // a dial, printed white so it can be tinted. ccw: the scale starts at the right and runs anticlockwise seen from above, as the gauge rings fill
 function dialTexture(ccw){
@@ -188,7 +189,7 @@ export class Props {
         for (let i = 0; i < 5; i++){ const a = i / 5 * TAU + Math.PI / 2; gx.beginPath(); gx.arc(Math.cos(a) * R, Math.sin(a) * R, 104, 0, TAU); gx.stroke(); } });
       this.turn.add(flat(decal(plateTex, 4.2, 4.2, {opacity: 0.3, color: 0x18160F}), 0.123));
       this.spot = flat(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.55, 72), new THREE.MeshBasicMaterial({color: 0x17B383, transparent: true, depthWrite: false})), 0.127); this.spot.position.z = this.turnR; g.add(this.spot);
-      this.figures = this.petKeys.map((key, i) => { const f = new Figure(base, key); const a = i / 5 * TAU;
+      this.figures = this.petKeys.map((key, i) => { const f = new Figure(base, key); const a = i / 5 * TAU;   // drawn when loadFigures is called
         f.root.position.set(Math.sin(a) * this.turnR, this.turnY, Math.cos(a) * this.turnR); this.turn.add(f.root);
         f.mesh.userData.pick = {kind: 'pet', key}; this.pickable.push(f.mesh); return f; }); }
 
@@ -203,7 +204,7 @@ export class Props {
           m4.makeScale(wide, 1, 1).setPosition(x0 + c * pitch + (r === 4 && c > 4 ? pitch * 1.6 : r === 4 && c === 4 ? pitch * 0.8 : 0) - (r === 4 ? pitch * 0.8 : 0), 0.22, -0.66 + r * 0.33); keys.setMatrixAt(k, m4);
           col.setHex(r === 2 && c === count - 1 ? 0x17B383 : (r === 0 && c === 0) ? 0xE2573F : (c + r * 3) % 11 === 0 ? 0xD8CFBD : 0xF3EEE2); keys.setColorAt(k, col); k++; } });
       keys.instanceMatrix.needsUpdate = true; if (keys.instanceColor) keys.instanceColor.needsUpdate = true; kb.add(keys);
-      const mug = at('walk', 2.5, -2.25);
+      const mug = at('walk', 1.5, -3.3); mug.rotation.y = -0.5;
       mug.add(lit(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.4, 0], [0.44, 0.04], [0.46, 0.92], [0.42, 0.96], [0.39, 0.92], [0.38, 0.1], [0, 0.08]].map(p => new THREE.Vector2(p[0], p[1])), 56), coral)), blob(0.8, 0.8, 0.46));
       const handle = lit(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 12, 32, Math.PI), coral)); handle.position.set(0.44, 0.5, 0); handle.rotation.z = -Math.PI / 2; mug.add(handle);
       const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.39, 40), clay(0x2B1D12, 0.3)); coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.84; mug.add(coffee); }
@@ -216,11 +217,15 @@ export class Props {
       const face = decal(this.relTex, 1.9, 1.26); face.position.set(0, 0.63, 0.017); up.add(face); }
 
     // 09 download: the parcel it arrives in
-    { const g = at('download', 2.0, -1.5); g.rotation.y = -0.5;
-      g.add(lit(new THREE.Mesh(slab(1.5, 1.05, 1.15, 0.05, 0.02), kraft)), blob(1.25, 1.05, 0.46));
-      const tape = flat(new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.15), clay(0xEFE7D6, 0.5)), 1.052); g.add(tape);
-      const label = new THREE.Mesh(roundedPlane(0.74, 0.74, 0.1), clay(0xFFFFFF, 0.5)); label.position.set(-0.22, 0.52, 0.577); g.add(label);
-      const arrow = decal(markTexture('i-down', '#0A8A5F'), 0.6, 0.6); arrow.position.set(-0.22, 0.52, 0.58); g.add(arrow); }
+    { const g = at('download', 2.0, -1.5); g.rotation.y = -0.5; const BW = 1.6, BH = 1.0, BD = 1.2;
+      g.add(lit(new THREE.Mesh(slab(BW, BH, BD, 0.05, 0.02), kraft)), blob(1.3, 1.08, 0.46));
+      // the flaps meet along the top; the tape runs over that seam and a little way down both ends
+      const paper = clay(0xEFE7D6, 0.42), crease = new THREE.MeshBasicMaterial({color: 0x7D6240, transparent: true, opacity: 0.55, depthWrite: false});
+      g.add(flat(new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.08, 0.014), crease), BH + 0.001), flat(new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.02, 0.22), paper), BH + 0.002));
+      for (const sx of [-1, 1]){ const end = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.3), paper); end.rotation.y = sx * Math.PI / 2; end.position.set(sx * (BW / 2 + 0.002), BH - 0.15, 0); g.add(end);
+        const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.014, BH - 0.1), crease); edge.position.set(sx * (BW / 2 - 0.035), BH / 2, BD / 2 + 0.001); g.add(edge); }
+      this.boxTex = drawn(512, 352, () => {}, {aniso: 8});
+      const label = new THREE.Mesh(roundedPlane(1.02, 0.7, 0.045), clay(0xFFFFFF, 0.62, {map: this.boxTex})); label.position.set(-0.12, 0.47, BD / 2 + 0.003); g.add(label); }
 
     // a burst of tokens for the moment a limit resets
     { const n = 44; this.bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.07), new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide, transparent: true}), n);
@@ -229,9 +234,10 @@ export class Props {
       const cols = [0x3BE0A6, 0xFFC53D, 0xFF6B5E, 0xFBF8F1], c = new THREE.Color();
       for (let i = 0; i < n; i++){ c.setHex(cols[i % 4]).multiplyScalar(1.6); this.bits.setColorAt(i, c); } this.bits.instanceColor.needsUpdate = true; this.bitLife = 0; }
     this._c = new THREE.Color(); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(1, 1, 1); this._e = new THREE.Euler();
-    this.setVersion('v1.4.1'); this.setCountdown('0:05', false);
+    this.setVersion(''); this.setCountdown('0:05', false);   // the page says which version is out as soon as it has the world
   }
   // ── what the page tells the props ──
+  loadFigures(renderer){ for (const f of this.figures) f.load(renderer); }
   setProviders(state){ for (const k of this.keys) if (k.key in state) k.on = !!state[k.key]; }
   pressKey(key){ const k = this.keys.find(x => x.key === key); if (!k || this.reduced) return; this.tweens.add(0.28, e => { k.down = Math.sin(e * Math.PI) * 0.09; }, ease.lin, () => { k.down = 0; }); }
   setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
@@ -241,6 +247,12 @@ export class Props {
   termNormal(out){ return out.set(0, 0, 1).transformDirection(this.screen.matrixWorld); }
   setAI(state){ for (const c of this.coins) if (state[c.key]){ c.state = state[c.key].s; c.pct = state[c.key].pct; } }
   setVersion(tag){ if (tag === this.version) return; this.version = tag;
+    // the parcel's label: what is inside, which version, a bar code
+    this.boxTex.userData.redraw((g, w, h) => { g.fillStyle = '#FBF8F1'; g.fillRect(0, 0, w, h); g.fillStyle = '#0A8A5F'; roundRect(g, 30, 30, 92, 92, 20); g.fill();
+      g.strokeStyle = '#FBF8F1'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(76, 52); g.lineTo(76, 96); g.moveTo(56, 78); g.lineTo(76, 98); g.lineTo(96, 78); g.stroke();
+      g.fillStyle = '#18160F'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 52px ' + FONT.display; g.fillText('Token Pet', 146, 82); g.font = '600 26px ' + FONT.mono; g.fillStyle = '#48443A'; g.fillText(tag, 148, 120);
+      g.fillStyle = 'rgba(24,22,15,.16)'; g.fillRect(30, 152, w - 60, 2); g.fillStyle = '#48443A'; g.font = '500 22px ' + FONT.mono; g.fillText('macOS  /  Windows', 30, 196);
+      g.fillStyle = '#18160F'; let x = 30; for (let i = 0; x < w - 34; i++){ const bw = [3, 6, 2, 9, 4, 2, 7, 3, 5, 2, 8][i % 11]; g.fillRect(x, 226, bw, 96); x += bw + [4, 3, 6, 3, 5, 7, 3, 4][i % 8]; } });
     this.relTex.userData.redraw((g, w, h) => { g.fillStyle = '#18160F'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '600 22px ' + FONT.mono; g.fillText('RELEASE', 40, 70);
       g.font = '700 112px ' + FONT.display; g.fillText(tag, 36, 196, 440); g.fillStyle = '#12B07E'; g.beginPath(); g.arc(52, 262, 9, 0, TAU); g.fill();
       g.fillStyle = '#48443A'; g.font = '500 24px ' + FONT.mono; g.fillText('github.com/BrilliantTiger', 76, 270); }); }
@@ -255,8 +267,8 @@ export class Props {
   // w: how far each stop is in view (0..1); petKey: the pet the page's own pet is showing now
   update(dt, t, w, camera, light, night, lampOn, petKey){
     this.t = t;
-    for (const s of this.sets){ const k = clamp(((w[s.key] || 0) - 0.6) / 0.35, 0, 1); s.g.visible = k > 0;   // what belongs to a stop grows out of its mat once the mat is down, and is gone before the mat is rolled up
-      if (k > 0){ s.g.scale.setScalar(this.reduced ? 1 : Math.max(0.001, ease.back(k))); s.g.position.y = this.reduced ? 0 : -0.2 * (1 - ease.out3(k)); } }
+    for (const s of this.sets){ const k = clamp(((w[s.key] || 0) - 0.82) / 0.16, 0, 1); s.g.visible = k > 0;   // what belongs to a stop grows out of its mat once the mat is down, and is gone before the mat is rolled up
+      if (k > 0) s.g.scale.setScalar(this.reduced ? 1 : Math.max(0.001, ease.back(k))); }
     for (const k of this.keys){ k.k.position.y = 0.2 - k.down - (k.on ? 0 : 0.045); k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x4A483C).multiplyScalar(k.on ? 1.5 + night : 1); }
     this.bulb.material.color.setHex(0xFFE2B0).multiplyScalar(lerp(0.9, lerp(0.06, 2.6, lampOn), night));
     const beam = night * lampOn * clamp(w.reset || 0, 0, 1); this.cone.visible = beam > 0.01; this.cone.material.uniforms.uA.value = beam * 0.16;

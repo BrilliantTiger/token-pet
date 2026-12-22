@@ -56,7 +56,9 @@ const FRAG = HEIGHT + `
   }`;
 
 function loadTexture(url){
-  return new Promise((ok, fail) => new THREE.TextureLoader().load(url, t => {
+  // a drawing from this site is asked for as the page's own images are (no CORS mode), so the preloaded copy is the one used
+  const loader = new THREE.TextureLoader(); try { if (new URL(url, location.href).origin === location.origin) loader.setCrossOrigin(undefined); } catch (e) {}
+  return new Promise((ok, fail) => loader.load(url, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     t.anisotropy = 4; ok(t); }, undefined, fail));
 }
@@ -96,8 +98,13 @@ export class Figure {
     this.shadowMat = new THREE.MeshBasicMaterial({map: null, alphaTest: 0.5, colorWrite: false, depthWrite: false, side: THREE.DoubleSide});
     const sgeo = new THREE.PlaneGeometry(PET_W, PET_H); sgeo.translate(0, PET_H / 2, 0);
     this.caster = new THREE.Mesh(sgeo, this.shadowMat); this.caster.castShadow = true; this.caster.visible = false; this.root.add(this.caster);
-    this.ready = loadTexture(base + 'portraits/' + key + '.webp').then(t => { this.tex = t; this.u.uMap.value = t; this.shadowMat.map = t; this.shadowMat.needsUpdate = true; this.caster.visible = true;
-      this.box = measure(t.image, true); this.mesh.position.y = -this.box.foot; this.caster.position.y = -this.box.foot; }).catch(() => {});
+    this.base = base; this.ready = null; this.mesh.visible = false;
+  }
+  // the drawing is fetched when the figure is about to be seen; given the renderer, it is on the graphics card before its first frame
+  load(renderer){
+    return this.ready || (this.ready = loadTexture(this.base + 'portraits/' + this.key + '.webp').then(t => { this.tex = t; this.u.uMap.value = t; this.shadowMat.map = t; this.shadowMat.needsUpdate = true;
+      this.box = measure(t.image, true); this.mesh.position.y = -this.box.foot; this.caster.position.y = -this.box.foot; this.mesh.visible = true; this.caster.visible = true;
+      try { if (renderer && renderer.initTexture) renderer.initTexture(t); } catch (e) {} }).catch(() => {}));
   }
   update(camera, light){
     this.root.getWorldPosition(_v); const dx = camera.position.x - _v.x, dz = camera.position.z - _v.z;

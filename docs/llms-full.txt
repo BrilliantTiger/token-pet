@@ -1,7 +1,7 @@
 # Token Pet — Full product reference
 
 Canonical website: https://token-pet.brillianttiger.io/
-Reference release: v1.4.1.
+Reference release: v1.4.2.
 Reference updated: 2026-12-22.
 
 ## Purpose
@@ -17,7 +17,7 @@ Token Pet is a free, open-source (MIT License) desktop pet for macOS and Windows
 - How do I check my Gemini usage? Sign in to the Antigravity CLI (agy) on the same computer. Token Pet runs agy's own usage command and shows the Gemini bundle's session and weekly usage, and the Claude·GPT bundle's below it. Without an agy sign-in nothing is shown.
 - Do I have to install the CLIs myself? No. Settings → AI connections has one row per provider; [Install] downloads the official Claude Code, Codex or agy CLI from its vendor and continues into that CLI's own sign-in. A CLI you already have is used as is. On a first launch with no earlier settings (v1.4.0), a window asks which of Claude, ChatGPT (Codex) and Gemini (Antigravity) you use, and installs and signs in to the ones you pick, one after another.
 - Does it need an API key? No. It uses the existing Claude Code, Codex or Antigravity (Gemini) login. An Anthropic or OpenAI Admin API key is only for the optional organization cost mode of that provider; Gemini has no API-key mode.
-- Can it tell me when Claude Code is waiting for me? Yes, optionally: Settings → Alerts can alert when a Claude Code session waits for approval or finishes a task — the pet shows a speech bubble, and clicking the bubble or the pill brings that session's terminal to the front (v1.4.0). Both are off by default.
+- Can it tell me when Claude Code is waiting for me? Yes, optionally (Beta): Settings → Alerts includes "Claude Code session alerts (Beta)", which is off by default (including after upgrading to v1.4.2). When turned on, it can alert when a Claude Code session waits for approval or finishes a task — the pet shows a speech bubble, and clicking the bubble or the pill brings where that session runs to the front: its terminal, a tab inside Orca, or the Claude desktop app (v1.4.2).
 - Which computers? macOS 12+ (Apple Silicon and Intel) and Windows 10/11 x64. No Windows ARM build.
 - Is it free? Yes, free and open source under MIT. Sponsoring is optional.
 - Does it upload prompts or code? No. Local logs are read on the computer only for spike detection; credentials go only to Anthropic or OpenAI to request usage; Gemini usage is read by the agy CLI itself; update checks contact GitHub.
@@ -37,7 +37,7 @@ Token Pet is a free, open-source (MIT License) desktop pet for macOS and Windows
 | Codex credential | The existing Codex login (auth.json under $CODEX_HOME or ~/.codex) | The existing Codex login (auth.json under %CODEX_HOME% or the user profile's .codex) |
 | Gemini | The Antigravity CLI (agy) and its own sign-in (Keychain) | The Antigravity CLI (agy.exe) and its own sign-in (Credential Manager) |
 | Install and sign in from the app | Settings → AI connections | Settings → AI connections |
-| Claude Code session alerts | Settings → Alerts | Settings → Alerts |
+| Claude Code session alerts (Beta) | Settings → Alerts (off by default) | Settings → Alerts (off by default) |
 | Updates | Hourly checks after launch; check and install from the right-click menu | Same |
 | Custom pets | ~/.claude_pet/pets | %USERPROFILE%/.claude_pet/pets |
 | Start at sign-in | Right-click menu "Start at sign-in" | Right-click menu "Start at sign-in"; also an installer option |
@@ -51,7 +51,7 @@ Python is bundled with the packaged applications. Neither platform requires a se
 2. Download ClaudePet.dmg for Apple Silicon or ClaudePet-universal.dmg (Intel and Apple Silicon) from GitHub Releases.
 3. Open the DMG and drag ClaudePet.app to Applications. Launch the app.
 4. If you use Claude Code and are prompted, allow access to the existing Claude Code credential and logs. A credential file may be used instead of Keychain on some installations.
-5. Right-click the pet to adjust settings, pet selection, size and roaming.
+5. Right-click the pet to adjust settings, pet selection and roaming, or reset its size (scroll over the pet to resize it).
 
 ZIP installation is also available: extract the appropriate ZIP and move ClaudePet.app to Applications.
 
@@ -87,14 +87,14 @@ The website's pills are labeled illustrations using fixed example values. They d
 
 The cat is built in; dog, fox, scorpion and elephant are bundled. Switch pets through the right-click menu. Users may add compatible pet.json and sprite-sheet folders under ~/.claude_pet/pets (Mac) or %USERPROFILE%/.claude_pet/pets (Windows).
 
-Roaming can be enabled or disabled. The pet can wander, follow the cursor at a distance and move between monitors. Users can drag the pet and resize it from the right-click menu. Double-clicking jumps and refreshes usage; the pet jumps when a session resets. Interface languages include English, Korean, Japanese and Spanish.
+"Roam the screen" in the right-click menu (on by default) can be enabled or disabled; while roaming, the pet wanders, occasionally follows a moving cursor at a distance and moves between monitors (there is no separate cursor-following switch, and Settings offers "Wave when the mouse comes close"). Users can drag the pet, scroll over it to resize it (0.3×–2.0×), and restore its default size with "Reset size" in the right-click menu. Double-clicking jumps and refreshes usage; the pet jumps when a session resets. Interface languages include English, Korean, Japanese and Spanish.
 
 ## Alerts (Settings → Alerts, since v1.3.0)
 
 - Resets: besides the session jump, the pet also jumps when a weekly, per-model or Gemini limit resets — twice, with that label highlighted for a while, when the reset came more than 10 minutes before its scheduled time. A reset time that moves by more than an hour is highlighted too. On by default.
 - Leftover wave: when a weekly limit resets within a set number of hours while usage is at or below a set share (default: 6 hours, 50%), the pet waves once per reset cycle and that countdown is highlighted. On by default.
 - Token-burn bubble (v1.4.0): when this computer's token use per hour is well above its usual level (default: twice the usual, the multiple is a setting), the pet says so in a speech bubble, naming the provider. On by default. It replaced the weekly pace word that v1.3.0 showed next to the reset time.
-- Claude Code session alerts (off by default): alert when a session waits for approval, and when a task finishes. A waiting session shows at the front of the pill and the pet stops roaming and waves; since v1.4.0 a speech bubble appears for a waiting or finished session, and clicking the bubble or the pill brings that session's terminal to the front — straight there when there is one session, from a list when there are several, a tab inside Orca included, and when the app cannot tell where a session runs it brings the terminal app forward (v1.4.1). The waiting sessions' folder names (the last part of the folder path, read from that session's local log) appear at the top of the right-click menu. Turning either alert on adds Token Pet's hook entry to ~/.claude/settings.json, and turning both off (or Uninstall completely) removes only that entry, leaving the rest of the file byte for byte; a file that is not plain JSON is left alone and the save is refused. The hook never blocks Claude Code: it runs asynchronously, always exits 0, and sends only the event kind and session ID to 127.0.0.1 on this computer. Nothing is written to disk.
+- Claude Code session alerts (Beta, off by default — "Claude Code session alerts (Beta)" in Settings → Alerts; upgrading to v1.4.2 also defaults it off until turned on): alert when a session waits for approval, and when a task finishes. A waiting session shows at the front of the pill and the pet stops roaming and waves; since v1.4.0 a speech bubble appears for a waiting or finished session, and clicking the bubble or the pill brings where that session runs to the front — straight there when there is one session, from a list when there are several, including a tab inside Orca (sessions opened under an Orca profile included) or the Claude desktop app (v1.4.2), and when the app cannot tell where a session runs it brings the terminal app forward (v1.4.1). The waiting sessions' folder names (the last part of the folder path, read from that session's local log) appear at the top of the right-click menu. Turning session alerts on adds Token Pet's hook entry to ~/.claude/settings.json (and Orca profiles' Claude settings), and turning them off (or Uninstall completely) removes only that entry, leaving the rest of the file byte for byte; a file that is not plain JSON is left alone and the save is refused. The hook never blocks Claude Code: it runs asynchronously, always exits 0, and sends only the event kind, session ID and where the session runs to 127.0.0.1 on this computer. Nothing is written to disk.
 
 ## Updates
 
@@ -118,7 +118,7 @@ Website: https://token-pet.brillianttiger.io/
 Website privacy: https://token-pet.brillianttiger.io/privacy.html
 Repository: https://github.com/BrilliantTiger/token-pet
 License: https://github.com/BrilliantTiger/token-pet/blob/main/LICENSE
-Published release: https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.1
+Published release: https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.2
 Latest downloads: https://github.com/BrilliantTiger/token-pet/releases/latest
 Apple Silicon DMG: https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet.dmg
 Universal DMG (Intel and Apple Silicon): https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet-universal.dmg
@@ -133,12 +133,12 @@ Token Pet은 macOS와 Windows에서 Claude Code·Codex·Gemini 사용량을 한 
 
 Claude Code는 기존 인증 정보로 Anthropic의 세션·주간 사용률과 리셋 시간을 받아 오고, 숫자는 언제나 이 서버 값입니다. Codex는 이 컴퓨터의 Codex 로그인으로 OpenAI 서버에서 사용량을 읽어 계정에 있는 한도(세션·주간 중 계정에 있는 것)를 보여 주고, 따로 설정할 것은 없습니다. 로컬 로그(Claude Code·Codex)는 이 컴퓨터에서 급증 감지에만 쓰고, 숫자만 읽습니다. Gemini는 Antigravity CLI(agy)의 로그인으로 agy가 알려 주는 세션·주간 사용률을 보여 주고, 로그인이 없으면 표시하지 않습니다. 셋 중 하나에 로그인돼 있으면 되고, 쓰는 것은 모두 보입니다. 설정의 "AI 연결"에서 공식 CLI를 받아(해시·서명 확인, PATH 변경 없음) 로그인까지 이어 갈 수 있습니다.
 
-두 플랫폼 모두 실행 후 1시간마다 업데이트를 확인하고, 우클릭 메뉴에서 바로 확인·설치할 수 있습니다. 로그인 시 자동 실행과 완전 삭제도 우클릭 메뉴에 있습니다. 설정의 "알림" 탭에서는 주간·모델별 리셋 때 점프, 리셋 전 많이 남았을 때 손 흔들기, 토큰 소비가 평소보다 빠를 때의 말풍선, Claude Code 세션의 승인 대기·작업 끝 알림을 켜고 끕니다. 세션 알림의 말풍선이나 필을 누르면 그 세션의 터미널이 앞으로 나옵니다. 처음 실행할 때는 Claude·ChatGPT·Gemini 가운데 쓰는 AI를 고르는 화면이 나오고, 고른 것만 차례로 설치하고 로그인합니다.
+두 플랫폼 모두 실행 후 1시간마다 업데이트를 확인하고, 우클릭 메뉴에서 바로 확인·설치할 수 있습니다. 로그인 시 자동 실행과 완전 삭제도 우클릭 메뉴에 있습니다. 설정의 "알림" 탭에서는 주간·모델별 리셋 때 점프, 리셋 전 많이 남았을 때 손 흔들기, 토큰 소비가 평소보다 빠를 때의 말풍선, 그리고 기본 꺼짐 상태인 "Claude Code 세션 알림 (Beta)"(승인 대기·작업 끝)을 켜고 끕니다. 세션 알림의 말풍선이나 필을 누르면 그 세션이 도는 곳(터미널·Orca 탭·Claude 데스크톱 앱)이 앞으로 나옵니다. 처음 실행할 때는 Claude·ChatGPT·Gemini 가운데 쓰는 AI를 고르는 화면이 나오고, 고른 것만 차례로 설치하고 로그인합니다.
 
 ## 日本語の概要
 
-Token Pet は、macOS と Windows で Claude Code・Codex・Gemini の使用量を小さなピルに表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code・Codex・Gemini（Antigravity CLI）のいずれかのログインが必要です。設定の「AI 接続」から公式 CLI のインストールとログインができ、「通知」タブでは Claude Code のセッションが承認待ちになったとき・作業を終えたときの通知を有効にでき、吹き出しやピルをクリックするとそのセッションのターミナルが前面に出ます。使用量の数値は常に各サービスが返す値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
+Token Pet は、macOS と Windows で Claude Code・Codex・Gemini の使用量を小さなピルに表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code・Codex・Gemini（Antigravity CLI）のいずれかのログインが必要です。設定の「AI 接続」から公式 CLI のインストールとログインができ、「通知」タブの「Claude Code セッション通知 (Beta)」（既定オフ）を有効にすると承認待ち・完了を知らせ、吹き出しやピルをクリックするとそのセッションのターミナル・Orca のタブ・Claude デスクトップアプリが前面に出ます。使用量の数値は常に各サービスが返す値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
 
 ## Resumen en español
 
-Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code, Codex y Gemini en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code, Codex o Gemini (CLI de Antigravity). Desde «Conexiones de IA» en los ajustes se puede instalar la CLI oficial e iniciar sesión, y la pestaña «Avisos» puede avisar cuando una sesión de Claude Code espera aprobación o termina; al pulsar el bocadillo o la píldora, la terminal de esa sesión pasa al frente. Las cifras de uso siempre son los valores que devuelve cada servicio; los registros locales solo se leen en este equipo para detectar picos.
+Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code, Codex y Gemini en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code, Codex o Gemini (CLI de Antigravity). Desde «Conexiones de IA» en los ajustes se puede instalar la CLI oficial e iniciar sesión, y activando «Avisos de sesión de Claude Code (Beta)» (desactivado por defecto) en la pestaña «Avisos» avisa cuando una sesión espera aprobación o termina; al pulsar el bocadillo o la píldora, pasa al frente la terminal, la pestaña de Orca o la app de escritorio de Claude donde corre esa sesión. Las cifras de uso siempre son los valores que devuelve cada servicio; los registros locales solo se leen en este equipo para detectar picos.
