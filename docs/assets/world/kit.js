@@ -41,20 +41,31 @@ export function untone(c){ const n = Math.max(c.r, c.g, c.b); if (n > 0.76) c.mu
 export const UNTONE = 'vec3 untone(vec3 c){ float n = max(c.r, max(c.g, c.b)); return n > 0.76 ? c * (min(0.0576 / max(1.0 - n, 1e-3) + 0.52, 12.0) / n) : c; }';
 export const band = v => (v >= 0.85 ? 'bad' : v >= 0.5 ? 'warn' : 'ok');
 
+// ── drawn textures ──
 // A texture drawn with the 2D canvas: floor marks, dials, terminal windows, medallion faces.
 const DRAWN = new Set();
 export function drawn(w, h, draw, {srgb = true, mip = true, aniso = 8} = {}){
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); let last = draw; draw(g, w, h);
+  const g = c.getContext('2d'); let last = draw, lettered = false;
+  // which drawings hold words: those are the ones a late typeface changes
+  const fill = g.fillText, stroke = g.strokeText;
+  g.fillText = function(){ lettered = true; return fill.apply(g, arguments); }; g.strokeText = function(){ lettered = true; return stroke.apply(g, arguments); };
+  // Every drawing starts on a clean context and leaves one behind. A drawing may move the origin or thin its ink without
+  // undoing it, and drawn a second time it is still the same picture.
+  const run = () => { g.save(); lettered = false; try { g.clearRect(0, 0, w, h); g.beginPath(); last(g, w, h); } finally { g.restore(); } };
+  run();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = aniso;
-  t.userData.redraw = fn => { if (fn) last = fn; g.clearRect(0, 0, w, h); last(g, w, h); t.needsUpdate = true; };
+  t.userData.redraw = fn => { if (fn) last = fn; run(); t.needsUpdate = true; };
+  t.userData.lettered = () => lettered;
   DRAWN.add(t); t.addEventListener('dispose', () => DRAWN.delete(t));
   return t;
 }
-// Every drawn texture once more, as it was last drawn: a typeface that arrives after the first drawing takes its stand-in's place.
-export function repaint(){ for (const t of DRAWN) t.userData.redraw(); }
+// The drawings that hold words, once more as they were last drawn: a typeface that arrives after the first drawing takes its
+// stand-in's place.
+export function repaint(){ let n = 0; for (const t of DRAWN) if (t.userData.lettered()){ t.userData.redraw(); n++; } return n; }
+// ── drawn textures: end ──
 export function roundRect(g, x, y, w, h, r){
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
