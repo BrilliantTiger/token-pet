@@ -948,7 +948,7 @@ class InstallTests(InstallCase):
                 self.sig = None
 
             cases = [("hash", tampered), ("signature", unsigned), ("cancelled", cancelled),
-                     ("network", broken), ("signature", raising_verify),
+                     ("network", broken), ("signcheck", raising_verify),
                      ("manifest", lambda net: (net.serve(newer), net.http.update(
                          {k: b"{}" for k in newer.http if k.endswith(".json") or "channels" in k})))]
             if newer.archive:
@@ -1562,7 +1562,7 @@ KO = {"ai_not_installed": "설치 안 됨", "ai_need_login": "로그인 필요",
       "ai_btn_install": "설치", "ai_btn_login": "로그인", "ai_btn_cancel": "취소", "ai_btn_retry": "다시 시도",
       "ai_sec": "AI 연결", "ai_login_paste": "열린 창에 붙여 넣으세요"}
 GEMINI_STEPS_KO = (("①", "브라우저", "로그인"), ("②", "코드", "복사"), ("③", "붙여", "Enter"))
-FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "locked",
+FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "signcheck", "locked",
                 "denied", "timeout", "failed")
 
 

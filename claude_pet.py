@@ -1027,7 +1027,7 @@ def discover_pets():
 SESSION_HOURS = 5
 REFRESH_SEC = 30
 
-APP_VERSION = "1.4.1"                # CFBundleShortVersionString 과 일치해야 한다
+APP_VERSION = "1.4.2"                # CFBundleShortVersionString 과 일치해야 한다
 GITHUB_REPO = "BrilliantTiger/token-pet"  # 자동 업데이트 확인용
 UPDATE_CHECK_SEC = 3600             # 새 릴리즈 확인 주기(1시간). 시작 시엔 확인하지 않고 한 주기 뒤부터 — run_gui 참조
 _upd_cache = {"t": 0.0, "busy": False}
@@ -1291,7 +1291,10 @@ TR = {
     "ai_fail_network": "Could not reach the download server",
     "ai_fail_hash": "The downloaded file was damaged",
     "ai_fail_archive": "The downloaded file could not be unpacked",
-    "ai_fail_signature": "The publisher signature did not match",
+    "ai_fail_signature": "Not signed by the expected publisher",
+    "ai_fail_signcheck": "Could not check the publisher signature",
+    "ai_hint_signature": "Nothing was installed. This app does not know this signature — please wait for a Token Pet update.",
+    "ai_hint_signcheck": "Nothing was installed. Try again; if it repeats, please wait for a Token Pet update.",
     "ai_fail_locked": "The file is in use — close the CLI and retry",
     "ai_fail_denied": "Sign-in was declined",
     "ai_fail_timeout": "Sign-in took too long",
@@ -1428,7 +1431,10 @@ TR = {
     "ai_fail_network": "받는 서버에 연결하지 못했습니다",
     "ai_fail_hash": "받은 파일이 손상됐습니다",
     "ai_fail_archive": "받은 파일을 풀지 못했습니다",
-    "ai_fail_signature": "제작사 서명이 맞지 않습니다",
+    "ai_fail_signature": "제작사 서명이 예상과 다릅니다",
+    "ai_fail_signcheck": "제작사 서명을 확인하지 못했습니다",
+    "ai_hint_signature": "설치하지 않았습니다. 앱이 아는 서명과 달라요. Token Pet 업데이트를 기다려 주세요.",
+    "ai_hint_signcheck": "설치하지 않았습니다. 다시 시도해도 같으면 Token Pet 업데이트를 기다려 주세요.",
     "ai_fail_locked": "파일이 사용 중입니다 — CLI 를 닫고 다시 시도하세요",
     "ai_fail_denied": "로그인이 거부됐습니다",
     "ai_fail_timeout": "로그인 시간이 지났습니다",
@@ -1567,7 +1573,10 @@ TR = {
     "ai_fail_network": "ダウンロードサーバーに接続できません",
     "ai_fail_hash": "ダウンロードしたファイルが壊れています",
     "ai_fail_archive": "ダウンロードしたファイルを展開できません",
-    "ai_fail_signature": "発行元の署名が一致しません",
+    "ai_fail_signature": "発行元の署名が想定と違います",
+    "ai_fail_signcheck": "発行元の署名を確認できません",
+    "ai_hint_signature": "インストールしていません。想定と違う署名です。Token Pet の更新をお待ちください。",
+    "ai_hint_signcheck": "インストールしていません。再試行しても同じなら、Token Pet の更新をお待ちください。",
     "ai_fail_locked": "ファイルが使用中です — CLI を閉じて再試行してください",
     "ai_fail_denied": "ログインが拒否されました",
     "ai_fail_timeout": "ログインが時間切れになりました",
@@ -1708,7 +1717,10 @@ TR = {
     "ai_fail_network": "No se pudo conectar con el servidor de descarga",
     "ai_fail_hash": "El archivo descargado está dañado",
     "ai_fail_archive": "No se pudo descomprimir el archivo descargado",
-    "ai_fail_signature": "La firma del editor no coincide",
+    "ai_fail_signature": "La firma del editor no es la esperada",
+    "ai_fail_signcheck": "No se pudo comprobar la firma del editor",
+    "ai_hint_signature": "No se instaló nada. La app no conoce esta firma: espera una actualización de Token Pet.",
+    "ai_hint_signcheck": "No se instaló nada. Reintenta; si se repite, espera una actualización de Token Pet.",
     "ai_fail_locked": "El archivo está en uso: cierra la CLI y reintenta",
     "ai_fail_denied": "Se rechazó el inicio de sesión",
     "ai_fail_timeout": "El inicio de sesión tardó demasiado",
@@ -3970,7 +3982,7 @@ def _security_read_blob(timeout):
         r = subprocess.run(
             ["security", "find-generic-password",
              "-s", "Claude Code-credentials", "-w"],
-            capture_output=True, text=True, timeout=timeout)
+            capture_output=True, **_tool_text(), timeout=timeout)
         if r.returncode == 0 and r.stdout.strip():
             obj = json.loads(r.stdout.strip()).get("claudeAiOauth")
             if isinstance(obj, dict):
@@ -4011,6 +4023,17 @@ _SEC_INTERACTION_NOT_ALLOWED = -25308
 _SEC_INTERACTION_REQUIRED = -25315
 # 사용자가 명시적으로 거부/취소한 경우에만 재프롬프트를 자제한다.
 _SEC_DENIED = (_SEC_AUTH_FAILED, _SEC_USER_CANCELED)
+
+
+def _tool_text():
+    """자식 프로세스의 출력을 글자로 읽는 법 — subprocess.run 에 그대로 펼쳐 넣는다. text=True 를 쓰지 않는다.
+
+    py2app 번들의 파이썬은 기본 인코딩이 US-ASCII 다(LANG 이 있어도). text=True 는 그 인코딩으로 엄격하게 읽어서,
+    출력에 ASCII 밖의 글자가 하나만 있어도 UnicodeDecodeError 로 죽는다. v1.4.1 까지 macOS 의 CLI 설치가 전부 그렇게
+    막혔다: codesign -dv 의 "Timestamp=… 7:27:45\u202fAM" (TOK-122). 소스로 돌리면 UTF-8 이라 보이지 않는다."""
+    if sys.platform == "win32":
+        return {"text": True, "errors": "replace"}      # Windows 의 도구는 그 기기의 코드 페이지로 쓴다
+    return {"encoding": "utf-8", "errors": "replace"}
 
 
 def _dbg(*a):
@@ -4963,7 +4986,7 @@ def _fetch_cli_usage():
         return None
     try:
         r = subprocess.run([cli, "-p", "/usage"], capture_output=True,
-                           text=True, timeout=90, env=child_env())
+                           **_tool_text(), timeout=90, env=child_env())
     except Exception:
         return None
     rows = []
@@ -5358,7 +5381,7 @@ def _launchctl_job_alive(label):
     """label 의 job 이 아직 돌고 있는가. launchctl list 는 끝난 job 에 PID 를 안 적는다."""
     try:
         r = subprocess.run([LAUNCHCTL, "list", label],
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, **_tool_text(), timeout=10)
     except Exception:
         return False
     return r.returncode == 0 and '"PID"' in (r.stdout or "")
@@ -5446,7 +5469,7 @@ def _win_run_helper(argv, timeout=60):
     것은 창뿐이다.
     """
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+        return subprocess.run(argv, capture_output=True, **_tool_text(), timeout=timeout,
                               stdin=subprocess.DEVNULL,
                               creationflags=_spawn_no_window_flags())
     except Exception as e:
@@ -5502,7 +5525,7 @@ def _win_wmi_create(cmdline, cwd=None):
     if cwd:
         env[WIN_SPAWN_CWD_ENV] = cwd
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=60,
+        r = subprocess.run(argv, capture_output=True, **_tool_text(), timeout=60,
                            stdin=subprocess.DEVNULL, env=env,
                            creationflags=_spawn_no_window_flags())
     except Exception as e:
@@ -5666,7 +5689,7 @@ def _run_refresh_job(argv, label, stem, timeout, cancel=None, outcome=None):
             plistlib.dump(spec, f)
         _launchctl_bootout(label)      # 같은 label 의 옛 job(v0.26 의 submit 포함)을 먼저 내린다
         r = subprocess.run([LAUNCHCTL, "bootstrap", _launchd_gui_domain(), plist],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, **_tool_text(), timeout=30)
         if r.returncode != 0:
             _dbg("recovery: bootstrap rc", r.returncode)
             _launchctl_bootout(label)
@@ -6584,7 +6607,7 @@ def _gemini_item_mdat():
     try:
         r = subprocess.run(["security", "find-generic-password", "-s", GEMINI_KEYCHAIN_SERVICE,
                             "-a", GEMINI_KEYCHAIN_ACCOUNT],
-                           capture_output=True, text=True, timeout=GEMINI_SECURITY_TIMEOUT)
+                           capture_output=True, **_tool_text(), timeout=GEMINI_SECURITY_TIMEOUT)
     except Exception as e:
         _dbg("gemini login: security did not answer", type(e).__name__)
         return None, None
@@ -7426,8 +7449,8 @@ _CLI_HEX_RE = re.compile(r"^[0-9A-Fa-f]+$")
 
 
 class CliInstallError(Exception):
-    """받기·설치의 실패. kind ∈ unsupported | manifest | network | hash | archive | signature |
-    cancelled | locked. 메시지에는 종류만 담는다(주소·경로를 넣지 않는다)."""
+    """받기·설치의 실패. kind ∈ unsupported | manifest | network | hash | archive |
+    signature(다른 서명) | signcheck(서명을 확인하지 못함) | cancelled | locked. 메시지에는 종류만 담는다(주소·경로를 넣지 않는다)."""
 
     def __init__(self, kind):
         super().__init__(kind)
@@ -7821,44 +7844,74 @@ def cli_signing_requirement(team):
             'and certificate leaf[subject.OU] = "%s"' % team)
 
 
+# 마지막 확인의 답 {제공자: "ok" | "mismatch"(다른 서명) | "unchecked"(확인하지 못함)} — 화면의 문구를 고른다.
+_cli_sign_last = {}
+_cli_sign_note = {}      # 그 확인에서 본 것(팀 ID·종료 코드·상태) — 로그와 CI 프로브용
+
+
+def _cli_team_word(output):
+    """codesign -dv 의 출력 → 로그에 적을 팀. 팀 ID 모양이 아니면 값을 옮기지 않는다."""
+    found = [x.strip() for x in re.findall(r"^TeamIdentifier=(.*)$", output, re.M)]
+    if len(found) != 1 or found[0] == "not set":
+        return "none"
+    return found[0] if re.match(r"^[A-Z0-9]{10}$", found[0]) else "other"
+
+
+def _cli_signature_check(provider, path):
+    """→ (답, 로그에 적을 것). 답은 _cli_sign_last 의 값. 로그에는 팀 ID·종료 코드·상태만 — 경로와 출력 원문은 없다."""
+    if sys.platform == "darwin":
+        team = CLI_TEAM_IDS.get(provider)
+        if not team:
+            return "unchecked", "no team"
+        # 요구(-R)가 없으면 ad-hoc 서명도 통과하고, TeamIdentifier 줄은 ad-hoc 서명에도 써 넣을 수 있다.
+        # Apple 이 발급한 Developer ID 사슬 + leaf 의 OU 가 그 제공사의 팀일 것을 **검증에** 건다.
+        v = subprocess.run(["/usr/bin/codesign", "--verify", "--strict",
+                            "-R", cli_signing_requirement(team), str(path)],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT)
+        if v.returncode not in (0, 1, 3):             # 1 = 서명이 틀렸다, 3 = 요구에 맞지 않는다. 그 밖은 확인 실패
+            return "unchecked", "codesign rc %s" % v.returncode
+        d = subprocess.run(["/usr/bin/codesign", "-dv", str(path)],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT)
+        seen = _cli_team_word((d.stderr or "") + "\n" + (d.stdout or ""))
+        note = "codesign rc %s team %s want %s" % (v.returncode, seen, team)
+        if v.returncode != 0:
+            return "mismatch", note
+        if d.returncode != 0:
+            return "unchecked", note
+        return ("ok" if seen == team else "mismatch"), note
+    if sys.platform == "win32":
+        # PSModulePath 는 지운다(어느 철자든): 앱이 PowerShell 7 에서 떴으면 그 값이 7 의 모듈 폴더를
+        # 가리켜 powershell.exe(5.1)가 Get-AuthenticodeSignature 의 모듈을 읽지 못한다(실기기 2026-11-19).
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+        env["CLAUDEPET_SIGN_PATH"] = str(path)
+        r = subprocess.run([_windows_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command",
+                            _WIN_AUTHENTICODE_PS],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT, env=env,
+                           stdin=subprocess.DEVNULL, creationflags=_spawn_no_window_flags())
+        lines = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip()]
+        if r.returncode != 0 or not lines:
+            return "unchecked", "powershell rc %s" % r.returncode
+        status = lines[0] if re.match(r"^[A-Za-z]{1,32}$", lines[0]) else "other"
+        orgs = _dn_values(lines[1], "O") if len(lines) == 2 else []
+        note = "status %s org %s" % (status, re.sub(r"[^\w .,&-]", "", orgs[0])[:64] if orgs else "none")
+        return ("ok" if len(lines) == 2 and authenticode_ok(provider, lines[0], lines[1]) else "mismatch"), note
+    return "unchecked", "platform"
+
+
 def cli_signature_ok(provider, path):
     """받은 실행 파일의 코드 서명이 그 제공사의 것인가. 확인할 수 없으면 False(설치하지 않는다).
 
-    macOS: `/usr/bin/codesign --verify --strict` 가 0 이고 TeamIdentifier 가 그 제공사의 팀.
+    macOS: `/usr/bin/codesign --verify --strict -R <요구>` 가 0 이고 TeamIdentifier 가 그 제공사의 팀.
     Windows: Authenticode 가 Valid 이고 주체의 O 가 그 제공사(authenticode_ok). 해시는 매니페스트 서버가
-    내주는 값이라, 서버가 뚫렸을 때의 두 번째 방어선이 이것이다."""
+    내주는 값이라, 서버가 뚫렸을 때의 두 번째 방어선이 이것이다. 왜 False 인지는 _cli_sign_last 에 남긴다."""
     try:
-        if sys.platform == "darwin":
-            team = CLI_TEAM_IDS.get(provider)
-            if not team:
-                return False
-            # 요구(-R)가 없으면 ad-hoc 서명도 통과하고, TeamIdentifier 줄은 ad-hoc 서명에도 써 넣을 수 있다.
-            # Apple 이 발급한 Developer ID 사슬 + leaf 의 OU 가 그 제공사의 팀일 것을 **검증에** 건다.
-            r = subprocess.run(["/usr/bin/codesign", "--verify", "--strict",
-                                "-R", cli_signing_requirement(team), str(path)],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT)
-            if r.returncode != 0:
-                return False
-            r = subprocess.run(["/usr/bin/codesign", "-dv", str(path)],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT)
-            if r.returncode != 0:
-                return False
-            found = re.findall(r"^TeamIdentifier=(.*)$", (r.stderr or "") + "\n" + (r.stdout or ""), re.M)
-            return len(found) == 1 and found[0].strip() == team
-        if sys.platform == "win32":
-            # PSModulePath 는 지운다(어느 철자든): 앱이 PowerShell 7 에서 떴으면 그 값이 7 의 모듈 폴더를
-            # 가리켜 powershell.exe(5.1)가 Get-AuthenticodeSignature 의 모듈을 읽지 못한다(실기기 2026-11-19).
-            env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
-            env["CLAUDEPET_SIGN_PATH"] = str(path)
-            r = subprocess.run([_windows_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command",
-                                _WIN_AUTHENTICODE_PS],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT, env=env,
-                               stdin=subprocess.DEVNULL, creationflags=_spawn_no_window_flags())
-            lines = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip()]
-            return r.returncode == 0 and len(lines) == 2 and authenticode_ok(provider, lines[0], lines[1])
+        answer, note = _cli_signature_check(provider, path)
     except Exception as e:
-        _dbg("cli install: signature check failed", type(e).__name__)
-    return False
+        answer, note = "unchecked", type(e).__name__
+    _cli_sign_last[provider], _cli_sign_note[provider] = answer, note
+    if answer != "ok":
+        _dbg("cli install: signature", provider, answer, note)
+    return answer == "ok"
 
 
 # ── 설치·갱신 ──
@@ -7925,14 +7978,15 @@ def _install_app_cli(provider, info, opener, progress, cancel):
             os.rename(binary, binary + ".exe")
             binary += ".exe"
             made.append(binary)
+        _cli_sign_last.pop(provider, None)
         try:
             signed = cli_signature_ok(provider, binary) is True
         except Exception as e:
             _dbg("cli install: signature check raised", type(e).__name__)
+            _cli_sign_last[provider] = "unchecked"
             signed = False
         if not signed:
-            _dbg("cli install: signature refused", provider)
-            raise CliInstallError("signature")
+            raise CliInstallError("signcheck" if _cli_sign_last.get(provider) == "unchecked" else "signature")
         if cancel is not None and cancel():
             raise CliInstallError("cancelled")
         final = app_cli_path(provider)
@@ -8204,7 +8258,7 @@ def _claude_login_marker():
     if sys.platform == "darwin":
         try:
             r = subprocess.run(["security", "find-generic-password", "-s", "Claude Code-credentials"],
-                               capture_output=True, text=True, timeout=GEMINI_SECURITY_TIMEOUT)
+                               capture_output=True, **_tool_text(), timeout=GEMINI_SECURITY_TIMEOUT)
             if r.returncode == 0:
                 m = _GEMINI_MDAT_RE.search(r.stdout or "")
                 present, mdat = True, (m.group(1) if m else None)
@@ -8337,8 +8391,8 @@ def run_cli_login(provider, cancel=None, on_window=None):
 
 # ── 설정 "AI 연결" ──
 
-_AI_FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "locked",
-                    "denied", "timeout", "failed")
+_AI_FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "signcheck",
+                    "locked", "denied", "timeout", "failed")
 
 
 def new_ai_job():
@@ -8420,6 +8474,8 @@ def ai_connect_row(provider, installed, logged_in, job=None, detail=None):
         reason = (job or {}).get("reason")
         row.update(status="ai_fail_" + (reason if reason in _AI_FAIL_REASONS else "failed"),
                    button="ai_btn_retry")
+        if reason in ("signature", "signcheck"):
+            row["hint"] = "ai_hint_" + reason            # 사용자가 고칠 수 없는 것 — 무엇을 하면 되는지를 그 자리에
     elif installed and kind == "checking":
         row["status"] = "ai_verifying"
     elif installed:
@@ -10316,7 +10372,7 @@ def _run_signing_tool(argv, timeout=60):
     예전에는 스레드째로 걸렸다.
     """
     try:
-        p = subprocess.run(argv, capture_output=True, text=True,
+        p = subprocess.run(argv, capture_output=True, **_tool_text(),
                            timeout=timeout)
     except Exception as e:
         print(f"[update] rejected: {os.path.basename(argv[0])} could not run "
@@ -16640,10 +16696,66 @@ def cli_env_probe_main(argv):
     return 0
 
 
+# ─────────────── 서명 프로브 — CI 가 실제 공식 배포로 설치 경로를 묻는다 (TOK-122) ───────────────
+CLI_SIGNATURE_PROBE_FLAG = "--cli-signature-probe"
+
+
+def cli_signature_probe_main(argv):
+    """`--cli-signature-probe <out.json> --into <폴더>` → 종료 코드(0 썼다 | 2 인자·쓰기 실패).
+
+    세 제공자의 공식 최신 배포를 <폴더>/bin 에 앱의 설치 코드(_install_app_cli) 그대로 받아 확인하고, 결과만
+    out.json 에 적는다(ci/cli_signature_e2e.py). 앱 전용 bin·메타·사용자가 깐 CLI 는 보지도 건드리지도 않고, 받은
+    것을 실행하지 않으며, 확인이 끝나면 지운다. 판정은 부른 쪽이 한다 — 종료 코드 0 은 "통과"가 아니다."""
+    try:
+        out = argv[argv.index(CLI_SIGNATURE_PROBE_FLAG) + 1]
+        into = os.path.abspath(argv[argv.index("--into") + 1])
+    except (ValueError, IndexError):
+        return 2
+    import locale
+    report = {"platform": sys.platform, "frozen": bool(getattr(sys, "frozen", False)),
+              "encoding": locale.getpreferredencoding(False), "results": []}
+    machines = ("arm64", "x86_64") if sys.platform == "darwin" else (platform.machine(),)
+    g = globals()
+    saved = g["app_cli_bin_dir"]
+    g["app_cli_bin_dir"] = lambda: os.path.join(into, "bin")
+    try:
+        for provider in CLI_PROVIDERS:
+            for machine in machines:
+                row = {"provider": provider, "machine": machine, "version": None, "ok": False, "kind": None,
+                       "detail": None, "others_refused": None}
+                report["results"].append(row)
+                final = None
+                _cli_sign_note.pop(provider, None)
+                try:
+                    info = cli_release_info(provider, _cli_http_get, machine=machine)
+                    row["version"] = info["version"]
+                    final = _install_app_cli(provider, info, _cli_open, None, None)
+                    row["ok"] = True
+                    # 확인이 아무 서명이나 통과시키지 않는지 — 같은 파일을 다른 제공사의 것이라고 물으면 거절해야 한다.
+                    row["others_refused"] = not any(cli_signature_ok(p, final) for p in CLI_PROVIDERS
+                                                    if p != provider)
+                except CliInstallError as e:
+                    row["kind"] = e.kind
+                except Exception as e:
+                    row["kind"] = type(e).__name__
+                row["detail"] = _cli_sign_note.get(provider)
+                _cli_unlink(final)
+    finally:
+        g["app_cli_bin_dir"] = saved
+    try:
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(report, f)
+    except OSError:
+        return 2
+    return 0
+
+
 if __name__ == "__main__":
     apply_config(load_config())
     if CLI_ENV_PROBE_FLAG in sys.argv:
         sys.exit(cli_env_probe_main(sys.argv))
+    elif CLI_SIGNATURE_PROBE_FLAG in sys.argv:
+        sys.exit(cli_signature_probe_main(sys.argv))
     elif "--with-update-lock" in sys.argv:
         # 셸이 인앱 업데이트와 같은 객체로 직렬화하는 통로. 잠금은 파이썬이 들고
         # 셸은 그 안에서 자식으로 돈다 — 이유와 종료 상태는 함수의 docstring 에.
