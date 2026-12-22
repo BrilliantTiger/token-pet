@@ -76,8 +76,8 @@ Token Pet은 Mac과 Windows에서 Claude Code·Codex·Gemini 사용량을 작은
 
 ## 日本語の概要
 
-Token Pet は、macOS と Windows で Claude Code・Codex・Gemini の使用量を小さなピルに表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code・Codex・Gemini（Antigravity CLI）のいずれかのログインが必要です。設定の「AI connections」から公式 CLI のインストールとログインができ、「Alerts」タブでは Claude Code のセッションが承認待ちになったときの通知を有効にできます。使用量の数値は常に各サービスが返す値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
+Token Pet は、macOS と Windows で Claude Code・Codex・Gemini の使用量を小さなピルに表示する、無料のオープンソース（MIT）デスクトップペットです。macOS 12 以降（Apple Silicon・Intel）と Windows 10/11 x64 に対応し、Claude Code・Codex・Gemini（Antigravity CLI）のいずれかのログインが必要です。設定の「AI 接続」から公式 CLI のインストールとログインができ、「通知」タブでは Claude Code のセッションが承認待ちになったときの通知を有効にできます。使用量の数値は常に各サービスが返す値で、ローカルログはこのコンピューター上で急増の検知にだけ使います。
 
 ## Resumen en español
 
-Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code, Codex y Gemini en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code, Codex o Gemini (CLI de Antigravity). Desde «AI connections» en los ajustes se puede instalar la CLI oficial e iniciar sesión, y la pestaña «Alerts» puede avisar cuando una sesión de Claude Code espera aprobación. Las cifras de uso siempre son los valores que devuelve cada servicio; los registros locales solo se leen en este equipo para detectar picos.
+Token Pet es una mascota de escritorio gratuita y de código abierto (MIT) para macOS y Windows que muestra el uso de Claude Code, Codex y Gemini en una pequeña píldora. Funciona en macOS 12 o posterior (Apple Silicon e Intel) y en Windows 10/11 x64, y necesita una sesión iniciada en Claude Code, Codex o Gemini (CLI de Antigravity). Desde «Conexiones de IA» en los ajustes se puede instalar la CLI oficial e iniciar sesión, y la pestaña «Avisos» puede avisar cuando una sesión de Claude Code espera aprobación. Las cifras de uso siempre son los valores que devuelve cada servicio; los registros locales solo se leen en este equipo para detectar picos.

@@ -9,43 +9,50 @@
     "waving",
     "jumping",
     "failed",
-    "waiting"
+    "waiting",
+    "running"
   ],
+  "portrait": 4,
   "pets": {
     "cat": {
       "idle": 6,
       "waving": 4,
       "jumping": 5,
       "failed": 8,
-      "waiting": 6
+      "waiting": 6,
+      "running": 8
     },
     "dog": {
       "idle": 7,
       "waving": 4,
       "jumping": 5,
       "failed": 8,
-      "waiting": 6
+      "waiting": 6,
+      "running": 8
     },
     "fox": {
       "idle": 7,
       "waving": 4,
       "jumping": 5,
       "failed": 8,
-      "waiting": 6
+      "waiting": 6,
+      "running": 8
     },
     "scorpion": {
       "idle": 7,
       "waving": 4,
       "jumping": 5,
       "failed": 8,
-      "waiting": 6
+      "waiting": 6,
+      "running": 8
     },
     "elephant": {
       "idle": 7,
       "waving": 4,
       "jumping": 5,
       "failed": 8,
-      "waiting": 6
+      "waiting": 6,
+      "running": 8
     }
   }
 }

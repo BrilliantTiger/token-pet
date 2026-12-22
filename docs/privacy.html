@@ -277,7 +277,7 @@
       </h1>
       <p class="updated">
         <span data-copy="updated">Last updated</span>
-        2026-10-02
+        2026-12-22
       </p>
 
       <p data-copy="intro">
@@ -294,7 +294,7 @@
         Google Analytics receives the pages you open, the link or search that referred you, your browser and device type, and an approximate location derived from your IP address. It does not receive your name, your email, or anything you type.
       </p>
       <p data-copy="site.events">
-        It also receives what you do on the page: which download, sponsor, GitHub, privacy and in-page section links you click, which sections you reach and how far you scroll, how long the page stays visible, which demos and FAQ entries you try, how you interact with the pets (choosing, poking, dragging, having one follow your cursor), the language and theme you pick, your advertising-cookie choice, the operating system and chip the page detects to suggest a download, how fast the page loaded, and script errors that happen on the page. None of these carry anything you type.
+        It also receives what you do on the page: which download, sponsor, GitHub, privacy and in-page section links you click, which sections you reach and how far you scroll, how long the page stays visible, which demos and FAQ entries you try, how you interact with the pets (choosing, poking, dragging), the language and theme you pick, your advertising-cookie choice, the operating system and chip the page detects to suggest a download, how fast the page loaded, and script errors that happen on the page. None of these carry anything you type.
       </p>
       <p data-copy="site.off">
         Advertising is the part that <strong>is</strong> optional. Google's ad signals — <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code> — are on by default, and you can turn them off below at any time. This site carries no advertising today; the switch is here so the choice is yours before that changes.
@@ -305,10 +305,10 @@
           <span class="opt-state" id="ads-state"></span>
         </p>
         <div>
-          <button type="button" id="ads-enable" data-copy="ads.enable">
+          <button type="button" class="on" id="ads-enable" aria-pressed="true" data-copy="ads.enable">
             Allow
           </button>
-          <button type="button" class="on" id="ads-disable" data-copy="ads.disable">
+          <button type="button" id="ads-disable" aria-pressed="false" data-copy="ads.disable">
             Keep off
           </button>
         </div>
@@ -356,12 +356,15 @@
         The desktop app is separate
       </h2>
       <p data-copy="app.body">
-        Token Pet the app has nothing to do with this website's analytics. It does not contact Google, and it does not report anything to this site. What it does do:
+        Token Pet the app has nothing to do with this website's analytics. It sends nothing to Google Analytics, and it does not report anything to this site. What it does do:
       </p>
       <ul>
         <li data-copy="app.li1">Exact mode sends your existing Claude Code credential to Anthropic to ask for your account usage.</li>
         <li data-copy="app.li5">If you use Codex, your existing Codex credential (<code>auth.json</code> in <code>~/.codex</code>, or in <code>$CODEX_HOME</code> if set) is sent to OpenAI to ask for your Codex usage. Codex session logs on your computer (<code>sessions</code> in the same folder) are read only on your computer to detect usage spikes, and only their numbers are used.</li>
+        <li data-copy="app.li6">If you use Gemini, the app asks the Antigravity CLI (<code>agy</code>) on your computer for your usage. <code>agy</code> contacts Google with its own sign-in; the app does not read that sign-in.</li>
         <li data-copy="app.li2">Update checks and downloads contact GitHub.</li>
+        <li data-copy="app.li7">When you install an AI's command-line tool from the app (AI connections, or the first-launch screen), the official file is downloaded from its maker — Anthropic, OpenAI (or OpenAI's releases on GitHub) or Google — and its hash and publisher signature are checked before it is used.</li>
+        <li data-copy="app.li8">Session alerts, if you turn them on, add Token Pet's lines to <code>hooks</code> in <code>~/.claude/settings.json</code> (and your Orca profiles). They tell the app the event type, a session ID and where the session runs, over <code>127.0.0.1</code> — on this computer only.</li>
         <li data-copy="app.li3">Usage parsing happens on your computer. Prompts, transcripts and source code are never uploaded by those paths.</li>
         <li data-copy="app.li4">An optional Admin API key is stored in plaintext in <code>~/.claude_pet.json</code> on your own machine.</li>
       </ul>
@@ -381,7 +384,7 @@
         <a href="./" data-copy="foot.home">Back to Token Pet</a>
         <a href="https://github.com/BrilliantTiger/token-pet" data-copy="foot.source">Open source on GitHub (MIT)</a>
         <br>
-        <span data-copy="foot.fine">An independent project by Yeongyu Yang. Not affiliated with or endorsed by Anthropic or OpenAI. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI.</span>
+        <span data-copy="foot.fine">An independent project by Yeongyu Yang. Not affiliated with or endorsed by Anthropic, OpenAI or Google. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC.</span>
       </div>
     </footer>
     <script>
@@ -396,7 +399,7 @@
           "site.title": "What this website collects",
           "site.body": "This site uses Google Analytics 4 to count visits. <strong>It runs on every page and is not optional</strong> — a visit is measured whether or not you do anything here.",
           "site.collect": "Google Analytics receives the pages you open, the link or search that referred you, your browser and device type, and an approximate location derived from your IP address. It does not receive your name, your email, or anything you type.",
-          "site.events": "It also receives what you do on the page: which download, sponsor, GitHub, privacy and in-page section links you click, which sections you reach and how far you scroll, how long the page stays visible, which demos and FAQ entries you try, how you interact with the pets (choosing, poking, dragging, having one follow your cursor), the language and theme you pick, your advertising-cookie choice, the operating system and chip the page detects to suggest a download, how fast the page loaded, and script errors that happen on the page. None of these carry anything you type.",
+          "site.events": "It also receives what you do on the page: which download, sponsor, GitHub, privacy and in-page section links you click, which sections you reach and how far you scroll, how long the page stays visible, which demos and FAQ entries you try, how you interact with the pets (choosing, poking, dragging), the language and theme you pick, your advertising-cookie choice, the operating system and chip the page detects to suggest a download, how fast the page loaded, and script errors that happen on the page. None of these carry anything you type.",
           "site.off": "Advertising is the part that <strong>is</strong> optional. Google's ad signals — <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code> — are on by default, and you can turn them off below at any time. This site carries no advertising today; the switch is here so the choice is yours before that changes.",
           "ads.now": "Advertising cookies:",
           "ads.enable": "Allow",
@@ -419,18 +422,21 @@
           "host.body": "The site is served by GitHub Pages. GitHub's own documentation states that when a GitHub Pages site is visited, the visitor's IP address is logged and stored for security purposes, whether or not the visitor is signed in to GitHub. That logging belongs to GitHub and is not affected by the choice above.",
           "host.link": "GitHub Pages documentation",
           "app.title": "The desktop app is separate",
-          "app.body": "Token Pet the app has nothing to do with this website's analytics. It does not contact Google, and it does not report anything to this site. What it does do:",
+          "app.body": "Token Pet the app has nothing to do with this website's analytics. It sends nothing to Google Analytics, and it does not report anything to this site. What it does do:",
           "app.li1": "Exact mode sends your existing Claude Code credential to Anthropic to ask for your account usage.",
           "app.li5": "If you use Codex, your existing Codex credential (<code>auth.json</code> in <code>~/.codex</code>, or in <code>$CODEX_HOME</code> if set) is sent to OpenAI to ask for your Codex usage. Codex session logs on your computer (<code>sessions</code> in the same folder) are read only on your computer to detect usage spikes, and only their numbers are used.",
           "app.li2": "Update checks and downloads contact GitHub.",
           "app.li3": "Usage parsing happens on your computer. Prompts, transcripts and source code are never uploaded by those paths.",
           "app.li4": "An optional Admin API key is stored in plaintext in <code>~/.claude_pet.json</code> on your own machine.",
+          "app.li6": "If you use Gemini, the app asks the Antigravity CLI (<code>agy</code>) on your computer for your usage. <code>agy</code> contacts Google with its own sign-in; the app does not read that sign-in.",
+          "app.li7": "When you install an AI's command-line tool from the app (AI connections, or the first-launch screen), the official file is downloaded from its maker — Anthropic, OpenAI (or OpenAI's releases on GitHub) or Google — and its hash and publisher signature are checked before it is used.",
+          "app.li8": "Session alerts, if you turn them on, add Token Pet's lines to <code>hooks</code> in <code>~/.claude/settings.json</code> (and your Orca profiles). They tell the app the event type, a session ID and where the session runs, over <code>127.0.0.1</code> — on this computer only.",
           "contact.title": "Questions",
           "contact.body": "Open an issue on GitHub and I will answer there.",
           "contact.link": "Open an issue",
           "foot.home": "Back to Token Pet",
           "foot.source": "Open source on GitHub (MIT)",
-          "foot.fine": "An independent project by Yeongyu Yang. Not affiliated with or endorsed by Anthropic or OpenAI. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI."
+          "foot.fine": "An independent project by Yeongyu Yang. Not affiliated with or endorsed by Anthropic, OpenAI or Google. Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC."
         },
         "ko": {
           "docTitle": "개인정보 — Token Pet",
@@ -442,7 +448,7 @@
           "site.title": "이 웹사이트가 수집하는 것",
           "site.body": "이 사이트는 방문 수를 세기 위해 Google Analytics 4를 씁니다. <strong>모든 페이지에서 동작하며 선택 사항이 아니에요</strong> — 여기서 무엇을 하든 방문 자체는 집계됩니다.",
           "site.collect": "Google Analytics는 열어 본 페이지, 유입된 링크나 검색, 브라우저와 기기 종류, IP 주소에서 추정한 대략적 위치를 받습니다. 이름·이메일이나 입력한 내용은 받지 않아요.",
-          "site.events": "페이지에서 한 일도 받습니다: 어떤 다운로드·후원·GitHub·개인정보·페이지 내 섹션 링크를 눌렀는지, 어느 섹션까지 보고 얼마나 스크롤했는지, 페이지가 얼마나 오래 화면에 보였는지, 어떤 데모와 FAQ를 눌러 봤는지, 펫과 어떻게 놀았는지(고르기, 콕 찌르기, 끌기, 커서 따라오게 하기), 고른 언어와 테마, 광고 쿠키 선택, 다운로드를 추천하려고 감지한 운영체제와 칩, 페이지가 얼마나 빨리 열렸는지, 그리고 페이지에서 난 스크립트 오류예요. 이 중 어디에도 입력한 내용은 들어가지 않아요.",
+          "site.events": "페이지에서 한 일도 받습니다: 어떤 다운로드·후원·GitHub·개인정보·페이지 내 섹션 링크를 눌렀는지, 어느 섹션까지 보고 얼마나 스크롤했는지, 페이지가 얼마나 오래 화면에 보였는지, 어떤 데모와 FAQ를 눌러 봤는지, 펫과 어떻게 놀았는지(고르기, 콕 찌르기, 끌기), 고른 언어와 테마, 광고 쿠키 선택, 다운로드를 추천하려고 감지한 운영체제와 칩, 페이지가 얼마나 빨리 열렸는지, 그리고 페이지에서 난 스크립트 오류예요. 이 중 어디에도 입력한 내용은 들어가지 않아요.",
           "site.off": "선택인 쪽은 광고예요. Google의 광고 신호 — <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code> — 는 기본으로 켜져 있고, 아래에서 언제든 끌 수 있어요. 지금 이 사이트에 광고는 없어요. 나중에 생기기 전에 미리 고를 수 있게 둔 스위치예요.",
           "ads.now": "광고 쿠키:",
           "ads.enable": "허용",
@@ -465,18 +471,21 @@
           "host.body": "이 사이트는 GitHub Pages로 제공됩니다. GitHub 공식 문서에 따르면 GitHub Pages 사이트를 방문하면 GitHub 로그인 여부와 관계없이 방문자의 IP 주소가 보안 목적으로 기록·저장돼요. 이 기록은 GitHub의 것이고, 위 선택의 영향을 받지 않습니다.",
           "host.link": "GitHub Pages 문서",
           "app.title": "데스크톱 앱은 별개예요",
-          "app.body": "앱 Token Pet은 이 웹사이트의 애널리틱스와 아무 관계가 없어요. Google에 연결하지 않고, 이 사이트로 무엇도 보고하지 않습니다. 앱이 실제로 하는 일은:",
+          "app.body": "앱 Token Pet은 이 웹사이트의 애널리틱스와 아무 관계가 없어요. Google 애널리틱스로 아무것도 보내지 않고, 이 사이트로 무엇도 보고하지 않습니다. 앱이 실제로 하는 일은:",
           "app.li1": "정확 모드는 기존 Claude Code 인증 정보를 Anthropic에 보내 계정 사용량을 요청해요.",
           "app.li5": "Codex를 쓰면 기존 Codex 인증 정보(<code>~/.codex</code>, 또는 설정돼 있으면 <code>$CODEX_HOME</code> 안의 <code>auth.json</code>)를 OpenAI에 보내 Codex 사용량을 요청해요. 내 컴퓨터의 Codex 세션 로그(같은 폴더의 <code>sessions</code>)는 급증 감지를 위해 이 컴퓨터 안에서만 읽고, 숫자만 써요.",
           "app.li2": "업데이트 확인과 다운로드는 GitHub에 연결해요.",
           "app.li3": "사용량 파싱은 내 컴퓨터에서 이뤄져요. 이 경로들은 프롬프트·대화 내용·소스 코드를 업로드하지 않습니다.",
           "app.li4": "선택적 Admin API 키는 내 컴퓨터의 <code>~/.claude_pet.json</code>에 평문으로 저장돼요.",
+          "app.li6": "Gemini를 쓰면 앱이 내 컴퓨터의 Antigravity CLI(<code>agy</code>)에게 사용량을 물어요. Google에 연결하는 것은 자기 로그인을 쓰는 <code>agy</code>이고, 앱은 그 로그인 정보를 읽지 않아요.",
+          "app.li7": "앱에서 AI의 명령줄 도구를 설치하면(AI 연결, 또는 첫 실행 화면) 공식 파일을 만든 곳 — Anthropic, OpenAI(또는 GitHub의 OpenAI 릴리스), Google — 에서 내려받고, 쓰기 전에 해시와 제작사 서명을 확인해요.",
+          "app.li8": "세션 알림을 켜면 <code>~/.claude/settings.json</code>(과 Orca 프로필)의 <code>hooks</code>에 Token Pet 줄을 더해요. 이 줄은 이벤트 종류, 세션 ID, 세션이 도는 곳을 <code>127.0.0.1</code>로 — 이 컴퓨터 안에서만 — 앱에 알려요.",
           "contact.title": "문의",
           "contact.body": "GitHub에 이슈를 남겨 주시면 거기서 답변할게요.",
           "contact.link": "이슈 남기기",
           "foot.home": "Token Pet으로 돌아가기",
           "foot.source": "GitHub의 오픈소스 (MIT)",
-          "foot.fine": "Yeongyu Yang의 개인 프로젝트입니다. Anthropic이나 OpenAI와 제휴하거나 보증받지 않았어요. Claude는 Anthropic PBC의 상표이고, Codex와 ChatGPT는 OpenAI의 상표입니다."
+          "foot.fine": "Yeongyu Yang의 독립 프로젝트입니다. Anthropic, OpenAI, Google과 제휴하거나 공식 지원을 받지 않습니다. Claude는 Anthropic PBC의 상표, Codex와 ChatGPT는 OpenAI의 상표, Gemini와 Antigravity는 Google LLC의 상표입니다."
         },
         "ja": {
           "docTitle": "プライバシー — Token Pet",
@@ -488,7 +497,7 @@
           "site.title": "このウェブサイトが収集するもの",
           "site.body": "このサイトは訪問数の集計に Google Analytics 4 を使います。<strong>すべてのページで動作し、任意ではありません</strong> — ここで何をするかに関わらず訪問自体は計測されます。",
           "site.collect": "Google Analytics は開いたページ、参照元のリンクや検索、ブラウザーと端末の種類、IP アドレスから推定したおおよその位置を受け取ります。氏名やメールアドレス、入力した内容は受け取りません。",
-          "site.events": "ページ上での操作も受け取ります。どのダウンロード・支援・GitHub・プライバシー・ページ内セクションのリンクを押したか、どのセクションまで見てどこまでスクロールしたか、ページが画面に表示されていた時間、試したデモや FAQ、ペットとの遊び方（選ぶ、つつく、ドラッグする、カーソルについて来させる）、選んだ言語とテーマ、広告 Cookie の選択、ダウンロードを提案するために検出した OS とチップ、ページの表示速度、ページで起きたスクリプトエラーです。いずれにも入力した内容は含まれません。",
+          "site.events": "ページ上での操作も受け取ります。どのダウンロード・支援・GitHub・プライバシー・ページ内セクションのリンクを押したか、どのセクションまで見てどこまでスクロールしたか、ページが画面に表示されていた時間、試したデモや FAQ、ペットとの遊び方（選ぶ、つつく、ドラッグする）、選んだ言語とテーマ、広告 Cookie の選択、ダウンロードを提案するために検出した OS とチップ、ページの表示速度、ページで起きたスクリプトエラーです。いずれにも入力した内容は含まれません。",
           "site.off": "任意なのは広告のほうです。Google の広告シグナル — <code>ad_storage</code>、<code>ad_user_data</code>、<code>ad_personalization</code> — は既定でオンで、下からいつでもオフにできます。現在このサイトに広告はありません。そうなる前に選べるようにしたスイッチです。",
           "ads.now": "広告 Cookie:",
           "ads.enable": "許可する",
@@ -511,18 +520,21 @@
           "host.body": "このサイトは GitHub Pages で配信されています。GitHub の公式文書によれば、GitHub Pages のサイトを訪問すると、GitHub にログインしているかどうかに関わらず、訪問者の IP アドレスがセキュリティ目的で記録・保存されます。この記録は GitHub のもので、上の選択の影響を受けません。",
           "host.link": "GitHub Pages のドキュメント",
           "app.title": "デスクトップアプリは別です",
-          "app.body": "アプリの Token Pet は、このウェブサイトの解析とは無関係です。Google には接続せず、このサイトへ何も報告しません。アプリが実際に行うのは次のことです。",
+          "app.body": "アプリの Token Pet は、このウェブサイトの解析とは無関係です。Google アナリティクスには何も送らず、このサイトへ何も報告しません。アプリが実際に行うのは次のことです。",
           "app.li1": "正確モードは既存の Claude Code 認証情報を Anthropic に送り、アカウントの使用量を要求します。",
           "app.li5": "Codex を使う場合は、既存の Codex 認証情報（<code>~/.codex</code>、または設定されていれば <code>$CODEX_HOME</code> にある <code>auth.json</code>）を OpenAI に送り、Codex の使用量を要求します。コンピューター上の Codex のセッションログ（同じフォルダーの <code>sessions</code>）は急増の検知のためにこのコンピューターの中でだけ読み取り、数値だけを使います。",
           "app.li2": "更新の確認とダウンロードは GitHub に接続します。",
           "app.li3": "使用量の解析は自分のコンピューター上で行われます。これらの経路がプロンプト・会話・ソースコードをアップロードすることはありません。",
           "app.li4": "任意の Admin API キーは自分のマシンの <code>~/.claude_pet.json</code> に平文で保存されます。",
+          "app.li6": "Gemini を使う場合は、コンピューター上の Antigravity CLI（<code>agy</code>）に使用量を問い合わせます。Google に接続するのは自身のログインを使う <code>agy</code> で、アプリはそのログイン情報を読み取りません。",
+          "app.li7": "アプリから AI のコマンドラインツールをインストールすると（AI 接続、または初回起動の画面）、公式ファイルを提供元（Anthropic、OpenAI（または GitHub 上の OpenAI のリリース）、Google）からダウンロードし、使う前にハッシュと発行元の署名を確認します。",
+          "app.li8": "セッション通知をオンにすると、<code>~/.claude/settings.json</code>（と Orca のプロファイル）の <code>hooks</code> に Token Pet の行を追加します。この行はイベントの種類、セッション ID、セッションが動いている場所を <code>127.0.0.1</code> 経由で、このコンピューターの中だけでアプリに伝えます。",
           "contact.title": "お問い合わせ",
           "contact.body": "GitHub で issue を立てていただければ、そこでお答えします。",
           "contact.link": "issue を立てる",
           "foot.home": "Token Pet に戻る",
           "foot.source": "GitHub のオープンソース（MIT）",
-          "foot.fine": "Yeongyu Yang による個人プロジェクトです。Anthropic や OpenAI とは提携しておらず、承認も受けていません。Claude は Anthropic PBC の商標、Codex と ChatGPT は OpenAI の商標です。"
+          "foot.fine": "Yeongyu Yang による独立プロジェクトです。Anthropic・OpenAI・Google と提携しておらず、公式の支援も受けていません。Claude は Anthropic PBC の商標、Codex と ChatGPT は OpenAI の商標、Gemini と Antigravity は Google LLC の商標です。"
         },
         "es": {
           "docTitle": "Privacidad — Token Pet",
@@ -534,7 +546,7 @@
           "site.title": "Qué recopila este sitio web",
           "site.body": "Este sitio usa Google Analytics 4 para contar visitas. <strong>Funciona en todas las páginas y no es opcional</strong>: la visita se mide hagas lo que hagas aquí.",
           "site.collect": "Google Analytics recibe las páginas que abres, el enlace o la búsqueda que te trajo, tu tipo de navegador y dispositivo, y una ubicación aproximada derivada de tu dirección IP. No recibe tu nombre, tu correo ni nada de lo que escribas.",
-          "site.events": "También recibe lo que haces en la página: qué enlaces de descarga, patrocinio, GitHub, privacidad y secciones de la página pulsas, a qué secciones llegas y cuánto te desplazas, cuánto tiempo está visible la página, qué demos y preguntas frecuentes pruebas, cómo interactúas con las mascotas (elegirlas, tocarlas, arrastrarlas, hacer que una siga tu cursor), el idioma y el tema que eliges, tu elección sobre las cookies de publicidad, el sistema operativo y el chip que la página detecta para sugerirte una descarga, lo rápido que cargó la página y los errores de script que ocurren en ella. Nada de esto incluye lo que escribes.",
+          "site.events": "También recibe lo que haces en la página: qué enlaces de descarga, patrocinio, GitHub, privacidad y secciones de la página pulsas, a qué secciones llegas y cuánto te desplazas, cuánto tiempo está visible la página, qué demos y preguntas frecuentes pruebas, cómo interactúas con las mascotas (elegirlas, tocarlas, arrastrarlas), el idioma y el tema que eliges, tu elección sobre las cookies de publicidad, el sistema operativo y el chip que la página detecta para sugerirte una descarga, lo rápido que cargó la página y los errores de script que ocurren en ella. Nada de esto incluye lo que escribes.",
           "site.off": "Lo opcional es la publicidad. Las señales publicitarias de Google — <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code> — están activadas por defecto y puedes desactivarlas abajo cuando quieras. Hoy este sitio no lleva publicidad; el interruptor está aquí para que la elección sea tuya antes de que eso cambie.",
           "ads.now": "Cookies publicitarias:",
           "ads.enable": "Permitir",
@@ -557,18 +569,21 @@
           "host.body": "El sitio se sirve con GitHub Pages. La propia documentación de GitHub indica que, al visitar un sitio de GitHub Pages, la dirección IP del visitante se registra y se almacena por motivos de seguridad, tenga o no sesión iniciada en GitHub. Ese registro es de GitHub y no depende de la elección anterior.",
           "host.link": "Documentación de GitHub Pages",
           "app.title": "La app de escritorio es aparte",
-          "app.body": "La app Token Pet no tiene nada que ver con la analítica de este sitio web. No contacta con Google ni informa de nada a este sitio. Lo que sí hace:",
+          "app.body": "La app Token Pet no tiene nada que ver con la analítica de este sitio web. No envía nada a Google Analytics ni informa de nada a este sitio. Lo que sí hace:",
           "app.li1": "El modo exacto envía tu credencial de Claude Code a Anthropic para consultar el uso de tu cuenta.",
           "app.li5": "Si usas Codex, tu credencial de Codex (<code>auth.json</code> en <code>~/.codex</code>, o en <code>$CODEX_HOME</code> si está definido) se envía a OpenAI para consultar tu uso de Codex. Los registros de sesión de Codex de tu ordenador (<code>sessions</code> en la misma carpeta) solo se leen en tu ordenador para detectar picos de uso, y solo se usan sus cifras.",
           "app.li2": "Las comprobaciones de actualización y las descargas contactan con GitHub.",
           "app.li3": "El análisis del uso ocurre en tu ordenador. Esas rutas nunca suben prompts, conversaciones ni código fuente.",
           "app.li4": "Una clave opcional de Admin API se guarda en texto plano en <code>~/.claude_pet.json</code>, en tu propia máquina.",
+          "app.li6": "Si usas Gemini, la app pregunta tu uso a la CLI de Antigravity (<code>agy</code>) de tu ordenador. Quien contacta con Google es <code>agy</code>, con su propio inicio de sesión; la app no lee ese inicio de sesión.",
+          "app.li7": "Cuando instalas desde la app la herramienta de línea de comandos de una IA (Conexiones de IA, o la pantalla del primer inicio), el archivo oficial se descarga de su fabricante —Anthropic, OpenAI (o las versiones de OpenAI en GitHub) o Google— y se comprueban su hash y la firma del editor antes de usarlo.",
+          "app.li8": "Los avisos de sesión, si los activas, añaden las líneas de Token Pet a <code>hooks</code> en <code>~/.claude/settings.json</code> (y en tus perfiles de Orca). Le dicen a la app el tipo de evento, un ID de sesión y dónde se ejecuta la sesión, a través de <code>127.0.0.1</code>: solo en este ordenador.",
           "contact.title": "Preguntas",
           "contact.body": "Abre una issue en GitHub y te responderé allí.",
           "contact.link": "Abrir una issue",
           "foot.home": "Volver a Token Pet",
           "foot.source": "Código abierto en GitHub (MIT)",
-          "foot.fine": "Un proyecto independiente de Yeongyu Yang. Sin afiliación ni respaldo de Anthropic ni de OpenAI. Claude es una marca de Anthropic PBC; Codex y ChatGPT son marcas de OpenAI."
+          "foot.fine": "Un proyecto independiente de Yeongyu Yang. Sin afiliación ni respaldo de Anthropic, OpenAI ni Google. Claude es una marca de Anthropic PBC; Codex y ChatGPT son marcas de OpenAI; Gemini y Antigravity son marcas de Google LLC."
         }
       };
       const supported=Object.keys(I18N);
@@ -578,7 +593,7 @@
       const browserLang=(navigator.language||'en').slice(0,2);
       let lang=supported.includes(savedLang)?savedLang:(supported.includes(browserLang)?browserLang:'en');
       function adsOn(){return stored('claudepet-ads')!=='denied'}
-      function renderAds(){document.getElementById('ads-state').textContent=I18N[lang][adsOn()?'ads.on':'ads.off']}
+      function renderAds(){const on=adsOn();document.getElementById('ads-state').textContent=I18N[lang][on?'ads.on':'ads.off'];[['ads-enable',on],['ads-disable',!on]].forEach(([id,act])=>{const b=document.getElementById(id);b.classList.toggle('on',act);b.setAttribute('aria-pressed',String(act))})}
       function setAds(on){
        persist('claudepet-ads',on?'granted':'denied');
        gtag('consent','update',{ad_storage:on?'granted':'denied',ad_user_data:on?'granted':'denied',ad_personalization:on?'granted':'denied'});

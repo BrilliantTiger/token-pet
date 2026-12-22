@@ -147,6 +147,10 @@ class ReadingAReleaseBody(unittest.TestCase):
         self.assertEqual(site_sync.inline_parts("plain"), [["text", "plain"]])
         self.assertEqual(site_sync.inline_parts("a ** b * c " + TICK), [["text", "a ** b * c " + TICK]])
 
+    def test_a_links_text_is_read_for_marks_too(self):
+        self.assertEqual(site_sync.inline_parts("see [" + TICK + "agy" + TICK + " and **more**](https://example.com/x) now"),
+                         [["text", "see "], ["code", "agy"], ["text", " and "], ["strong", "more"], ["text", " now"]])
+
 
 class WhichReleasesCount(unittest.TestCase):
     def test_published_version_tags_only_and_by_version_not_by_date(self):
@@ -341,6 +345,7 @@ class ThePageReadsABodyTheSameWay(unittest.TestCase):
         {"tag": "v9.9.9", "body": "**v9.9.9**\n- a\u00a0no-break space at the end\u00a0\n- wide\u3000space\u3000\n- line\u2028separator\n#no space is no heading\n- still a note\n###\tTabbed heading\n- gone"},
         {"tag": "v9.9.9", "body": "**v9.9.9**\n- " + TICK + "a" + TICK + TICK + "b" + TICK + " **x****y** [t](u v) [t](u) [](u) **" + TICK + "c" + TICK + "** " + TICK + "**d**" + TICK + "\n- [a]\t(b) [a](b\tc) ]( )( **\n"},
         {"tag": "v9.9.9", "body": "**v9.9.9**\n**v9.9.9-rc1**\n- under another version line"},
+        {"tag": "v9.9.9", "body": "**v9.9.9**\n- see [" + TICK + "agy" + TICK + " and **more**](https://example.com/x) now\n- [**all bold**](u) then [plain](u)"},
         {"tag": "v9.9.9", "body": "**v9.9.9**\n- 한글 노트 “따옴표” — 그리고 " + TICK + "코드" + TICK + "\n- 日本語 **太字**\n"},
     ]
 
@@ -374,12 +379,29 @@ def _code(text):
     return "\n".join(line for line in text.split("\n") if not line.lstrip().startswith("#"))
 
 
+def _runs(text):
+    """The shell of every multi-line run step, in order."""
+    out, lines = [], text.split("\n")
+    for i, line in enumerate(lines):
+        if line.strip() != "run: |":
+            continue
+        depth, body = len(line) - len(line.lstrip()), []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= depth:
+                break
+            body.append(nxt)
+        out.append("\n".join(body))
+    return out
+
+
 class TheWorkflow(unittest.TestCase):
     """The sync commit goes to main without a pull request, and a push made with the workflow's
-    own token starts no other workflow.  So this job is that commit's only check."""
+    own token starts no other workflow.  So this job is that commit's only check.  That push does
+    not start a GitHub Pages build either, so the job asks for one and waits until it is live."""
 
     def setUp(self):
         self.text = _code(WORKFLOW.read_text(encoding="utf-8"))
+        self.runs = _runs(self.text)
 
     def test_when_it_runs(self):
         on = self.text.split("\npermissions:")[0]
@@ -397,14 +419,16 @@ class TheWorkflow(unittest.TestCase):
         self.assertRegex(self.text, r"runs-on:\s*ubuntu-latest")
         self.assertNotIn("self-hosted", self.text)
 
-    def test_the_token_can_write_contents_and_nothing_else(self):
+    def test_the_token_can_write_contents_and_ask_for_a_build_and_nothing_else(self):
         self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n")
         job = self.text.split("\njobs:")[1]
-        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+): (write|read)$", job), [("contents", "write")])
+        sync, notify = job.split("\n  indexnow:")
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+): (write|read)$", sync), [("contents", "write"), ("pages", "write")])
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+): (write|read)$", notify), [("contents", "read")])
         self.assertNotIn("secrets.", self.text)
 
     def test_the_site_tests_stand_between_the_rewrite_and_the_push(self):
-        run = self.text.split("run: |")[1]
+        run = self.runs[0]
         order = [run.index("python3 ci/site_sync.py"), run.index('python3 -m unittest discover -s tests -p "test_site_*.py"'),
                  run.index("git commit"), run.index("git push origin HEAD:main")]
         self.assertEqual(order, sorted(order))
@@ -414,9 +438,35 @@ class TheWorkflow(unittest.TestCase):
         self.assertEqual(re.findall(r"git add (.+)", run), ["docs/index.html docs/sitemap.xml"])
         self.assertNotIn("--force", run)
 
+    def test_the_commit_is_followed_to_the_live_site(self):
+        """A push made with GITHUB_TOKEN starts no Pages build, so the job asks for one itself and
+        fails unless a build that holds main's docs/ is reported as built."""
+        self.assertEqual(len(self.runs), 2)
+        write, publish = self.runs
+        self.assertIn('echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"', write)
+        self.assertLess(write.index("git push origin HEAD:main"), write.index('>> "$GITHUB_OUTPUT"'))
+        order = [publish.index('"${api}/pages/builds/latest"'), publish.index('gh api --method POST "${api}/pages/builds"'),
+                 publish.index('if [ "$status" = "errored" ]'), publish.index('"${api}/compare/${want}...${commit}"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(publish.rstrip().split("\n")[-1].strip(), "exit 1", "running out of time is a failure")
+        self.assertNotIn("|| true", publish)
+        # the step runs on every run, also when nothing was committed: a build an earlier run missed is asked for again
+        step = self.text.split("- name: Ask Pages to build main, and wait until docs/ is live")[1].split("run: |")[0]
+        self.assertNotRegex(step, r"(?m)^\s+if:")
+
+    def test_indexnow_is_told_about_a_commit_this_run_pushed(self):
+        notify = self.text.split("\n  indexnow:")[1]
+        self.assertRegex(notify, r"(?m)^    needs: sync$")
+        self.assertRegex(notify, r"(?m)^    if: needs\.sync\.outputs\.sha != ''$")
+        self.assertIn("persist-credentials: false", notify)
+        self.assertIn("fetch-depth: 2", notify)
+        self.assertIn('run: python3 ci/indexnow.py --commit "$BUILD_COMMIT"', notify)
+
     def test_no_event_text_inside_a_shell_line(self):
-        run = self.text.split("run: |")[1]
-        self.assertNotIn("${{", run)
+        for run in self.runs:
+            self.assertNotIn("${{", run)
+        for line in re.findall(r"(?m)^\s+run: (?!\|)(.+)$", self.text):
+            self.assertNotIn("${{", line)
 
 
 if __name__ == "__main__":

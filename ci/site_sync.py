@@ -85,7 +85,8 @@ def release_notes(body, tag):
 
 
 def inline_parts(text):
-    """A note as [kind, text] pieces; kind is "text", "code" or "strong"."""
+    """A note as [kind, text] pieces; kind is "text", "code" or "strong".  A link keeps its text,
+    and that text is read for marks in turn."""
     out, last = [], 0
     for m in _INLINE.finditer(text):
         if m.start() > last:
@@ -95,7 +96,7 @@ def inline_parts(text):
         elif m.group(2) is not None:
             out.append(["strong", m.group(2)])
         else:
-            out.append(["text", m.group(3)])
+            out.extend(inline_parts(m.group(3)))
         last = m.end()
     if last < len(text):
         out.append(["text", text[last:]])
