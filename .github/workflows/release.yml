@@ -119,6 +119,13 @@ jobs:
             release/ClaudePet.dmg
             release/ClaudePet-universal.dmg
             release/release-notes.md
+      # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
+      # release.sh 는 py2app 로그를 작업 폴더 밖(/tmp)에 쓴다 — 함께 지운다.
+      - name: Remove what this job left behind
+        if: always()
+        run: |
+          rm -f /tmp/py2app.log /tmp/py2app-universal.log
+          git clean -ffdx
 
   win:
     name: Windows — build zip and installer
@@ -160,6 +167,9 @@ jobs:
           path: |
             release/claude-pet-win.zip
             release/claude-pet-win-setup.exe
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
 
   publish:
     name: Publish — draft, verify, release

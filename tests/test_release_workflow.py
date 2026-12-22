@@ -159,7 +159,7 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
     def test_every_self_hosted_job_is_guarded(self):
         """pull_request 로 도는 워크플로의 self-hosted 잡은 전부 '같은 저장소의 PR' 조건을 단다.
         조건 없는 잡 하나가 생기면 포크의 코드가 서명 인증서가 있는 기기에서 돈다."""
-        seen = 0
+        seen = set()
         for path in sorted(WORKFLOWS.glob("*.yml")):
             text = path.read_text(encoding="utf-8")
             on = _on_block(text)
@@ -169,13 +169,14 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
             for name, block in _jobs(text).items():
                 if "self-hosted" not in block:
                     continue
-                seen += 1
+                seen.add(f"{path.name}:{name}")
                 cond = re.search(r"if:(.*?)runs-on:", block, re.S)
                 self.assertIsNotNone(cond, f"{path.name}:{name} 에 if: 가 없다")
                 self.assertIn(SAME_REPO_PR, cond.group(1), f"{path.name}:{name}")
                 self.assertNotRegex(cond.group(1), r"event_name == 'pull_request'\s*(\|\||\)?\s*$)",
                                     f"{path.name}:{name} — 조건 없는 pull_request")
-        self.assertEqual(seen, 2, "tests.yml 의 실기기 잡 둘")
+        self.assertEqual(seen, {"tests.yml:macos", "tests.yml:macos-bundle", "tests.yml:real-macos",
+                                "tests.yml:real-windows"})
 
     def test_workflow_run_workflows_have_no_self_hosted_job(self):
         """workflow_run 은 포크 PR 의 실행이 끝났을 때도 깨어난다. 그런 워크플로에 self-hosted 잡이 있으면
@@ -193,6 +194,37 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
         """태그는 main 에서 이미 초록인 커밋에 붙는다. 같은 것을 다시 돌리면 릴리스 잡과 같은 러너를
         두고 줄을 선다."""
         self.assertNotIn("tags", _on_block(TESTS_YML.read_text(encoding="utf-8")))
+
+
+class SelfHostedJobsCleanUpAfterThemselves(unittest.TestCase):
+    """TOK-128 — 조직 러너의 job-completed 훅(ci/runner-hooks/)은 작업 폴더에 파일을 남긴 잡을 실패시킨다."""
+
+    @staticmethod
+    def _our_runner_jobs():
+        """우리 기기에서 돌 수 있는 잡 전부: self-hosted 라고 적은 것과, 저장소 변수(vars.CI_RUNNER_*)로 옮겨 갈 수 있는 것."""
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            text = path.read_text(encoding="utf-8")
+            if "\njobs:\n" not in _code(text):
+                continue
+            for name, block in _jobs(text).items():
+                runner = re.search(r"(?m)^    runs-on:(.*)$", block)
+                if runner and re.search(r"self-hosted|vars\.CI_RUNNER_", runner.group(1)):
+                    yield f"{path.name}:{name}", block
+
+    def test_the_last_step_always_empties_the_checkout(self):
+        """막는 틀린 모양: 단계가 없다 · 마지막이 아니다(뒤 단계가 또 남긴다) · if: always() 가 없다(실패한 잡이 남긴다) ·
+        -x 가 없다(__pycache__·dist 처럼 .gitignore 에 걸린 것이 남는다) · -f 하나다(안에 생긴 저장소가 남는다)."""
+        seen = set()
+        for job, block in self._our_runner_jobs():
+            seen.add(job)
+            with self.subTest(job=job):
+                last = re.split(r"(?m)^      - ", block)[-1]
+                self.assertRegex(last, r"(?m)^        if: always\(\)\s*$")
+                commands = [line for run in _runs(last) for line in run.splitlines()]
+                self.assertIn("git clean -ffdx", commands)
+        self.assertLessEqual({"tests.yml:real-macos", "tests.yml:real-windows", "release.yml:mac", "release.yml:win",
+                              "security.yml:secrets", "security.yml:deps", "security.yml:sast",
+                              "security.yml:workflows"}, seen)
 
 
 class GateDecisions(unittest.TestCase):
