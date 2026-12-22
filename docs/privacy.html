@@ -132,12 +132,21 @@
         padding-block:18px
       }
       .brand {
+        display:inline-flex;
+        align-items:center;
+        gap:10px;
         font-family:var(--font-display);
         font-weight:700;
         font-size:18px;
+        line-height:1;
         color:var(--ink);
         text-decoration:none;
         letter-spacing:-.03em
+      }
+      .brand i {
+        width:30px;
+        height:30px;
+        background:url(assets/icon-192.png) 50%/cover no-repeat
       }
       .bar-tools {
         display:flex;
@@ -278,9 +287,7 @@
   <body>
     <header class="bar">
       <div class="wrap bar-inner">
-        <a class="brand" href="./">
-          Token Pet
-        </a>
+        <a class="brand" href="./"><i aria-hidden="true"></i>Token Pet</a>
         <div class="bar-tools">
           <select id="language" aria-label="Language">
             <option value="en">English</option>

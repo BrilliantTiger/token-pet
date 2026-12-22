@@ -140,7 +140,8 @@
         .mat b { left:28px; top:18px; font-size:60px }
         .actions { width:100% } .btn { flex:1 1 100% }
       }
-      @media (max-width:360px) { .mat b { left:24px; top:16px; font-size:44px } .pet, .stand { left:63% } }
+      /* the longest Japanese phrase is nine characters: it has to fit the narrowest phone in one piece */
+      @media (max-width:360px) { .mat b { left:24px; top:16px; font-size:44px } .pet, .stand { left:63% } :lang(ja) h1 { font-size:29px } }
       @media (max-height:600px) { h1 { margin-top:22px } main > p { margin-top:10px } .actions { margin-top:18px } }
       @media (max-height:440px) { .stage { display:none } h1 { margin-top:0 } }
       @media (prefers-reduced-motion:reduce) { .btn { transition:none } .btn:hover { transform:none } }
@@ -161,7 +162,7 @@
       // The page speaks the language the home page was last read in, or the browser's. English is what the markup holds.
       const COPY = {
         ko: {title: "페이지를 찾을 수 없어요 — Token Pet", h: "이 페이지는 자리를 비웠어요.", p: "주소가 바뀌었거나 잘못 입력된 것 같아요. 펫은 여전히 책상 위에 있어요.", home: "책상으로 돌아가기", download: "다운로드"},
-        ja: {title: "ページが見つかりません — Token Pet", h: "このページは\u200b席を\u200b外しています。", p: "アドレスが\u200b古いか、\u200b入力が\u200b間違っているかも\u200bしれません。\u200bペットは\u200b今も\u200bデスクに\u200bいます。", home: "デスクに戻る", download: "ダウンロード"},
+        ja: {title: "ページが見つかりません — Token Pet", h: "このページは\u200b席を外しています。", p: "アドレスが\u200b古いか、\u200b打ち間違いかもしれません。\u200bペットは今もデスクにいます。", home: "デスクに戻る", download: "ダウンロード"},
         es: {title: "Página no encontrada — Token Pet", h: "Esta página se fue de paseo.", p: "Puede que la dirección sea antigua o esté mal escrita. La mascota sigue en su escritorio.", home: "Volver al escritorio", download: "Descargar"}
       };
       let lang = null;
