@@ -94,6 +94,8 @@ export class Props {
     const glaze = (hex, more) => P(new THREE.MeshPhysicalMaterial(Object.assign({color: hex, roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.14}, more)));
     const white = glaze(0xFFFFFF), ink = clay(0x1E1E20, 0.5), cream = clay(0xFAF6EC), sand = clay(0xDDD4C2), coral = clay(0xE2573F, 0.55), kraft = clay(0xC8A478, 0.86);
     const alu = P(new THREE.MeshStandardMaterial({color: 0xD6D0C4, roughness: 0.3, metalness: 0.82}));
+    // the lamp is the one dark thing that has to read against the night: a shade lighter and glossier than the other ink, so its edges catch what light there is
+    const lampInk = clay(0x2E2D2B, 0.36), rim = P(new THREE.MeshStandardMaterial({color: 0xB8B1A3, roughness: 0.34, metalness: 0.82}));
     this.mats = {white, ink, cream, sand, coral, kraft, alu};
 
     // 00 hero and 09 download: a ceramic coaster whose top is a dial
@@ -133,11 +135,11 @@ export class Props {
 
     // 03 reset: a desk lamp, and the countdown standing in the dark behind the pet
     { const g = at('reset', -2.65, -1.25);
-      g.add(lit(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.09, 48), ink)).translateY(0.045), blob(0.85, 0.85, 0.4));
-      const stem = lit(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.85, 16), ink)); stem.position.set(0.21, 1.42, 0); stem.rotation.z = -0.15; g.add(stem);
-      const arm = lit(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 16), ink)); arm.position.set(1.13, 2.98, 0.28); arm.rotation.z = Math.PI / 2 - 0.2; arm.rotation.y = -0.34; g.add(arm);
+      g.add(lit(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.09, 48), lampInk)).translateY(0.045), blob(0.85, 0.85, 0.4));
+      const stem = lit(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.85, 16), lampInk)); stem.position.set(0.21, 1.42, 0); stem.rotation.z = -0.15; g.add(stem);
+      const arm = lit(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 16), lampInk)); arm.position.set(1.13, 2.98, 0.28); arm.rotation.z = Math.PI / 2 - 0.2; arm.rotation.y = -0.34; g.add(arm);
       const head = new THREE.Group(); head.position.set(1.85, 3.1, 0.56); head.rotation.set(-0.22, 0, 0.26); g.add(head);   // the shade looks at the pet
-      const shade = lit(new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0.36], [0.16, 0.34], [0.44, 0.02], [0.46, 0]].map(p => new THREE.Vector2(p[0], p[1])), 48), P(new THREE.MeshStandardMaterial({color: 0x1E1E20, roughness: 0.5, side: THREE.DoubleSide}))));
+      const shade = lit(new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0.36], [0.16, 0.34], [0.44, 0.02], [0.46, 0]].map(p => new THREE.Vector2(p[0], p[1])), 48), P(new THREE.MeshStandardMaterial({color: 0x2E2D2B, roughness: 0.36, side: THREE.DoubleSide}))));
       this.bulb = new THREE.Mesh(new THREE.CircleGeometry(0.4, 40), new THREE.MeshBasicMaterial({color: 0xFFE2B0})); this.bulb.rotation.x = Math.PI / 2; this.bulb.position.y = 0.03;
       const cg = new THREE.ConeGeometry(1.5, 3.1, 48, 1, true); cg.translate(0, -1.55, 0);
       this.cone = new THREE.Mesh(cg, new THREE.ShaderMaterial({uniforms: {uA: {value: 0}, uColor: {value: new THREE.Color(0xFFD9A0)}}, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -174,7 +176,7 @@ export class Props {
         const mark = markTexture(id, color), face = decal(mark, 0.5, 0.5), back = decal(mark, 0.5, 0.5);   // both faces carry the mark: it turns while it installs
         face.position.z = 0.048; back.position.z = -0.048; back.rotation.y = Math.PI; c.add(face, back);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.024, 10, 96), arcMaterial(0x3BE0A6)); ring.rotation.z = Math.PI / 2; c.add(ring);
-        c.add(new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.011, 8, 96), alu));
+        c.add(new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.016, 8, 96), rim));   // the rim is what parts a white face from the cream behind it
         return {key, c, ring, state: 0, pct: 0, shown: 0};
       }); }
 
@@ -273,7 +275,7 @@ export class Props {
     for (const s of this.sets){ const k = clamp(((w[s.key] || 0) - 0.82) / 0.16, 0, 1); s.g.visible = k > 0;   // what belongs to a stop grows out of its mat once the mat is down, and is gone before the mat is rolled up
       if (k > 0) s.g.scale.setScalar(this.reduced ? 1 : Math.max(0.001, ease.back(k))); }
     for (const k of this.keys){ k.k.position.y = 0.2 - k.down - (k.on ? 0 : 0.045); k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x4A483C).multiplyScalar(k.on ? 1.5 + night : 1); }
-    this.bulb.material.color.setHex(0xFFE2B0).multiplyScalar(lerp(0.9, lerp(0.06, 2.6, lampOn), night));
+    this.bulb.material.color.setHex(0xFFE2B0).multiplyScalar(lerp(0.9, lerp(0.16, 2.6, lampOn), night));   // off at night it still glows a little: a lamp, not a shape
     const beam = night * lampOn * clamp(w.reset || 0, 0, 1); this.cone.visible = beam > 0.01; this.cone.material.uniforms.uA.value = beam * 0.16;
     // the countdown shows only at its stop, and only in the dark
     const cdA = clamp(w.reset || 0, 0, 1) * night; this.cd.visible = cdA > 0.01; this.cd.material.opacity = cdA * 0.9;

@@ -4,21 +4,22 @@
 // hinge) is decided by CSS and the world follows. On a narrow screen the canvas is a strip pinned over the page instead,
 // and the pet is framed in that strip.
 import * as THREE from 'three';
-import {DEG, clamp, lerp, damp, sstep, ease, Tweens, INK, qualityFor, repaint} from './world/kit.js';
+import {DEG, clamp, lerp, damp, sstep, ease, Tweens, INK, ink, qualityFor, repaint} from './world/kit.js';
 import {Post} from './world/post.js';
 import {Pet} from './world/pet.js';
 import {Rings} from './world/rings.js';
 import {Desk, STATIONS, ORDER} from './world/desk.js';
 import {Props} from './world/props.js';
+const _floor = new THREE.Color();
 
 // How the camera sees each stop. az, el: degrees round and above the pet; frame: world height that fills the slot; wide: world
 // width that has to fit across it; lift: the height it looks at; look: where it looks, from the pet; rings: how the gauges are
 // arranged; labels: the gauges carry their names; night/lamp: the light; m: what differs when the world is the strip.
 const SHOTS = {
-  hero:      {az: -21, el: 12, fov: 27, frame: 3.5, wide: 4.6, lift: 0.82, rings: 'armillary', stand: 0.11, look: [0.3, 0, -0.25], m: {frame: 2.55, look: [0.15, 0, 0], lift: 0.7}},
+  hero:      {az: -21, el: 12, fov: 27, frame: 3.5, wide: 4.6, lift: 0.82, rings: 'armillary', stand: 0.11, look: [0.3, 0, -0.25], m: {frame: 2.9, look: [0.35, 0, -0.25], lift: 0.85}},
   providers: {az: 20,  el: 18, fov: 28, frame: 3.2, wide: 4.9, lift: 0.6,  rings: 'orbit', look: [1.15, 0, -0.2], m: {frame: 2.6, wide: 7.4, look: [0.9, 0, -0.2]}},
   usage:     {az: -7,  el: 40, fov: 30, frame: 4.2, wide: 4.7, lift: 0.3,  rings: 'dial', labels: true, m: {frame: 3.3}},
-  reset:     {az: 9,   el: 5,  fov: 26, frame: 3.8, wide: 5.4, lift: 1.05, rings: 'halo', night: 1, lamp: 0, bubble: 'side', look: [-0.6, 0, 0], m: {frame: 3.0, bubble: 'none', look: [-0.25, 0, 0]}},
+  reset:     {az: 9,   el: 5,  fov: 26, frame: 3.8, wide: 5.4, lift: 1.05, rings: 'halo', night: 1, lamp: 0, bubble: 'side', look: [-0.6, 0, 0], m: {frame: 3.35, lift: 0.92, bubble: 'none', look: [-0.25, 0, 0]}},
   alerts:    {az: -22, el: 15, fov: 30, frame: 5.2, wide: 6.6, lift: 1.9,  rings: 'off', bubble: 'side', look: [1.0, 0, -1.1], m: {frame: 5.0, lift: 2.3, bubble: 'head', look: [0.6, 0, -1.0]}},
   connect:   {az: 16,  el: 12, fov: 28, frame: 3.5, wide: 4.9, lift: 0.95, rings: 'off', look: [1.2, 0, -0.1], m: {frame: 2.9, look: [0.75, 0, -0.1]}},
   pets:      {az: 0,   el: 17, fov: 30, frame: 3.9, wide: 4.9, lift: 0.75, rings: 'off', stand: 0.12, look: [0, 0, -0.9], m: {frame: 3.1}},
@@ -153,7 +154,7 @@ class World {
     if (this.reduced && !this.dirty && !busy) return;
     const n = this.slots.length; if (!n) return;
     const cr = this.canvas.getBoundingClientRect(); this.cx0 = cr.left; this.cy0 = cr.top;
-    if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); } this.first(); return; }   // the strip has scrolled out with the page
+    if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); this.dropFloor(); } this.first(); return; }   // the strip has scrolled out with the page
     this.away = false; this.dirty = false; this.t += this.reduced ? 0 : dt; this.tweens.update(dt);
     // a jump across the page (a link to a part far away, a dragged scrollbar) is a cut: the world lands just short of the stop, behind a blink of the page's own colour
     if (!this.reduced && Math.abs(this.exact - this.smooth) > 1.5){ this.smooth = this.exact - Math.sign(this.exact - this.smooth) * 0.5;
@@ -167,6 +168,10 @@ class World {
     // The floor blends in linear light, so half way to night it is still pale. The page's type turns light only where light type
     // reads better on it than dark type does, about four fifths of the way, and turns back a little before that.
     const tone = this.night > (this.tone ? 0.75 : 0.81); if (tone !== this.tone){ this.tone = tone; if (this.o.onTone) this.o.onTone(tone); }
+    // On a narrow screen the page shows below the strip. Between day and night it takes the floor's colour frame by frame, so
+    // there is one ground under both, as on a wide screen where the floor is the whole view.
+    const floor = this.strip && this.night > 0.002 && this.night < 0.998 ? '#' + ink(_floor, 'bg', this.night).getHexString() : '';
+    if (floor !== this.floorCss){ this.floorCss = floor; if (this.o.onFloor) this.o.onFloor(floor); }
     // the pet: on its way between two stops it runs, and only while the page is actually moving
     const pet = this.pet, pos = pet.root.position, w = {};
     this.slots.forEach((s, k) => { w[s.key] = clamp(1 - Math.abs(this.smooth - k), 0, 1); });
@@ -269,6 +274,7 @@ class World {
     if (this.fine && this.px != null && (this.frames & 3) === 0){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
       document.documentElement.classList.toggle('world-press', !over && !!this.pick(this.px, this.py)); }
   }
+  dropFloor(){ if (this.floorCss && this.o.onFloor){ this.floorCss = ''; this.o.onFloor(''); } }   // the page goes back to its own background
   hideOverlay(){ const ov = this.o.overlay || {}; if (ov.hit) ov.hit.style.visibility = 'hidden'; if (ov.bubble) ov.bubble.classList.add('away');
     for (const el of ov.labels || []) if (el) el.classList.remove('on'); for (const s of this.slots) if (s.pill){ s.pill.classList.remove('on'); s.pillOn = false; } }
   // Frames that run long cost sharpness first, a quarter at a time, and the glow last. A long run of quick frames gives one
@@ -287,7 +293,7 @@ class World {
   }
   quality(){ this.resize(); this.glow = this.q.bloom && this.steps <= this.drops; this.dirty = true; }
   destroy(){
-    if (!this.alive) return; this.alive = false; cancelAnimationFrame(this.raf); for (const f of this.off) f(); if (this.ro) this.ro.disconnect();
+    if (!this.alive) return; this.alive = false; cancelAnimationFrame(this.raf); this.dropFloor(); for (const f of this.off) f(); if (this.ro) this.ro.disconnect();
     // nothing the world placed stays where it left it: the page lays these out itself from here
     const ov = this.o.overlay || {}; document.documentElement.classList.remove('world-press', 'world-rest');
     for (const el of [ov.hit, ov.bubble, ...(ov.labels || []), ...this.slots.map(s => s.pill)]) if (el){ el.removeAttribute('style'); el.classList.remove('on', 'away', 'side'); }
