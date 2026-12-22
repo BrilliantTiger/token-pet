@@ -2,7 +2,7 @@
 
 > Token Pet is a free, open-source (MIT) desktop pet for macOS and Windows that shows Claude Code, Codex and Gemini usage in a compact pill, one line per provider: session and weekly usage with their reset times. The numbers are always the values the providers report; there is no local estimate.
 
-Reference: v1.3.0. Reference updated: 2026-12-21.
+Reference: v1.4.1. Reference updated: 2026-12-22.
 
 ## Quick answers
 
@@ -11,9 +11,9 @@ Reference: v1.3.0. Reference updated: 2026-12-21.
 - How do I check my Claude Code usage limit on the desktop? Install Token Pet and sign in to Claude Code on the same computer; the pill shows session and weekly usage with reset countdowns, using the percentages Anthropic's server reports.
 - How do I check my Codex usage limit? Token Pet reads it from OpenAI's server with the existing Codex login and shows the limits the account has (a session window, a weekly window, or both) and the time until each resets.
 - How do I check my Gemini usage? Sign in to the Antigravity CLI (agy) on the same computer. Token Pet runs agy's own usage command and shows the Gemini bundle's session and weekly usage, and the Claude·GPT bundle's below it. Without an agy sign-in nothing is shown.
-- Do I have to install the CLIs myself? No. Settings → AI connections has one row per provider; [Install] downloads the official Claude Code, Codex or agy CLI from its vendor and continues into that CLI's own sign-in. A CLI you already have is used as is.
+- Do I have to install the CLIs myself? No. Settings → AI connections has one row per provider; [Install] downloads the official Claude Code, Codex or agy CLI from its vendor and continues into that CLI's own sign-in. A CLI you already have is used as is. On a first launch with no earlier settings (v1.4.0), a window asks which of Claude, ChatGPT (Codex) and Gemini (Antigravity) you use, and installs and signs in to the ones you pick, one after another.
 - Does it need an API key? No. It uses the existing Claude Code, Codex or Antigravity (Gemini) login. An Anthropic or OpenAI Admin API key is only for the optional organization cost mode of that provider; Gemini has no API-key mode.
-- Can it tell me when Claude Code is waiting for me? Yes, optionally: Settings → Alerts can alert when a Claude Code session waits for approval or finishes a task. Both are off by default.
+- Can it tell me when Claude Code is waiting for me? Yes, optionally: Settings → Alerts can alert when a Claude Code session waits for approval or finishes a task — the pet shows a speech bubble, and clicking the bubble or the pill brings that session's terminal to the front (v1.4.0). Both are off by default.
 - Which computers? macOS 12+ (Apple Silicon and Intel) and Windows 10/11 x64. No Windows ARM build.
 - Is it free? Yes, free and open source under MIT. Sponsoring is optional.
 - Does it upload prompts or code? No. Local logs are read on the computer only for spike detection; credentials go only to Anthropic or OpenAI to request usage; Gemini usage is read by the agy CLI itself; update checks contact GitHub.
@@ -43,7 +43,7 @@ Reference: v1.3.0. Reference updated: 2026-12-21.
 
 - Built-in cat plus bundled dog, fox, scorpion and elephant. Select a pet from the right-click menu.
 - Optional screen roaming, cursor following at a distance and movement between monitors. The pet can be dragged and resized. Double-click to jump and refresh usage; the pet jumps when a session resets, and (Alerts tab, on by default) also when a weekly, per-model or Gemini limit resets — twice when the reset came early.
-- Alerts tab (v1.3.0): wave once when a weekly limit resets within a few hours while much is still left (default: within 6 hours, at most 50% used); the weekly pace as a word (easy or fast) next to the reset time; and Claude Code session alerts — when a session waits for approval the pill shows it and the pet waves, and the waiting sessions' folder names appear at the top of the right-click menu. Turning the session alerts on adds Token Pet's hook entry to ~/.claude/settings.json and turning them off removes only that entry; the hook sends only the event kind and session ID to the app on this computer (127.0.0.1), and nothing is written to disk.
+- Alerts tab (since v1.3.0): wave once when a weekly limit resets within a few hours while much is still left (default: within 6 hours, at most 50% used); a speech bubble when this computer burns tokens faster than usual (v1.4.0, on by default; it replaced the pace word that v1.3.0 showed next to the reset time); and Claude Code session alerts — when a session waits for approval or finishes, the pill shows it, the pet waves and (v1.4.0) a speech bubble appears. Clicking the bubble or the pill brings that session's terminal to the front: straight there when there is one session, from a list when there are several, a tab inside Orca included; when the app cannot tell where a session runs, it brings the terminal app forward (v1.4.1). The waiting sessions' folder names appear at the top of the right-click menu. Turning the session alerts on adds Token Pet's hook entry to ~/.claude/settings.json and turning them off removes only that entry; the hook sends only the event kind and session ID to the app on this computer (127.0.0.1), and nothing is written to disk.
 - Custom compatible pet.json and sprite-sheet folders go under ~/.claude_pet/pets on Mac or %USERPROFILE%/.claude_pet/pets on Windows.
 - Updates, on both macOS and Windows: checks every hour after launch (starting after the first hour), plus "Check for updates…" in the right-click menu, which downloads and installs a newer release in the app.
 - "Start at sign-in" and "Uninstall completely…" are in the right-click menu on both platforms.
@@ -63,7 +63,7 @@ Token Pet is open source under the MIT License. It is an independent project by 
 - [Website privacy](https://token-pet.brillianttiger.io/privacy.html)
 - [Repository](https://github.com/BrilliantTiger/token-pet)
 - [License (MIT)](https://github.com/BrilliantTiger/token-pet/blob/main/LICENSE)
-- [v1.3.0 release](https://github.com/BrilliantTiger/token-pet/releases/tag/v1.3.0)
+- [v1.4.1 release](https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.1)
 - [Latest release](https://github.com/BrilliantTiger/token-pet/releases/latest)
 - [Apple Silicon DMG](https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet.dmg)
 - [Universal DMG (Intel and Apple Silicon)](https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet-universal.dmg)

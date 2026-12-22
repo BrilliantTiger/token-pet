@@ -181,14 +181,14 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
     def test_workflow_run_workflows_have_no_self_hosted_job(self):
         """workflow_run 은 포크 PR 의 실행이 끝났을 때도 깨어난다. 그런 워크플로에 self-hosted 잡이 있으면
         조건 한 줄을 잘못 쓴 날 서명 러너가 돈다 — 아예 두지 않는다."""
-        seen = 0
+        seen = set()
         for path in sorted(WORKFLOWS.glob("*.yml")):
             text = path.read_text(encoding="utf-8")
             if "workflow_run" not in _on_block(text):
                 continue
-            seen += 1
+            seen.add(path.name)
             self.assertNotIn("self-hosted", _code(text), path.name)
-        self.assertEqual(seen, 1, "auto-tag.yml 하나")
+        self.assertEqual(seen, {"auto-tag.yml", "site-sync.yml"})
 
     def test_tests_yml_does_not_rerun_on_tags(self):
         """태그는 main 에서 이미 초록인 커밋에 붙는다. 같은 것을 다시 돌리면 릴리스 잡과 같은 러너를

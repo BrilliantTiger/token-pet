@@ -44,7 +44,7 @@
     </title>
     <meta name="description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
     <meta name="robots" content="index,follow">
-    <meta name="theme-color" content="#17283b">
+    <meta name="theme-color" content="#F1EDE4">
     <link rel="canonical" href="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Token Pet">
@@ -54,26 +54,27 @@
     <link rel="icon" href="assets/frames/idle/00.png">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/latin.css" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" crossorigin>
     <style>
       :root {
-        --font-ui:"Inter","Segoe UI",sans-serif;
-        --paper:#f4f3ec;
-        --surface:#fffef8;
-        --ink:#17283b;
-        --muted:#566374;
-        --line:#ccd1ce;
-        --lime:#d7f46d;
-        --shadow:0 25px 70px #17283b16;
+        --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+        --font-display:"Bricolage Grotesque Variable","Bricolage Grotesque",var(--font-ui);
+        --paper:#F1EDE4;
+        --surface:#FFFDF8;
+        --ink:#18160F;
+        --muted:#5C574B;
+        --line:rgba(24,22,15,.16);
+        --lime:#3BE0A6;
+        --shadow:0 25px 70px rgba(70,54,20,.12);
         color-scheme:light
       }
       html[data-theme=dark] {
-        --paper:#172333;
-        --surface:#1d2b3b;
-        --ink:#f2f3eb;
-        --muted:#b7c5d1;
-        --line:#42515e;
-        --shadow:0 25px 70px #0003;
+        --paper:#0E0E0B;
+        --surface:#1D1D18;
+        --ink:#F2EEE5;
+        --muted:#B4AFA2;
+        --line:rgba(242,238,229,.16);
+        --shadow:0 25px 70px #0006;
         color-scheme:dark
       }
       html[lang="ko"] body, html[lang="ja"] body {
@@ -108,11 +109,12 @@
         padding-block:18px
       }
       .brand {
-        font-weight:800;
-        font-size:16px;
+        font-family:var(--font-display);
+        font-weight:700;
+        font-size:18px;
         color:var(--ink);
         text-decoration:none;
-        letter-spacing:-.01em
+        letter-spacing:-.03em
       }
       .bar-tools {
         display:flex;
@@ -123,7 +125,7 @@
         min-height:36px;
         padding:6px 10px;
         border:1px solid var(--line);
-        border-radius:5px;
+        border-radius:99px;
         background:var(--surface);
         color:var(--ink);
         font-family:inherit;
@@ -135,9 +137,10 @@
       }
       h1 {
         margin:0 0 6px;
-        font-size:38px;
-        line-height:1.15;
-        letter-spacing:-.02em
+        font-family:var(--font-display);
+        font-size:52px;
+        line-height:1.02;
+        letter-spacing:-.05em
       }
       .updated {
         margin:0 0 40px;
@@ -146,8 +149,9 @@
       }
       h2 {
         margin:44px 0 10px;
-        font-size:20px;
-        letter-spacing:-.01em
+        font-family:var(--font-display);
+        font-size:23px;
+        letter-spacing:-.03em
       }
       p {
         margin:0 0 14px;
@@ -217,7 +221,7 @@
       .opt-box button {
         min-height:40px;
         padding:9px 18px;
-        border-radius:5px;
+        border-radius:99px;
         border:1px solid var(--ink);
         background:transparent;
         color:var(--ink);
@@ -230,7 +234,7 @@
       .opt-box button.on {
         background:var(--lime);
         border-color:var(--lime);
-        color:#17283b
+        color:#0E1A12
       }
       footer.foot {
         border-top:1px solid var(--line);
@@ -243,7 +247,7 @@
       }
       @media (max-width:560px) {
         h1 {
-          font-size:29px
+          font-size:38px
         }
       }
     </style>

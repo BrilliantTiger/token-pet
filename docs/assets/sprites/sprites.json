@@ -1,0 +1,51 @@
+{
+  "cell": [
+    192,
+    208
+  ],
+  "cols": 8,
+  "rows": [
+    "idle",
+    "waving",
+    "jumping",
+    "failed",
+    "waiting"
+  ],
+  "pets": {
+    "cat": {
+      "idle": 6,
+      "waving": 4,
+      "jumping": 5,
+      "failed": 8,
+      "waiting": 6
+    },
+    "dog": {
+      "idle": 7,
+      "waving": 4,
+      "jumping": 5,
+      "failed": 8,
+      "waiting": 6
+    },
+    "fox": {
+      "idle": 7,
+      "waving": 4,
+      "jumping": 5,
+      "failed": 8,
+      "waiting": 6
+    },
+    "scorpion": {
+      "idle": 7,
+      "waving": 4,
+      "jumping": 5,
+      "failed": 8,
+      "waiting": 6
+    },
+    "elephant": {
+      "idle": 7,
+      "waving": 4,
+      "jumping": 5,
+      "failed": 8,
+      "waiting": 6
+    }
+  }
+}

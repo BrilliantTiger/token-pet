@@ -1,0 +1,83 @@
+name: site-sync
+
+# 사이트의 버전 표시와 릴리스 노트 목록을 GitHub Releases 에 맞춘다(TOK-133). 사람이나 에이전트가 릴리스 뒤에 사이트를
+# 손으로 고치는 단계는 없다 — 릴리스가 게시되면 이 워크플로가 docs/index.html 의 릴리스 목록, 버전 칩, 구조화 데이터와
+# docs/sitemap.xml 의 홈 lastmod 를 다시 쓰고 main 에 커밋한다. GitHub Pages 가 main 의 docs/ 를 직접 빌드하므로 그 커밋이
+# 곧 배포다. 무엇을 어떻게 쓰는지는 ci/site_sync.py 머리말에 있다.
+#
+# 언제 도는가:
+#   · release.yml 이 끝났을 때(workflow_run). release.yml 은 GITHUB_TOKEN 으로 게시하고, 그렇게 만든 릴리스는 release
+#     이벤트를 내지 않는다. 그래서 게시 직후의 실행은 이 트리거가 맡는다.
+#   · 사람이 GitHub 에서 릴리스를 게시·수정·삭제했을 때(release). 노트의 오타를 고치면 사이트도 따라온다.
+#   · 하루 한 번(schedule) — 위 둘을 놓쳤을 때의 안전망 — 과 손으로(workflow_dispatch).
+# 달라진 것이 없으면 아무것도 커밋하지 않는다.
+#
+# 이 커밋은 PR 을 거치지 않고, GITHUB_TOKEN 으로 한 push 는 tests.yml · security.yml 을 깨우지 않는다. 그래서 판정을 이
+# 잡 안에서 한다: 다시 쓴 페이지로 사이트 테스트(tests/test_site_*.py)를 돌리고 통과했을 때만 push 한다. 쓰는 파일은
+# docs/index.html 과 docs/sitemap.xml 둘뿐이고, 릴리스 글은 전부 이스케이프해서 넣는다(tests/test_site_sync.py).
+#
+# zizmor 예외 둘(확인한 것만): workflow_run 은 이 저장소의 release 실행이 성공으로 끝났을 때로 좁혔고, 이 잡은 그 실행의
+# 코드나 산출물을 받지 않는다 — 체크아웃하는 것은 main 이고 읽는 것은 Releases API 다. 체크아웃이 남기는 토큰은 아래의
+# git push 가 쓴다. self-hosted 잡은 없다.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["release"]
+    types: [completed]
+  release:
+    types: [published, edited, deleted]
+  schedule:
+    - cron: "17 21 * * *" # 매일 06:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Site — version and release notes from GitHub Releases
+    if: >-
+      github.repository == 'BrilliantTiger/token-pet' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # contents: main 에 커밋한다.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: # zizmor: ignore[artipacked]
+          ref: main
+      # main 이 그 사이에 움직였으면 push 가 거절된다. 그때는 새 main 에서 처음부터 다시 한다(세 번까지).
+      # 릴리스 글은 셸 줄에 들어오지 않는다 — 스크립트가 API 에서 읽어 파일에 쓰고, 커밋 제목에 들어가는 것은 vX.Y.Z 꼴로
+      # 걸러진 태그뿐이다.
+      - name: Rewrite docs/, test the result, commit when it changed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            git checkout --quiet --detach origin/main
+            summary="$(python3 ci/site_sync.py)"
+            echo "$summary"
+            if git diff --quiet -- docs; then
+              exit 0
+            fi
+            python3 -m unittest discover -s tests -p "test_site_*.py"
+            tag="${summary##* }"
+            git add docs/index.html docs/sitemap.xml
+            git commit --quiet -m "site-sync: ${tag} 에 맞춰 버전 표시·릴리스 노트 갱신"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "site-sync: main 이 움직였다 — 다시 한다(${attempt}/3)"
+          done
+          echo "::error::site-sync: main 에 세 번 push 하지 못했다"
+          exit 1
