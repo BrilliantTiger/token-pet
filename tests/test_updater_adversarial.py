@@ -34,6 +34,9 @@ from pathlib import Path
 from unittest import mock
 
 import claude_pet
+from temp_sandbox import module_hooks  # noqa: E402
+
+setUpModule, tearDownModule = module_hooks()     # 임시 폴더는 모듈이 끝날 때 지운다(TOK-126)
 
 
 REAL_MKDTEMP = tempfile.mkdtemp

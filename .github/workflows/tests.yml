@@ -76,6 +76,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp"
           export HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp"
           /Library/Frameworks/Python.framework/Versions/Current/bin/python3 -m unittest discover -s tests -v
+      # 테스트가 만든 임시 폴더는 테스트가 지운다(TOK-126) — 우리 이름이 하나라도 남으면 실패한다. 위 단계의 TMPDIR 이다.
+      - name: Tests left no temp folders
+        if: ${{ !cancelled() }}
+        run: python3 ci/temp_leftover_check.py "$RUNNER_TEMP/tmp"
       # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
       - name: Remove what this job left behind
         if: always()
@@ -200,9 +204,16 @@ jobs:
       # 첫 실행 화면(TOK-49) — 쓰는 AI 고르기. 글자가 잘리지 않는지 진짜 Windows 의 Qt 위젯 크기로 잰다(PySide6 는 위에서 깔았다).
       - name: Run gating contract — first-run window
         run: python -m unittest discover -s tests -v -p "test_first_run.py"
+      # 임시 폴더를 남기지 않는 장치와 그 검사(TOK-126).
+      - name: Run gating contract — temp folders are cleaned up
+        run: python -m unittest discover -s tests -v -p "test_temp_leftovers.py"
       # 서명 확인의 글자 읽기·실패 이유·CI 프로브(TOK-122). 받지 않는다 — 진짜 배포는 번들·실기기 job 이 받는다.
       - name: Run gating contract — CLI signature check
         run: python -m unittest discover -s tests -v -p "test_cli_signature_encoding.py"
+      # 위의 테스트들이 이 러너의 임시 폴더에 남긴 것이 없는가(TOK-126). 늘 마지막 테스트 단계 뒤다.
+      - name: Tests left no temp folders
+        if: ${{ !cancelled() }}
+        run: python ci/temp_leftover_check.py
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:

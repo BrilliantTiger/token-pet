@@ -1,0 +1,147 @@
+"""TOK-126: 테스트와 실기기 확인이 임시 폴더를 남기지 않는다.
+
+- ci/temp_leftover_check.py 는 남은 폴더가 있으면 실패하고, 없으면 통과하고, 폴더를 못 읽으면 통과로 치지 않는다.
+- tests/temp_sandbox.py 의 훅은 그 사이에 만든 것을 전부 지우고 tempfile 과 앱의 캐시를 되돌린다.
+- 앱의 임시 폴더를 만드는 테스트 모듈은 그 훅을 쓴다.
+- ci/real_machine_check.py 는 자기가 만든 폴더만 지운다 — 켜져 있는 앱이 쓰는 고정 이름 폴더는 두고 간다.
+임시 폴더만 쓴다.
+"""
+import contextlib
+import importlib.util
+import io
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+
+try:
+    import claude_pet  # noqa: E402
+except ImportError:
+    from windows.win_core import import_core  # noqa: E402
+    claude_pet = import_core()
+
+import temp_sandbox  # noqa: E402
+
+
+def load_ci(name):
+    spec = importlib.util.spec_from_file_location("ci_" + name, str(ROOT / "ci" / (name + ".py")))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class LeftoverCheck(unittest.TestCase):
+    def setUp(self):
+        self.check = load_ci("temp_leftover_check")
+        box = tempfile.TemporaryDirectory()
+        self.addCleanup(box.cleanup)
+        self.box = box.name
+
+    def run_check(self, folder):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.check.main([folder])
+        return code, out.getvalue()
+
+    def test_a_clean_folder_passes(self):
+        os.mkdir(os.path.join(self.box, "somebody-else"))
+        self.assertEqual(self.run_check(self.box)[0], 0)
+
+    def test_every_name_the_app_or_the_tests_use_fails(self):
+        for name in ("claudepet-open-ab12cd34", "claudepet-agy", "claudepet-tests-x", "cp-matrix-x", "cpw-dl-x",
+                     "tokenpet-hooks-x", "token-pet-x.command"):
+            with self.subTest(name=name):
+                path = os.path.join(self.box, name)
+                os.mkdir(path)
+                code, out = self.run_check(self.box)
+                os.rmdir(path)
+                self.assertEqual(code, 1)
+                self.assertIn(name, out)
+
+    def test_an_unreadable_folder_is_not_a_pass(self):
+        self.assertNotIn(self.run_check(os.path.join(self.box, "missing"))[0], (0, None))
+
+
+class SandboxHooks(unittest.TestCase):
+    def test_what_is_made_in_between_is_gone_and_everything_is_put_back(self):
+        before = (tempfile.tempdir, claude_pet._gemini_cache["open_dir"], claude_pet._gemini_cache["cwd"])
+        set_up, tear_down = temp_sandbox.module_hooks()
+        set_up()
+        try:
+            box = tempfile.gettempdir()
+            self.assertTrue(os.path.basename(box).startswith(temp_sandbox.PREFIX))
+            made = tempfile.mkdtemp(prefix="claudepet-open-")
+            self.assertEqual(os.path.dirname(made), box)
+            claude_pet._gemini_cache["open_dir"] = made
+        finally:
+            tear_down()
+        self.assertFalse(os.path.exists(box))
+        self.assertEqual((tempfile.tempdir, claude_pet._gemini_cache["open_dir"], claude_pet._gemini_cache["cwd"]),
+                         before)
+
+    def test_the_modules_that_make_the_apps_folders_use_the_hooks(self):
+        for name in ("test_cli_state_matrix", "test_gemini_usage", "test_gemini_pill", "test_gemini_agy_cadence",
+                     "test_updater_adversarial"):
+            with self.subTest(module=name):
+                text = (ROOT / "tests" / (name + ".py")).read_text(encoding="utf-8")
+                self.assertRegex(text, re.compile(r"^setUpModule, tearDownModule = module_hooks\(\)", re.M))
+
+
+class Workflow(unittest.TestCase):
+    """검사 단계가 스위트 뒤에 있고, 스위트가 쓴 바로 그 임시 폴더를 본다."""
+
+    def setUp(self):
+        text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        self.jobs = dict(re.findall(r"^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1],
+                                    re.M | re.S))
+
+    def test_macos_checks_the_suites_own_temp_folder(self):
+        job = self.jobs["macos"]
+        suite, check = job.index("unittest discover -s tests"), job.index("ci/temp_leftover_check.py")
+        self.assertLess(suite, check)
+        self.assertIn('TMPDIR="$RUNNER_TEMP/tmp"', job[:suite])
+        self.assertIn('ci/temp_leftover_check.py "$RUNNER_TEMP/tmp"', job)
+
+    def test_windows_checks_after_every_test_step(self):
+        job = self.jobs["windows"]
+        self.assertGreater(job.index("ci/temp_leftover_check.py"), job.rindex("unittest discover"))
+
+
+class RealMachineCheck(unittest.TestCase):
+    def test_it_removes_only_the_folders_it_made(self):
+        check = load_ci("real_machine_check")
+        with tempfile.TemporaryDirectory() as box:
+            paths = {n: os.path.join(box, n) for n in ("claudepet-open-mine", "claudepet-open-the-apps",
+                                                       "claudepet-agy", "claudepet-agy-mine")}
+            for p in paths.values():
+                os.mkdir(p)
+            with mock.patch.dict(check.cp._gemini_cache, {"open_dir": paths["claudepet-open-mine"],
+                                                          "cwd": paths["claudepet-agy-mine"]}):
+                check.remove_own_temp()
+            self.assertEqual(sorted(os.listdir(box)), ["claudepet-agy", "claudepet-open-the-apps"])
+
+    def test_it_cleans_up_even_when_the_checks_raise(self):
+        check = load_ci("real_machine_check")
+        with mock.patch.object(check, "run_checks", side_effect=RuntimeError("boom")), \
+                mock.patch.object(check, "remove_own_temp") as removed, \
+                mock.patch.object(check, "install_retry_after_probe"), \
+                mock.patch.multiple(check.cp, load_config=lambda: {}, apply_config=lambda _c: None,
+                                    keychain_locked=lambda: False, start_gemini_login=None, _run_in_terminal=None,
+                                    _run_refresh_job=None, _run_codex_login=None, _run_gemini_login=None,
+                                    install_cli=None), \
+                mock.patch.dict(check.cp.RUNTIME), \
+                mock.patch.object(check.sys, "argv", ["real_machine_check.py"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertRaises(RuntimeError, check.main)
+        removed.assert_called_once_with()
+
+
+if __name__ == "__main__":
+    unittest.main()
