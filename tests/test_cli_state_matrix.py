@@ -53,12 +53,17 @@ import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import claude_pet  # noqa: E402
 except ImportError:
     from windows.win_core import import_core  # noqa: E402
     claude_pet = import_core()
+
+from temp_sandbox import module_hooks  # noqa: E402
+
+setUpModule, tearDownModule = module_hooks()     # 임시 폴더는 모듈이 끝날 때 지운다(TOK-126)
 
 WIN = sys.platform == "win32"
 _REAL_POPEN = subprocess.Popen

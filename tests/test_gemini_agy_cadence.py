@@ -24,6 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from test_gemini_usage import (AgyCase, _require, app_hook, claude_pet,  # noqa: E402
                                refresh_worker, reset_gemini_state, wait_for)
+from temp_sandbox import module_hooks  # noqa: E402
+
+setUpModule, tearDownModule = module_hooks()     # 임시 폴더는 모듈이 끝날 때 지운다(TOK-126)
 
 T0 = 1_800_000_000.0
 STEP = 30.0

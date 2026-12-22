@@ -27,6 +27,7 @@
 """
 import email.utils
 import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -224,6 +225,17 @@ def run_checks(locked, read=None, sleep=time.sleep):
     return verified, failures, limited
 
 
+def remove_own_temp():
+    """이 실행이 임시 폴더에 만든 것을 지운다(TOK-126) — 이 프로세스의 캐시가 가리키는 폴더만. agy 는 이미 거둔 뒤다.
+
+    고정 이름의 claudepet-agy 는 두고 간다: 이 기기에서 켜져 있는 앱도 같은 폴더를 쓴다."""
+    for key in ("open_dir", "cwd"):
+        folder = cp._gemini_cache.get(key)
+        if folder and os.path.basename(folder).startswith(("claudepet-open-", cp.GEMINI_CLI_DIRNAME + "-")):
+            shutil.rmtree(folder, ignore_errors=True)
+            cp._gemini_cache[key] = None
+
+
 def main():
     # 러너의 콘솔 인코딩(한국어 Windows 는 cp949)이 못 쓰는 글자로 죽지 않게 — 실제로 한 번 죽었다.
     for stream in (sys.stdout, sys.stderr):
@@ -259,7 +271,10 @@ def main():
     print("python %d.%d, PATH entries: %d, HOME set: %s"
           % (sys.version_info[0], sys.version_info[1], len(os.environ.get("PATH", "").split(os.pathsep)),
              bool(os.environ.get("HOME") or os.environ.get("USERPROFILE"))))
-    verified, failures, limited = run_checks(locked)
+    try:
+        verified, failures, limited = run_checks(locked)
+    finally:
+        remove_own_temp()
     print("providers verified: %d of %d%s" % (verified, len(PROVIDERS),
           (" (not checked, rate limited: %s)" % ", ".join(limited)) if limited else ""))
     for f in failures:
