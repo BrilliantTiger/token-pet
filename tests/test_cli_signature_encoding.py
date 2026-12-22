@@ -21,9 +21,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-import claude_pet
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+try:
+    import claude_pet  # noqa: E402
+except ImportError:                                  # Windows: fcntl 등이 없다 — 포트가 쓰는 대역으로
+    from windows.win_core import import_core  # noqa: E402
+    claude_pet = import_core()
+
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "tests.yml")
 TEAMS = {"claude": "Q6L2SF6YDW", "codex": "2DC432GLL2", "gemini": "EQHXZ8M8AV"}
 LANGS = ("en", "ko", "ja", "es")
@@ -150,41 +156,70 @@ class ReasonTests(unittest.TestCase):
 class ProbeTests(unittest.TestCase):
     """--cli-signature-probe: CI 가 앱의 설치 코드 그대로 받아 확인하게 하는 숨은 인자. 앱 bin 은 건드리지 않는다."""
 
-    def run_probe(self, install, ok=lambda p, path: False):
+    def run_probe(self, fail=None, ok=lambda p, path: False, marker=(False, None, ())):
         with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
             out = os.path.join(tmp, "o.json")
             seen = []
 
             def fake(provider, info, opener, progress, cancel):
-                seen.append(claude_pet.app_cli_bin_dir())
-                return install(provider)
-            before = claude_pet.app_cli_bin_dir
-            with mock.patch.object(claude_pet, "_install_app_cli", fake), \
-                    mock.patch.object(claude_pet, "cli_signature_ok", ok), \
-                    mock.patch.object(claude_pet, "cli_release_info", lambda *a, **k: {"version": "1.2.3"}):
-                rc = claude_pet.cli_signature_probe_main(
-                    ["app", claude_pet.CLI_SIGNATURE_PROBE_FLAG, out, "--into", tmp])
-            self.assertIs(claude_pet.app_cli_bin_dir, before, "앱 bin 의 자리를 돌려놓지 않았다")
-            self.assertTrue(seen and all(d.startswith(tmp) for d in seen), "임시 폴더 밖에 받았다")
+                if provider == fail:
+                    raise claude_pet.CliInstallError("signature")
+                path = claude_pet.app_cli_path(provider)
+                seen.append(path)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(b"synthetic")
+                return path
+            env, exists = dict(os.environ), os.path.exists
+            c = claude_pet
+            with mock.patch.object(c, "_install_app_cli", fake), mock.patch.object(c, "cli_signature_ok", ok), \
+                    mock.patch.object(c, "cli_release_info", lambda *a, **k: {"version": "1.2.3"}), \
+                    mock.patch.object(c, "_cli_probe_run", lambda p, path, v: (v == "1.2.3", "synthetic")), \
+                    mock.patch.object(c, "_gemini_login_marker", lambda rules: marker), \
+                    mock.patch.object(c, "keychain_locked", lambda: False), \
+                    mock.patch.object(c, "_run_agy_usage", side_effect=AssertionError("agy 를 띄웠다")), \
+                    mock.patch.dict(c._gemini_cache), mock.patch.dict(c.GEMINI_STATUS), \
+                    mock.patch.dict(c._oauth_token_cache, {"tok": None}), mock.patch.dict(c.OAUTH_STATUS):
+                rc = c.cli_signature_probe_main(["app", c.CLI_SIGNATURE_PROBE_FLAG, out, "--into", tmp])
+            self.assertEqual(dict(os.environ), env, "환경을 돌려놓지 않았다")
+            self.assertIs(os.path.exists, exists)
+            self.assertTrue(seen and all(p.startswith(tmp) for p in seen), "임시 홈 밖에 깔았다")
             with open(out, encoding="utf-8") as f:
                 return rc, json.load(f)
 
-    def test_it_reports_every_provider_and_a_failure_is_a_failure(self):
-        def install(provider):
-            if provider == "codex":
-                raise claude_pet.CliInstallError("signature")
-            return "/nonexistent/" + provider
-        rc, rep = self.run_probe(install)
+    def verdict(self, rep):
+        sys.path.insert(0, os.path.join(ROOT, "ci"))
+        self.addCleanup(sys.path.remove, os.path.join(ROOT, "ci"))
+        import cli_signature_e2e
+        return cli_signature_e2e.verdict(rep)
+
+    def test_a_clean_machine_goes_from_not_installed_to_sign_in_for_all_three(self):
+        rc, rep = self.run_probe()
         self.assertEqual(rc, 0)
-        self.assertEqual({r["provider"] for r in rep["results"]}, {"claude", "codex", "gemini"})
-        for r in rep["results"]:
-            self.assertEqual((r["ok"], r["kind"]), (False, "signature") if r["provider"] == "codex" else (True, None))
-        self.assertTrue(all(r["others_refused"] for r in rep["results"] if r["ok"]))
+        native = [r for r in rep["results"] if r["native"]]
+        self.assertEqual([r["provider"] for r in native], ["claude", "codex", "gemini"])
+        for r in native:
+            self.assertEqual((r["row_before"], r["row_after"], r["found"], r["ran"]),
+                             (["ai_not_installed", "ai_btn_install"], ["ai_need_login", "ai_btn_login"], True, True), r)
+        self.assertEqual(self.verdict(rep), [])
         self.assertTrue(rep["encoding"])
 
-    def test_a_check_that_accepts_any_vendor_shows(self):
-        _rc, rep = self.run_probe(lambda p: "/nonexistent/x", ok=lambda p, path: True)
-        self.assertFalse(any(r["others_refused"] for r in rep["results"]))
+    def test_a_refused_install_is_reported_and_fails(self):
+        _rc, rep = self.run_probe(fail="codex")
+        self.assertEqual({r["provider"] for r in rep["results"] if r["kind"] == "signature"}, {"codex"})
+        self.assertTrue(self.verdict(rep))
+
+    def test_existing_gemini_sign_in_data_is_not_used(self):
+        """그 기기 사용자의 로그인 정보가 보이면 agy 를 띄우지 않는다(대역이 띄우면 실패한다)."""
+        _rc, rep = self.run_probe(marker=(True, "x", ()))
+        row = next(r for r in rep["results"] if r["provider"] == "gemini" and r["native"])
+        self.assertEqual((row["signin_data"], row["row_after"]), (True, ["ai_verifying", None]))
+        self.assertEqual(self.verdict(rep), [])
+
+    def test_a_check_that_accepts_any_vendor_fails(self):
+        _rc, rep = self.run_probe(ok=lambda p, path: True)
+        self.assertTrue(self.verdict(rep))
 
     def test_bad_arguments_do_nothing(self):
         self.assertEqual(claude_pet.cli_signature_probe_main(["app", "--cli-signature-probe"]), 2)
@@ -223,7 +258,9 @@ class ScriptVerdictTests(unittest.TestCase):
         self.addCleanup(sys.path.remove, os.path.join(ROOT, "ci"))
         import cli_signature_e2e as e2e
         rows = [{"provider": p, "machine": "m", "version": "1", "ok": True, "kind": None, "detail": "ok",
-                 "others_refused": True} for p in ("claude", "codex", "gemini")]
+                 "others_refused": True, "native": True, "ran": True, "found": True, "signin_data": False,
+                 "row_before": ["ai_not_installed", "ai_btn_install"], "row_after": ["ai_need_login", "ai_btn_login"]}
+                for p in ("claude", "codex", "gemini")]
         rep = {"encoding": "US-ASCII", "results": rows}
         if change:
             change(rep)
@@ -235,7 +272,11 @@ class ScriptVerdictTests(unittest.TestCase):
                        lambda r: r["results"].clear(),
                        lambda r: r["results"][0].update(ok=False, kind="network"),
                        lambda r: r["results"][1].update(ok=False, kind="signature"),
-                       lambda r: r["results"][2].update(others_refused=False)):
+                       lambda r: r["results"][2].update(others_refused=False),
+                       lambda r: r["results"][0].update(ran=False),
+                       lambda r: r["results"][0].update(found=False),
+                       lambda r: r["results"][0].update(row_after=["ai_connected", None]),
+                       lambda r: r["results"][0].update(row_before=["ai_need_login", "ai_btn_login"])):
             self.assertTrue(self.problems(change))
 
 

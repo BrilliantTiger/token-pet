@@ -16700,40 +16700,93 @@ def cli_env_probe_main(argv):
 CLI_SIGNATURE_PROBE_FLAG = "--cli-signature-probe"
 
 
+# 프로브가 "CLI 가 없는 기기"를 만들 때 없는 것으로 치는 자리 — 홈을 바꿔도 그대로 보이는 시스템 공용 폴더.
+_CLI_PROBE_SHARED = ("/opt/homebrew/bin/", "/usr/local/bin/")
+
+
+def _cli_probe_run(provider, path, version):
+    """깐 CLI 를 `--version` 으로 한 번 띄운다 → (제대로 답했는가, 적을 것). 로그인도 브라우저도 시작하지 않는다."""
+    try:
+        r = subprocess.run([path, "--version"], stdin=subprocess.DEVNULL, capture_output=True, **_tool_text(),
+                           timeout=120, env=cli_env(provider, path), cwd=os.path.expanduser("~"),
+                           creationflags=_spawn_no_window_flags())
+    except Exception as e:
+        return False, type(e).__name__
+    said = version in (r.stdout or "") + (r.stderr or "")
+    return r.returncode == 0 and said, "rc %s, version %s" % (r.returncode, "matches" if said else "differs")
+
+
+def _cli_probe_row(provider):
+    """설정 "AI 연결" 줄이 지금 보일 [상태, 버튼] — 화면이 부르는 것과 같은 인자로."""
+    row = ai_connect_row(provider, bool(find_cli(provider)), cli_logged_in(provider), new_ai_job(),
+                         detail=ai_connect_detail(provider))
+    return [row["status"], row["button"]]
+
+
 def cli_signature_probe_main(argv):
     """`--cli-signature-probe <out.json> --into <폴더>` → 종료 코드(0 썼다 | 2 인자·쓰기 실패).
 
-    세 제공자의 공식 최신 배포를 <폴더>/bin 에 앱의 설치 코드(_install_app_cli) 그대로 받아 확인하고, 결과만
-    out.json 에 적는다(ci/cli_signature_e2e.py). 앱 전용 bin·메타·사용자가 깐 CLI 는 보지도 건드리지도 않고, 받은
-    것을 실행하지 않으며, 확인이 끝나면 지운다. 판정은 부른 쪽이 한다 — 종료 코드 0 은 "통과"가 아니다."""
+    <폴더>/home 을 홈으로 삼아 **CLI 가 하나도 없는 기기**를 만들고, 제공자마다 앱의 install_cli 로 공식 최신
+    배포를 깐 뒤 결과만 out.json 에 적는다(ci/cli_signature_e2e.py): 받기·서명 → `--version` 실행 → 앱이 그것을
+    찾아 설정 줄에 무엇을 보이는가. macOS 는 다른 아키텍처의 파일도 받아 서명만 본다. 사용자의 홈·앱 전용 bin·
+    사용자가 깐 CLI 는 건드리지 않고, 로그인도 하지 않으며, 깐 것은 지운다. 판정은 부른 쪽이 한다 — 종료 코드
+    0 은 "통과"가 아니다."""
     try:
-        out = argv[argv.index(CLI_SIGNATURE_PROBE_FLAG) + 1]
+        out = os.path.abspath(argv[argv.index(CLI_SIGNATURE_PROBE_FLAG) + 1])
         into = os.path.abspath(argv[argv.index("--into") + 1])
     except (ValueError, IndexError):
         return 2
     import locale
     report = {"platform": sys.platform, "frozen": bool(getattr(sys, "frozen", False)),
               "encoding": locale.getpreferredencoding(False), "results": []}
-    machines = ("arm64", "x86_64") if sys.platform == "darwin" else (platform.machine(),)
-    g = globals()
-    saved = g["app_cli_bin_dir"]
-    g["app_cli_bin_dir"] = lambda: os.path.join(into, "bin")
+    home = os.path.join(into, "home")
+    saved_env, real_exists = dict(os.environ), os.path.exists
+    native = platform.machine()
     try:
+        os.makedirs(home, exist_ok=True)
+        for key in ("CODEX_HOME", "CLAUDE_PET_DEBUG"):
+            os.environ.pop(key, None)
+        os.environ.update(HOME=home, USERPROFILE=home)
+        if sys.platform == "win32":
+            os.environ.update(LOCALAPPDATA=os.path.join(home, "AppData", "Local"),
+                              APPDATA=os.path.join(home, "AppData", "Roaming"),
+                              PATH=os.path.dirname(_windows_system32("cmd.exe")))
+        else:
+            os.environ["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        os.path.exists = lambda p: not str(p).startswith(_CLI_PROBE_SHARED) and real_exists(p)
         for provider in CLI_PROVIDERS:
-            for machine in machines:
-                row = {"provider": provider, "machine": machine, "version": None, "ok": False, "kind": None,
-                       "detail": None, "others_refused": None}
+            for machine in [native] + [m for m in ("arm64", "x86_64") if sys.platform == "darwin" and m != native]:
+                row = {"provider": provider, "machine": machine, "native": machine == native, "version": None,
+                       "ok": False, "kind": None, "detail": None, "others_refused": None, "ran": None,
+                       "run_detail": None, "found": None, "row_before": None, "row_after": None, "signin_data": None}
                 report["results"].append(row)
-                final = None
                 _cli_sign_note.pop(provider, None)
+                final = app_cli_path(provider)
                 try:
-                    info = cli_release_info(provider, _cli_http_get, machine=machine)
-                    row["version"] = info["version"]
-                    final = _install_app_cli(provider, info, _cli_open, None, None)
+                    if row["native"]:
+                        row["row_before"] = _cli_probe_row(provider)
+                        ok, got = install_cli(provider, machine=machine)
+                        if not ok:
+                            raise CliInstallError(got)
+                        row["version"] = (read_app_cli_meta(provider) or {}).get("version")
+                    else:
+                        info = cli_release_info(provider, _cli_http_get, machine=machine)
+                        row["version"] = info["version"]
+                        got = _install_app_cli(provider, info, _cli_open, None, None)
                     row["ok"] = True
                     # 확인이 아무 서명이나 통과시키지 않는지 — 같은 파일을 다른 제공사의 것이라고 물으면 거절해야 한다.
-                    row["others_refused"] = not any(cli_signature_ok(p, final) for p in CLI_PROVIDERS
-                                                    if p != provider)
+                    row["others_refused"] = not any(cli_signature_ok(p, got) for p in CLI_PROVIDERS if p != provider)
+                    if row["native"]:
+                        row["found"] = find_cli(provider) == final == got
+                        row["ran"], row["run_detail"] = _cli_probe_run(provider, got, str(row["version"]))
+                        if provider == "gemini":
+                            # Windows 의 자격 증명 관리자는 홈을 바꿔도 이 사용자의 것이다 — 로그인 정보가 보이면
+                            # agy 로 읽지 않는다(그 계정을 건드리지 않는다). 그때 앱이 보일 상태는 "확인 중"이다.
+                            marker = _gemini_login_marker(_gemini_edge_rules())
+                            row["signin_data"] = marker is None or _gemini_marker_logged_in(marker)
+                            if not row["signin_data"]:
+                                fetch_gemini_usage()
+                        row["row_after"] = _cli_probe_row(provider)
                 except CliInstallError as e:
                     row["kind"] = e.kind
                 except Exception as e:
@@ -16741,7 +16794,9 @@ def cli_signature_probe_main(argv):
                 row["detail"] = _cli_sign_note.get(provider)
                 _cli_unlink(final)
     finally:
-        g["app_cli_bin_dir"] = saved
+        os.path.exists = real_exists
+        os.environ.clear()
+        os.environ.update(saved_env)
     try:
         with open(out, "w", encoding="utf-8") as f:
             json.dump(report, f)
