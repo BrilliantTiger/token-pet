@@ -42,15 +42,19 @@ export const UNTONE = 'vec3 untone(vec3 c){ float n = max(c.r, max(c.g, c.b)); r
 export const band = v => (v >= 0.85 ? 'bad' : v >= 0.5 ? 'warn' : 'ok');
 
 // A texture drawn with the 2D canvas: floor marks, dials, terminal windows, medallion faces.
+const DRAWN = new Set();
 export function drawn(w, h, draw, {srgb = true, mip = true, aniso = 8} = {}){
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
+  const g = c.getContext('2d'); let last = draw; draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = aniso;
-  t.userData.redraw = fn => { g.clearRect(0, 0, w, h); (fn || draw)(g, w, h); t.needsUpdate = true; };
+  t.userData.redraw = fn => { if (fn) last = fn; g.clearRect(0, 0, w, h); last(g, w, h); t.needsUpdate = true; };
+  DRAWN.add(t); t.addEventListener('dispose', () => DRAWN.delete(t));
   return t;
 }
+// Every drawn texture once more, as it was last drawn: a typeface that arrives after the first drawing takes its stand-in's place.
+export function repaint(){ for (const t of DRAWN) t.userData.redraw(); }
 export function roundRect(g, x, y, w, h, r){
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();

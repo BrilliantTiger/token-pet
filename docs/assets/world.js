@@ -4,7 +4,7 @@
 // hinge) is decided by CSS and the world follows. On a narrow screen the canvas is a strip pinned over the page instead,
 // and the pet is framed in that strip.
 import * as THREE from 'three';
-import {DEG, clamp, lerp, damp, sstep, ease, Tweens, INK, qualityFor} from './world/kit.js';
+import {DEG, clamp, lerp, damp, sstep, ease, Tweens, INK, qualityFor, repaint} from './world/kit.js';
 import {Post} from './world/post.js';
 import {Pet} from './world/pet.js';
 import {Rings} from './world/rings.js';
@@ -61,6 +61,9 @@ class World {
     this.on(window, 'click', e => this.click(e));
     this.on(document, 'visibilitychange', () => { this.clock.getDelta(); this.dirty = true; this.grace = 40; });
     this.on(canvas, 'webglcontextlost', e => { e.preventDefault(); this.fail(); });
+    // a typeface that arrives after the first drawing: what is drawn on canvas (numerals, terminal lines, labels) is drawn again in it
+    if (document.fonts && document.fonts.addEventListener) this.on(document.fonts, 'loadingdone', () => { clearTimeout(this.fontT);
+      this.fontT = setTimeout(() => { if (this.alive){ repaint(); this.dirty = true; } }, 200); });
     const hit = o.overlay && o.overlay.hit;
     if (hit){ let down = null;   // a sideways drag on the pet spins its rings
       this.on(hit, 'pointerdown', e => { down = {x: e.clientX}; });
