@@ -91,6 +91,7 @@ invites the reader to reason from it.
 | `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
 | `tests/test_waiting_folder.py` | TOK-115: 승인 대기 세션의 폴더 이름 — 기록의 `cwd` 끝 한 칸, 세션 값이 기록 폴더 밖을 못 가리킴, 보이는 대기만·대기 하나에 한 번·풀리면 버림, 폴더 코드가 쓰기·기록·전송을 하지 않음(AST), 훅 명령에 여전히 `cwd` 없음, 두 포트의 메뉴 연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_usage_bubble.py` | TOK-118: 토큰 소비 말풍선 — 시간당 합계, 28일 자르기, 기록 파일에 개인 값 없음, 평소 = 중위값(평균 아님, 이상값 시험), 근거가 적으면 판정 안 함, 대기 시간·다시 켠 뒤 반복 없음, Gemini 는 사용량 변화, 말풍선 문구가 잘리지 않음(AppKit·Qt 실측), 설정 키·연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_session_pick_later.py` | TOK-127: 훅이 설정 파일 전부(Orca 프로필 포함)에 들어가고 빠짐, 새 프로필은 다음 확인 때, 데스크톱 앱·예약 실행 세션은 Claude.app 으로만, 갈 곳 모르는 행은 기록의 폴더로 찾고 못 찾으면 알림, 섞여 쌓인 세션이 각자 제 곳으로, 베타 기본 꺼짐·켜면 표시·끄면 사라짐. 진짜 셸로 훅을 돌린다. Windows CI 잡 목록에 있다. |
 | `tests/test_session_jump.py` | TOK-118: 승인 대기·작업 끝 — 짧은 필 글자(⏳ 대기 / ✓ 완료), 새로 생기면 말풍선 한 번(여럿은 하나로), 누르면 그 세션으로(하나면 바로·여럿이면 목록), Orca `terminal switch`·Terminal/iTerm AppleScript(tty 이스케이프)·앱 앞으로·Windows 창 찾기(대역), 닫힌 터미널·orca 없음·자동화 거절의 물러남, 훅 새 형식(tokenpet2)과 옛 형식, 켠 사용자의 settings.json 은 우리 줄만 바뀜, 데려갈 곳은 메모리에만. Windows CI 잡 목록에 있다. |
 | `tests/test_first_run.py` | TOK-49: the first-run window — shown only when there is no config file at launch (`first_run_due`, decided before anything can create the file), default ticks, what [Start] / [Later] save, the one-at-a-time install-and-sign-in queue (`start_first_run_connects`), the four-language hints, `FIRST_RUN_LAYOUT` inside the window with no overlap, and every text measured with AppKit (macOS job) and Qt (Windows job). In the Windows CI job's list. |
 | `windows/tests/test_win_ai_connect.py`, `windows/tests/test_win_gemini.py` | The port's wiring for the two above, by AST (PySide6 is not needed to run them). |
@@ -583,7 +584,15 @@ the debug log) is opened with an explicit `encoding="utf-8"`, because the Window
 (cp949) left a 0-byte README and would garble non-ASCII pet names — `_write_pets_readme()`
 therefore also rewrites an empty README, and `run_gui()` calls it at startup.
 
-## Claude Code 세션 알림 (TOK-95)
+## Claude Code 세션 알림 (TOK-95) — 베타, 기본 꺼짐 (TOK-127)
+
+**`session_beta` 가 꺼져 있으면(기본) 필의 대기·완료, 말풍선, 메뉴의 폴더 줄, 이동이 모두 없다** — 두 포트는 `session_alerts_on(runtime)` 하나만 본다. 예전에 두 알림을 켰던 사람도 베타를 켜기 전에는 꺼진 것이고, 남은 훅 줄은 다음 저장 때 빠진다. 베타를 처음 켤 때 두 알림이 모두 꺼져 있으면 둘 다 켠다.
+
+**세션이 도는 곳은 셋이고 셋 다 달랐다(TOK-127).**
+
+- **Orca 프로필 세션**: `CLAUDE_CONFIG_DIR` 이 `…/orca/claude-profiles/<id>/home` 이라 `~/.claude/settings.json` 의 훅을 읽지 않는다. 그래서 훅은 `claude_settings_paths()` 전부(`~/.claude`, `CLAUDE_CONFIG_DIR`, Orca 프로필들)에 넣고 뺀다. `~/.claude` 를 못 고치면 저장을 거절하고, 프로필 파일 하나가 틀리면 그 파일만 그대로 둔다. 새 프로필·옛 줄은 `wait_hooks_recheck()` 가 `WAIT_HOOK_RECHECK_SEC` 마다 맞춘다. `~/.claude` 에서 사용자가 줄을 뺐으면 다시 넣지 않는다.
+- **Claude 데스크톱 앱(Code) 세션, 예약 실행 포함**: handle·`TERM_PROGRAM` 이 없다. v1.4.1 은 이 행을 "돌고 있는 첫 터미널 앱"(Orca)으로 보냈다. 훅은 `CLAUDE_CODE_ENTRYPOINT=claude-desktop` 이면 물려받은 handle 을 버리고 `claude-desktop`(예약 실행이면 뒤에 `CLAUDE_CODE_HOST_SCHEDULED_RUN` 값)을 보내고, 앱은 Claude.app 만 앞으로 한다. 목록에는 "예약"이 붙는다. 이미 있는 Code 세션을 여는 공식 링크는 없다(2026-12-22 지원 문서의 `claude://` 는 새 세션만).
+- **그래도 갈 곳을 모르는 행**(또는 handle 의 터미널이 닫혔다): `wait_session_place()` 가 기록의 `cwd`·`entrypoint` 를 읽고, `orca_terminal_for_cwd()` 가 그 폴더의 Claude 터미널이 **하나일 때만** 고른다. 못 찾으면 앱까지만 앞으로 하고 말풍선으로 모른다고 알린다(`sess_where_unknown`).
 
 설정 창 오른쪽 칸의 "승인 대기 알림"(`wait_alert`)·"작업 끝 알림"(`done_alert`), 둘 다 기본 꺼짐. **켤 때만** `~/.claude/settings.json` 의 `hooks` 에 Token Pet 처리기(`WAIT_HOOK_EVENTS`, 명령 끝에 표식 `# token-pet-hook`)를 넣고, 둘 다 끄거나 완전 삭제할 때 **그 글자만** 뺀다 — 다른 훅·설정·공백·줄바꿈은 바이트 단위로 그대로다(`_jparse` 가 위치를 기억하고, 쓰기는 같은 폴더 임시 파일 → `os.replace`). JSON 이 아니면(주석·끝 쉼표 포함) 손대지 않고 저장을 거절한다(`s_err_hooks`).
 

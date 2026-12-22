@@ -499,8 +499,7 @@ class PetWindow(QWidget):
         # 안 되면 목록을 메인 스레드(wait_tick)가 띄운다.
         self._session_rows = []
         self._session_list_pending = None
-        # 알림을 켠 사용자의 settings.json 에 옛 형식 줄이 있으면 새 형식으로(다른 글자는 그대로) — 한 번, 뒤에서.
-        threading.Thread(target=lambda: cp.upgrade_wait_hooks(cp.RUNTIME), daemon=True, name="hook-upgrade").start()
+        self._where_unknown = False          # 갈 곳을 못 찾았다(뒤 스레드가 켠다) — wait_tick 이 말풍선으로 알린다(TOK-127)
         # 토큰 소비 기록·판정(TOK-118) — 워커가 이 훅으로만 부른다(macOS 판과 같다)
         self.state["usage_burn"] = lambda rows, codex_entries, now_utc: cp.burn_refresh_step(
             cp.BURN_STATE, self.state, rows, codex_entries, now_utc,
@@ -1054,9 +1053,9 @@ class PetWindow(QWidget):
     def wait_tick(self):
         """판 → 필 개수·손 흔들기·점프·잠시 펼치기 (macOS 판 run_gui.wait_tick). 켜져 있을 때만 받는다 → 다시 그릴지."""
         st = self.state
-        on_wait = cp.config_bool(cp.RUNTIME.get("wait_alert"), False)
-        on_done = cp.config_bool(cp.RUNTIME.get("done_alert"), False)
+        on_wait, on_done = cp.session_alerts_on(cp.RUNTIME)
         now = time.monotonic()
+        cp.wait_hooks_recheck(st, cp.RUNTIME, now)      # 새 Orca 프로필·옛 훅 줄(TOK-127) — 뒤에서
         if on_wait or on_done:
             if st.get("wait_sock") is None and now >= st.get("wait_retry_at", 0.0):
                 st["wait_sock"] = cp.start_wait_listener(self.wait_board)
@@ -1081,6 +1080,10 @@ class PetWindow(QWidget):
             if text:
                 cp.bubble_show(st, text, now, kind="sessions")
                 dirty = True
+        if self._where_unknown:
+            self._where_unknown = False
+            cp.bubble_show(st, cp.t("sess_where_unknown"), now)
+            dirty = True
         pending, self._session_list_pending = self._session_list_pending, None
         if pending:
             self._show_session_list(pending)
@@ -1092,9 +1095,13 @@ class PetWindow(QWidget):
         return dirty
 
     def _visible_sessions(self):
-        return self.wait_board.sessions(time.monotonic(),
-                                        done_on=cp.config_bool(cp.RUNTIME.get("done_alert"), False),
-                                        wait_on=cp.config_bool(cp.RUNTIME.get("wait_alert"), False))
+        on_wait, on_done = cp.session_alerts_on(cp.RUNTIME)
+        return self.wait_board.sessions(time.monotonic(), done_on=on_done, wait_on=on_wait)
+
+    def _session_start(self, one):
+        threading.Thread(target=lambda: cp.session_go(
+            one, locate=cp.wait_session_place, unknown=lambda: setattr(self, "_where_unknown", True)),
+            daemon=True, name="session-go").start()
 
     def _session_jump(self):
         """필의 대기·완료나 세션 말풍선을 눌렀다 → 하나면 그 세션(창)으로, 여럿이면 목록 (macOS 판 session_jump)."""
@@ -1106,12 +1113,11 @@ class PetWindow(QWidget):
             return
         one = plan[1]
         # 하나면 목록 없이 바로 그 세션(창)으로(TOK-120). 갈 곳이 없으면 session_go 가 이유를 로그에 남긴다.
-        threading.Thread(target=lambda: cp.session_go(one), daemon=True, name="session-go").start()
+        self._session_start(one)
 
     def _show_session_list(self, rows):
         """세션 목록(폴더 · 상태 · 얼마 전) — 고르면 그 세션으로."""
-        m = cp.session_qmenu(self, rows, time.monotonic(), lambda o: threading.Thread(
-            target=lambda: cp.session_go(o), daemon=True, name="session-go").start(), QMenu)
+        m = cp.session_qmenu(self, rows, time.monotonic(), self._session_start, QMenu)
         m.exec(QCursor.pos())
 
     # ── 애니메이션 (macOS 판 tick_ 과 같은 규칙) ──
@@ -1800,7 +1806,7 @@ class PetWindow(QWidget):
                        else (cp.t("menu_login_cc"), self._login_claude))
         # 승인을 기다리는 세션의 폴더 이름(TOK-115) — macOS 판과 같이 맨 위, 누를 수 없는 안내. 이름은 판(메모리)에만 있다.
         wait_folders = cp.wait_folder_menu_titles(self.wait_board.waiting_folders(
-            time.monotonic(), wait_on=cp.config_bool(cp.RUNTIME.get("wait_alert"), False)))
+            time.monotonic(), wait_on=cp.session_alerts_on(cp.RUNTIME)[0]))
         for title in wait_folders:
             m.addAction(title).setEnabled(False)
         if wait_folders:
@@ -2523,7 +2529,7 @@ class PetWindow(QWidget):
             "show_gemini": bool(ui["show_gemini"].isChecked()),
             "gemini_gauges": [g for g, b in ui["gemini_g"].items() if b.isChecked()],
         }
-        for key in ("wait_alert", "done_alert"):
+        for key in ("session_beta", "wait_alert", "done_alert"):
             if ui.get(key) is not None:
                 form[key] = bool(ui[key].isChecked())
         if ui.get("reset_react") is not None:
@@ -2838,6 +2844,7 @@ class SettingsDialog(QDialog):
         # Claude Code 세션 알림(TOK-95)
         whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setStyleSheet("font-weight: bold;")
+        beta_cb = tab_check(t("s_session_beta"), "session_beta", cp.config_bool(R.get("session_beta"), False))
         wait_cb = tab_check(t("s_wait_alert"), "wait_alert", cp.config_bool(R.get("wait_alert"), False))
         done_cb = tab_check(t("s_done_alert"), "done_alert", cp.config_bool(R.get("done_alert"), False))
         wnote = tab_label("", "wait_note")
@@ -2845,14 +2852,15 @@ class SettingsDialog(QDialog):
         wnote.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wnote.setStyleSheet("color: palette(placeholder-text); font-size: 10pt;")
         wnote.setText(self._wrap_words(
-            t("s_auto_hint") if cp.SESSION_AUTOMATION["denied"] else t("s_wait_note"), wnote))
+            t("s_auto_hint") if cp.SESSION_AUTOMATION["denied"] else t("s_wait_note", n=len(cp.claude_settings_paths())),
+            wnote))
         wprev = tab_label(cp.wait_hook_preview(), "wait_preview")
         wprev.setWordWrap(True)
         wprev.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         wprev.setTextInteractionFlags(Qt.TextSelectableByMouse)
         wprev.setStyleSheet("color: palette(placeholder-text); font-family: Consolas, monospace; font-size: 8pt;")
         self.tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
-                                       usage_bubble, ub_mult_l, f_ub_mult, whead, wait_cb, done_cb, wnote, wprev]
+                                       usage_bubble, ub_mult_l, f_ub_mult, whead, beta_cb, wait_cb, done_cb, wnote, wprev]
         self.show_tab(0)                                 # 처음엔 "AI 연결" 탭
         self.ai_timer = QTimer(self)                 # 받는 중 n%·로그인 안내를 1초마다 고친다
         self.ai_timer.timeout.connect(self.ai_rows_refresh)
@@ -2871,7 +2879,7 @@ class SettingsDialog(QDialog):
                        "show_codex": show_codex, "codex_mode": codex_mode, "codex_g": codex_g,
                        "okey": f_okey, "cbud": f_cbud,
                        "show_gemini": show_gemini, "gemini_g": gemini_g,
-                       "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                       "ai_rows": ai_rows, "session_beta": beta_cb, "wait_alert": wait_cb, "done_alert": done_cb,
                        "reset_react": reset_react,
                        "usage_bubble": usage_bubble, "usage_bubble_mult": f_ub_mult,
                        "leftover_alert": leftover,

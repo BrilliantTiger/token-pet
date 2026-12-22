@@ -244,7 +244,7 @@ class Jump(Lang):
         for src, fn in ((APP, "session_jump"), (WIN, "_session_jump")):
             node = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == fn)
             body = ast.get_source_segment(src, node)
-            self.assertIn("session_go(one)", body, fn)
+            self.assertIn("session_start(", body, fn)
             self.assertNotIn("[one]", body, fn + ": 하나짜리 목록으로 떨어지지 않는다")
         # 필 클릭과 말풍선 클릭이 같은 session_jump 를 부른다
         self.assertEqual(APP.count('state["session_jump"]()'), 2)
@@ -277,7 +277,7 @@ class Jump(Lang):
         # 앱의 Handler.sessionPick_ 은 session_pick_row → session_go 로 간다
         self.assertIn("session_pick_row(int(sender.tag()))", APP)
         node = next(n for n in ast.walk(ast.parse(APP)) if isinstance(n, ast.FunctionDef) and n.name == "session_pick_row")
-        self.assertIn("session_go(one)", ast.get_source_segment(APP, node))
+        self.assertIn("session_start(", ast.get_source_segment(APP, node))
         self.assertIn("build_session_menu(rows, handler", APP)
         del objc
 
@@ -360,7 +360,8 @@ class Jump(Lang):
         wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         mac = wf[wf.index("  real-macos:"):wf.index("  real-windows:")]
         win = wf[wf.index("  real-windows:"):]
-        self.assertIn("python3 ci/session_jump_e2e.py", mac)
+        self.assertIn("python3 ci/session_jump_e2e.py --app ", mac)      # TOK-127: 소스가 아니라 빌드된 .app
+        self.assertIn("needs: macos-bundle", mac)
         self.assertIn("python ci/session_jump_e2e.py", win)
 
     def test_wiring(self):
@@ -369,7 +370,7 @@ class Jump(Lang):
             self.assertIn(pre + "session_jump_plan(", src)
             self.assertIn(pre + "session_go(", src)
             self.assertIn("session_list_titles(" if not pre else "cp.session_qmenu(", src)
-            self.assertIn(pre + "upgrade_wait_hooks(", src)
+            self.assertIn(pre + "wait_hooks_recheck(", src)
             self.assertIn(pre + "SESSION_AUTOMATION", src)
 
 
@@ -418,7 +419,7 @@ class Hook(unittest.TestCase):
         text = ('{\n  "model": "x",\n  "hooks": {\n    "Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]},'
                 ' {"hooks": [{"type": "command", "command": ' + json.dumps(old_cmd) + ', "async": true}]}]\n  }\n}\n')
         Path(path).write_text(text, encoding="utf-8")
-        rt = {"wait_alert": True}
+        rt = {"wait_alert": True, "session_beta": True}
         self.assertTrue(cp.upgrade_wait_hooks(rt, path=path, platform="darwin"))
         new = Path(path).read_text(encoding="utf-8")
         self.assertNotIn("tokenpet1", new)
