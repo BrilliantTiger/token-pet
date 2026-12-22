@@ -29,30 +29,30 @@ const W = 1200, H = 630;
 const TAGLINE = 'Free & open source \u00b7 macOS & Windows';
 
 // What turns the first screen into a card. Every control goes. The name, the headline and the providers are set large on
-// the left, where a small preview can still be read; the desk takes the right and runs off the edge. The world frames its
-// first scene inside .stagecol, so moving and growing that box is what moves and grows the desk.
+// the left, where a small preview can still be read; the desk takes the right and runs off the right and bottom edges. The
+// world frames its first scene inside .stagecol, so moving and growing that box is what moves and grows the desk.
 const CARD_CSS = `
 .hud > :not(.brand), .hud::before, .steps, .copy, .hint, #bubble, .notice { display:none !important }
 main > .ch:not(.hero), footer { visibility:hidden !important }
 .ch.hero { min-height:${H}px !important }
-.hud .brand { position:fixed !important; left:64px; top:54px; height:auto !important; padding:0 !important; border:0 !important;
+.hud .brand { position:fixed !important; left:64px; top:64px; height:auto !important; padding:0 !important; border:0 !important;
   background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; gap:14px !important;
   font:700 30px/1 var(--font-display) !important; letter-spacing:-.02em !important; color:#18160F !important }
-.hud .brand i { width:40px !important; height:40px !important; border-radius:11px !important }
-.stagecol { position:fixed !important; left:602px; top:12px; width:700px; height:620px; margin:0 !important }
+.hud .brand i { width:40px !important; height:40px !important }
+.stagecol { position:fixed !important; left:602px; top:32px; width:700px; height:640px; margin:0 !important }
 #slot-hero { position:absolute !important; inset:0 !important; width:auto !important; height:auto !important }
-#pill-hero .pill { font-size:17.5px !important; line-height:27px !important; padding:14px 22px !important; border-radius:19px !important }
-#pill-hero .pill .row { height:27px !important; gap:9px !important }
+#pill-hero .pill { font-size:19px !important; line-height:29px !important; padding:15px 24px !important; border-radius:20px !important }
+#pill-hero .pill .row { height:29px !important; gap:10px !important }
 #pill-hero .pill .row.sub { display:none !important }
-#pill-hero .pill svg, #pill-hero .pill .mark { width:21px !important; height:21px !important }
+#pill-hero .pill svg, #pill-hero .pill .mark { width:23px !important; height:23px !important }
 #card { position:fixed; left:64px; top:0; width:560px; height:${H}px; z-index:30; color:#18160F; pointer-events:none }
 #card h1 { position:absolute; left:-3px; top:200px; margin:0; font:700 78px/.94 var(--font-display); letter-spacing:-.045em; white-space:nowrap }
 #card h1 span { display:block }
-#card .works { position:absolute; left:0; top:472px; display:flex; gap:26px; margin:0; padding:0; border:0;
+#card .works { position:absolute; left:0; top:476px; display:flex; gap:26px; margin:0; padding:0; border:0;
   font:650 26px/1 var(--font-body); color:#18160F }
 #card .works span { display:inline-flex; align-items:center; gap:10px }
 #card .works svg { width:27px; height:27px }
-#card .tag { position:absolute; left:0; top:530px; margin:0; font:500 21px/1 var(--font-mono); letter-spacing:-.01em; color:#48443A; white-space:nowrap }
+#card .tag { position:absolute; left:0; top:536px; margin:0; font:550 23px/1 var(--font-mono); letter-spacing:-.01em; color:#3B372E; white-space:nowrap }
 `;
 
 // Runs in the page: the card's words come from the page itself (its headline, its row of providers).
