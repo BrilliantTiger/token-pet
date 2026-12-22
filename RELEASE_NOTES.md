@@ -79,6 +79,12 @@ macOS 12+ (Apple Silicon · Intel con el zip universal) · autocontenido
      단가·창·중복 제거를 실제로 건드리는 릴리즈에서는 CLAUDE.md 의 Danger zone 대로
      반드시 ⚠️ 다시 보정 안내를 넣으세요. -->
 
+**v1.4.2**
+
+- Mac에서 설정의 "AI 연결"로 Claude Code, Codex, Gemini를 설치할 때 제작사 서명이 맞지 않는다며 멈추던 문제를 고쳤습니다. 서명 확인은 그대로 엄격하며, 막혔던 분은 업데이트한 뒤 설치를 다시 누르면 됩니다.
+- 세션을 눌러도 다른 곳으로 가던 문제를 고쳤습니다. Orca 프로필로 연 세션은 그 탭으로, Claude 데스크톱 앱의 세션은 Claude 앱으로 갑니다.
+- 승인 대기와 작업 끝 표시는 베타로 바뀌어 기본으로 꺼지니, 쓰던 분도 설정의 "알림"에서 "Claude Code 세션 알림 (Beta)"를 켜야 다시 보입니다. macOS와 Windows가 같은 1.4.2로 나옵니다.
+
 **v1.4.1**
 
 - 승인을 기다리거나 작업을 끝낸 Claude Code 세션이 하나뿐이면, 필이나 말풍선을 누를 때 목록 없이 바로 그 세션으로 갑니다.

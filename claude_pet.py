@@ -1027,7 +1027,7 @@ def discover_pets():
 SESSION_HOURS = 5
 REFRESH_SEC = 30
 
-APP_VERSION = "1.4.1"                # CFBundleShortVersionString 과 일치해야 한다
+APP_VERSION = "1.4.2"                # CFBundleShortVersionString 과 일치해야 한다
 GITHUB_REPO = "BrilliantTiger/token-pet"  # 자동 업데이트 확인용
 UPDATE_CHECK_SEC = 3600             # 새 릴리즈 확인 주기(1시간). 시작 시엔 확인하지 않고 한 주기 뒤부터 — run_gui 참조
 _upd_cache = {"t": 0.0, "busy": False}
@@ -1099,7 +1099,8 @@ RUNTIME = {
     # "group"(Claude·GPT 묶음의 세션·주간). 1.2.1 까지의 "gemini"·"limits" 는 세션 + 주간으로 읽는다.
     "show_gemini": True,
     "gemini_gauges": ["session", "weekly"],
-    # Claude Code 세션 알림(TOK-95) — 둘 다 기본 꺼짐. 하나라도 켜면 ~/.claude/settings.json 에 훅 줄을 넣는다.
+    # Claude Code 세션 알림(TOK-95) — 베타(TOK-127, 기본 꺼짐)를 켜야 아래 둘이 뜻을 갖는다. 켜면 설정 파일에 훅 줄을 넣는다.
+    "session_beta": False,
     "wait_alert": False,
     "done_alert": False,
     # 주간·모델별 주간·Gemini 게이지의 리셋에도 반응한다(TOK-92) — 점프와 강조색. 세션 점프는 이 키와 무관하다.
@@ -1119,7 +1120,7 @@ _RUNTIME_CONFIG_KEYS = ("mode", "spike_mult", "greet", "roam", "admin_key", "api
                         "auto_recover", "credit_display", "show_claude", "claude_gauges",
                         "show_codex", "codex_mode", "codex_gauges", "openai_admin_key",
                         "codex_budget", "show_gemini", "gemini_gauges", "lang",
-                        "wait_alert", "done_alert", "reset_react", "usage_bubble",
+                        "session_beta", "wait_alert", "done_alert", "reset_react", "usage_bubble",
                         "usage_bubble_mult", "leftover_alert", "leftover_hours", "leftover_pct")
 
 
@@ -1219,9 +1220,10 @@ TR = {
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
     "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_usage_bubble": "Speak up when tokens burn faster than usual", "s_usage_bubble_mult": "Times the usual", "s_err_bubble": "The multiple must be above 1 and at most 10.", "bubble_fast": "{provider} is burning tokens faster than usual", "s_admin_key": "Admin API key",
-    "s_wait_sec": "Claude Code session alerts", "s_wait_alert": "Alert when a session waits for approval",
+    "s_wait_sec": "Beta", "s_session_beta": "Claude Code session alerts (Beta)", "s_wait_alert": "Alert when a session waits for approval",
     "s_done_alert": "Alert when a task finishes",
-    "s_wait_note": "Turning either on adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json; turning both off removes only those lines. They send this app only the event type and a session ID.",
+    "s_wait_note": "Adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json and your Orca profiles ({n} files); turning it off removes only those lines. They send this app the event type, a session ID and where the session runs.",
+    "sess_where_unknown": "Can't tell where that session is", "sess_scheduled": "scheduled",
     "wait_n": "⏳ Waiting {n}", "done_n": "✓ Done {n}",
     "sess_bubble_wait": "Claude Code is waiting for you", "sess_bubble_done": "Claude Code finished its work",
     "sess_bubble_wait_n": "{n} Claude Code sessions are waiting for you", "sess_bubble_done_n": "{n} Claude Code sessions finished",
@@ -1291,7 +1293,10 @@ TR = {
     "ai_fail_network": "Could not reach the download server",
     "ai_fail_hash": "The downloaded file was damaged",
     "ai_fail_archive": "The downloaded file could not be unpacked",
-    "ai_fail_signature": "The publisher signature did not match",
+    "ai_fail_signature": "Not signed by the expected publisher",
+    "ai_fail_signcheck": "Could not check the publisher signature",
+    "ai_hint_signature": "Nothing was installed. This app does not know this signature — please wait for a Token Pet update.",
+    "ai_hint_signcheck": "Nothing was installed. Try again; if it repeats, please wait for a Token Pet update.",
     "ai_fail_locked": "The file is in use — close the CLI and retry",
     "ai_fail_denied": "Sign-in was declined",
     "ai_fail_timeout": "Sign-in took too long",
@@ -1358,9 +1363,10 @@ TR = {
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
     "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_usage_bubble": "토큰 소비가 평소보다 빠르면 말풍선으로 알리기", "s_usage_bubble_mult": "평소의 몇 배부터", "s_err_bubble": "배수는 1 보다 크고 10 이하여야 합니다.", "bubble_fast": "{provider} 토큰 소비가 평소보다 빨라요", "s_admin_key": "Admin API 키",
-    "s_wait_sec": "Claude Code 세션 알림", "s_wait_alert": "승인 대기 알림",
+    "s_wait_sec": "베타", "s_session_beta": "Claude Code 세션 알림 (Beta)", "s_wait_alert": "승인 대기 알림",
     "s_done_alert": "작업 끝 알림",
-    "s_wait_note": "켜면 ~/.claude/settings.json 의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 둘 다 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류와 세션 구분 값만 보냅니다.",
+    "s_wait_note": "켜면 ~/.claude/settings.json 과 Orca 프로필 설정(모두 {n}개)의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류, 세션 구분 값, 세션이 도는 곳만 보냅니다.",
+    "sess_where_unknown": "이 세션은 어디 있는지 몰라요", "sess_scheduled": "예약",
     "wait_n": "⏳ 대기 {n}", "done_n": "✓ 완료 {n}",
     "sess_bubble_wait": "Claude Code 가 답을 기다려요", "sess_bubble_done": "Claude Code 작업이 끝났어요",
     "sess_bubble_wait_n": "Claude Code 세션 {n}개가 답을 기다려요", "sess_bubble_done_n": "Claude Code 세션 {n}개의 작업이 끝났어요",
@@ -1428,7 +1434,10 @@ TR = {
     "ai_fail_network": "받는 서버에 연결하지 못했습니다",
     "ai_fail_hash": "받은 파일이 손상됐습니다",
     "ai_fail_archive": "받은 파일을 풀지 못했습니다",
-    "ai_fail_signature": "제작사 서명이 맞지 않습니다",
+    "ai_fail_signature": "제작사 서명이 예상과 다릅니다",
+    "ai_fail_signcheck": "제작사 서명을 확인하지 못했습니다",
+    "ai_hint_signature": "설치하지 않았습니다. 앱이 아는 서명과 달라요. Token Pet 업데이트를 기다려 주세요.",
+    "ai_hint_signcheck": "설치하지 않았습니다. 다시 시도해도 같으면 Token Pet 업데이트를 기다려 주세요.",
     "ai_fail_locked": "파일이 사용 중입니다 — CLI 를 닫고 다시 시도하세요",
     "ai_fail_denied": "로그인이 거부됐습니다",
     "ai_fail_timeout": "로그인 시간이 지났습니다",
@@ -1495,9 +1504,10 @@ TR = {
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
     "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_usage_bubble": "トークン消費がいつもより速いと吹き出しで知らせる", "s_usage_bubble_mult": "いつもの何倍から", "s_err_bubble": "倍率は1より大きく10以下にしてください。", "bubble_fast": "{provider}のトークン消費がいつもより速いです", "s_admin_key": "Admin API キー",
-    "s_wait_sec": "Claude Code セッション通知", "s_wait_alert": "承認待ちを知らせる",
+    "s_wait_sec": "ベータ", "s_session_beta": "Claude Code セッション通知 (Beta)", "s_wait_alert": "承認待ちを知らせる",
     "s_done_alert": "作業の完了を知らせる",
-    "s_wait_note": "オンにすると ~/.claude/settings.json の \"hooks\" に下の Token Pet の行を追加し、両方オフにするとその行だけを削除します。このアプリにはイベントの種類とセッション識別子だけを送ります。",
+    "s_wait_note": "オンにすると ~/.claude/settings.json と Orca プロファイル(計{n}件)の \"hooks\" に下の Token Pet の行を追加し、オフにするとその行だけを削除します。このアプリにはイベントの種類、セッション識別子、実行場所だけを送ります。",
+    "sess_where_unknown": "このセッションの場所がわかりません", "sess_scheduled": "予約",
     "wait_n": "⏳ 待ち {n}", "done_n": "✓ 完了 {n}",
     "sess_bubble_wait": "Claude Code が返事を待っています", "sess_bubble_done": "Claude Code の作業が終わりました",
     "sess_bubble_wait_n": "Claude Code のセッション{n}件が返事を待っています", "sess_bubble_done_n": "Claude Code のセッション{n}件が終わりました",
@@ -1567,7 +1577,10 @@ TR = {
     "ai_fail_network": "ダウンロードサーバーに接続できません",
     "ai_fail_hash": "ダウンロードしたファイルが壊れています",
     "ai_fail_archive": "ダウンロードしたファイルを展開できません",
-    "ai_fail_signature": "発行元の署名が一致しません",
+    "ai_fail_signature": "発行元の署名が想定と違います",
+    "ai_fail_signcheck": "発行元の署名を確認できません",
+    "ai_hint_signature": "インストールしていません。想定と違う署名です。Token Pet の更新をお待ちください。",
+    "ai_hint_signcheck": "インストールしていません。再試行しても同じなら、Token Pet の更新をお待ちください。",
     "ai_fail_locked": "ファイルが使用中です — CLI を閉じて再試行してください",
     "ai_fail_denied": "ログインが拒否されました",
     "ai_fail_timeout": "ログインが時間切れになりました",
@@ -1634,9 +1647,10 @@ TR = {
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
     "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_usage_bubble": "Avisar con un bocadillo si el gasto de tokens se acelera", "s_usage_bubble_mult": "Veces lo habitual", "s_err_bubble": "El múltiplo debe ser mayor que 1 y como máximo 10.", "bubble_fast": "{provider} gasta tokens más rápido de lo habitual", "s_admin_key": "Clave de Admin API",
-    "s_wait_sec": "Avisos de sesión de Claude Code", "s_wait_alert": "Avisar cuando espera aprobación",
+    "s_wait_sec": "Beta", "s_session_beta": "Avisos de sesión de Claude Code (Beta)", "s_wait_alert": "Avisar cuando espera aprobación",
     "s_done_alert": "Avisar cuando termina una tarea",
-    "s_wait_note": "Al activar uno se añaden las líneas de Token Pet de abajo a \"hooks\" en ~/.claude/settings.json; al desactivar ambos se quitan solo esas líneas. Solo envían a esta app el tipo de evento y el ID de sesión.",
+    "s_wait_note": "Añade las líneas de abajo a \"hooks\" en ~/.claude/settings.json y los perfiles de Orca ({n} archivos); al apagarlo se quitan solo esas. Envían a esta app el evento, el ID de sesión y dónde corre.",
+    "sess_where_unknown": "No sé dónde está esa sesión", "sess_scheduled": "programada",
     "wait_n": "⏳ Espera {n}", "done_n": "✓ Listo {n}",
     "sess_bubble_wait": "Claude Code te está esperando", "sess_bubble_done": "Claude Code terminó su trabajo",
     "sess_bubble_wait_n": "{n} sesiones de Claude Code te esperan", "sess_bubble_done_n": "{n} sesiones de Claude Code terminaron",
@@ -1708,7 +1722,10 @@ TR = {
     "ai_fail_network": "No se pudo conectar con el servidor de descarga",
     "ai_fail_hash": "El archivo descargado está dañado",
     "ai_fail_archive": "No se pudo descomprimir el archivo descargado",
-    "ai_fail_signature": "La firma del editor no coincide",
+    "ai_fail_signature": "La firma del editor no es la esperada",
+    "ai_fail_signcheck": "No se pudo comprobar la firma del editor",
+    "ai_hint_signature": "No se instaló nada. La app no conoce esta firma: espera una actualización de Token Pet.",
+    "ai_hint_signcheck": "No se instaló nada. Reintenta; si se repite, espera una actualización de Token Pet.",
     "ai_fail_locked": "El archivo está en uso: cierra la CLI y reintenta",
     "ai_fail_denied": "Se rechazó el inicio de sesión",
     "ai_fail_timeout": "El inicio de sesión tardó demasiado",
@@ -1832,7 +1849,7 @@ SETTINGS_OWNED_KEYS = ("pet", "lang", "mode", "admin_key", "api_budget",
                        "spike_mult", "greet", "auto_recover", "credit_display",
                        "show_claude", "claude_gauges", "show_codex", "codex_mode",
                        "codex_gauges", "openai_admin_key", "codex_budget",
-                       "show_gemini", "gemini_gauges", "wait_alert", "done_alert",
+                       "show_gemini", "gemini_gauges", "session_beta", "wait_alert", "done_alert",
                        "reset_react", "usage_bubble", "usage_bubble_mult", "leftover_alert",
                        "leftover_hours", "leftover_pct")
 
@@ -2015,10 +2032,14 @@ def plan_settings_save(base_cfg, form):
     for key in ("mode", "codex_mode"):
         if key in form:
             draft[key] = "api" if form[key] == "api" else "sub"
-    for key in ("greet", "show_claude", "show_codex", "show_gemini", "wait_alert", "done_alert",
+    for key in ("greet", "show_claude", "show_codex", "show_gemini", "session_beta", "wait_alert", "done_alert",
                 "reset_react", "usage_bubble", "leftover_alert"):
         if key in form:
             draft[key] = bool(form[key])
+    # 베타를 처음 켰는데 두 알림이 모두 꺼져 있으면 둘 다 켠다 — 켜고도 아무 일이 없는 상태를 만들지 않는다(TOK-127).
+    if (form.get("session_beta") and not config_bool(base_cfg.get("session_beta"), False)
+            and not (config_bool(draft.get("wait_alert"), False) or config_bool(draft.get("done_alert"), False))):
+        draft["wait_alert"] = draft["done_alert"] = True
     if "claude_gauges" in form:
         draft["claude_gauges"] = _gauge_list(form["claude_gauges"], CLAUDE_GAUGES)
     if "codex_gauges" in form:
@@ -2109,6 +2130,35 @@ def claude_settings_path(home=None):
     return os.path.join(home or os.path.expanduser("~"), ".claude", "settings.json")
 
 
+def claude_settings_paths():
+    """훅을 넣고 뺄 Claude Code 설정 파일 전부(TOK-127) — ~/.claude 가 첫째, 이 앱의 CLAUDE_CONFIG_DIR, 그리고 Orca 프로필들.
+
+    Orca 프로필로 도는 Claude Code 는 CLAUDE_CONFIG_DIR 이 …/orca/claude-profiles/<id>/home 이라 ~/.claude/settings.json 을
+    읽지 않는다. 같은 파일을 가리키는 것(링크)은 한 번만 넣는다. 없는 폴더는 만들지 않는다."""
+    out = [claude_settings_path()]
+    env = os.environ.get("CLAUDE_CONFIG_DIR")
+    if env and os.path.isdir(env):
+        out.append(os.path.join(env, "settings.json"))
+    base = (os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/AppData/Roaming"), "orca")
+            if sys.platform == "win32" else os.path.expanduser("~/Library/Application Support/orca"))
+    root = os.path.join(base, "claude-profiles")
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        names = []
+    for name in names:
+        home = os.path.join(root, name, "home")
+        if os.path.isdir(home):
+            out.append(os.path.join(home, "settings.json"))
+    seen, uniq = set(), []
+    for p in out:
+        real = os.path.normcase(os.path.realpath(p))
+        if real not in seen:
+            seen.add(real)
+            uniq.append(p)
+    return uniq
+
+
 def wait_hook_command(kind, platform=None, port=WAIT_HOOK_PORT):
     """훅 하나의 명령 문자열. stdin(JSON)에서 session_id 만 뽑아 UDP 한 줄로 보내고 언제나 0 으로 끝난다.
 
@@ -2123,20 +2173,25 @@ def wait_hook_command(kind, platform=None, port=WAIT_HOOK_PORT):
     if platform == "win32":
         # 어디서 도는지(TOK-118): Orca handle, 터미널(Windows Terminal 이면 WindowsTerminal, 아니면 "-" — 창은 프로세스
         # 사슬로 찾으므로 TERM_PROGRAM 은 쓰지 않는다), 이 훅을 띄운 Claude Code 의 프로세스 번호("p<번호>").
-        return ("$ErrorActionPreference='SilentlyContinue'; $t=[Console]::In.ReadToEnd(); "
-                "if($t -match '\"session_id\"\\s*:\\s*\"([A-Za-z0-9_-]{1,128})\"'){ $s=$Matches[1]; "
-                "$h=$env:ORCA_TERMINAL_HANDLE; if($h -notmatch '^[A-Za-z0-9_-]{1,128}$'){$h='-'}; "
-                "$g='-'; if($env:WT_SESSION){$g='WindowsTerminal'}; "
-                "$y='p'+(gcim Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; "
-                "$u=New-Object System.Net.Sockets.UdpClient; "
-                "$b=[Text.Encoding]::ASCII.GetBytes('%s %s '+$s+' '+$h+' '+$g+' '+$y); "
-                "[void]$u.Send($b,$b.Length,'127.0.0.1',%d); $u.Close() }; exit 0 # %s"
+        # claude-desktop: Claude 데스크톱 앱의 세션(TOK-127) — 터미널이 없다. 예약 실행이면 끝에 1.
+        # 설정 창에 그대로 보이므로 짧게 쓴다(560 자 이하 — tests/test_session_jump.py).
+        return ("$ErrorActionPreference=0;"
+                "if([Console]::In.ReadToEnd() -match '\"session_id\"\\s*:\\s*\"([\\w-]{1,128})\"'){$s=$Matches[1]; "
+                "$h=$env:ORCA_TERMINAL_HANDLE; if($h -notmatch '^[\\w-]+$'){$h='-'};"
+                "$g=if($env:WT_SESSION){'WindowsTerminal'}else{'-'};"
+                "$e=$env:CLAUDE_CODE_ENTRYPOINT; if($e -eq 'claude-desktop'){$h='-';"
+                "$g=$e+$env:CLAUDE_CODE_HOST_SCHEDULED_RUN};"
+                "$y=(gcim Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; "
+                "$b=[byte[]][char[]]\"%s %s $s $h $g p$y\"; "
+                "$n=(New-Object Net.Sockets.UdpClient).Send($b,$b.Length,'127.0.0.1',%d)}; exit 0 # %s"
                 % (WAIT_HOOK_MAGIC2, kind, port, WAIT_HOOK_MARK))
     return ("s=$(LC_ALL=C /usr/bin/grep -o '\"session_id\"[[:space:]]*:[[:space:]]*\"[A-Za-z0-9_-]*\"' "
             "| /usr/bin/head -n 1 | LC_ALL=C /usr/bin/sed 's/.*\"\\([A-Za-z0-9_-]\\{1,128\\}\\)\"$/\\1/'); "
             # 어디서 도는지(TOK-118): Orca handle·제어 터미널은 모양이 틀리면 "-", 터미널 앱 이름은 허용 글자만 남긴다.
             "h=\"$ORCA_TERMINAL_HANDLE\"; case \"$h\" in ''|*[!A-Za-z0-9_-]*) h=-;; esac; "
             "g=$(printf %%s \"$TERM_PROGRAM\" | LC_ALL=C /usr/bin/tr -cd 'A-Za-z0-9._-' | /usr/bin/cut -c1-64); "
+            # Claude 데스크톱 앱의 세션(TOK-127) — 터미널이 없다(물려받은 handle 은 버린다). 예약 실행이면 끝에 1.
+            "[ \"$CLAUDE_CODE_ENTRYPOINT\" = claude-desktop ] && h=- && g=claude-desktop${CLAUDE_CODE_HOST_SCHEDULED_RUN:+1}; "
             "y=$(/bin/ps -o tty= -p \"$PPID\" 2>/dev/null | LC_ALL=C /usr/bin/tr -d ' '); "
             "case \"$y\" in ''|*[!A-Za-z0-9]*) y=-;; esac; "
             "[ -n \"$s\" ] && printf '%s %s %%s %%s %%s %%s' \"$s\" \"$h\" \"${g:--}\" \"$y\" "
@@ -2431,10 +2486,25 @@ def _settings_write(real, data, expect_raw):
         raise
 
 
+def _every_settings(one):
+    """설정 파일마다 one(path) → 첫째(~/.claude)의 결과. 프로필 파일 하나가 틀렸다고 나머지를 막지 않는다 — 그 파일만 그대로 둔다."""
+    first = None
+    for i, p in enumerate(claude_settings_paths()):
+        res = one(p)
+        if i == 0:
+            first = res
+            if not res[0]:
+                return res               # ~/.claude 를 못 고치면 저장을 거절한다 — 프로필도 건드리지 않는다
+        elif not res[0]:
+            _dbg("wait hooks: a profile was left alone", res[1])
+    return first
+
+
 def install_wait_hooks(path=None, platform=None, port=WAIT_HOOK_PORT):
     """우리 줄을 넣는다 → (ok, None | "invalid" | "io"). 이미 같은 줄이 있으면 아무것도 쓰지 않는다.
-    옛 판이 넣은 줄(표식이 같은 줄)은 먼저 빼고 새로 넣는다."""
-    path = path or claude_settings_path()
+    옛 판이 넣은 줄(표식이 같은 줄)은 먼저 빼고 새로 넣는다. path 가 없으면 아는 설정 파일 전부(claude_settings_paths)."""
+    if path is None:
+        return _every_settings(lambda p: install_wait_hooks(p, platform, port))
     groups = wait_hook_groups(platform, port)
     try:
         real, text, bom, raw = _settings_read(path)
@@ -2458,8 +2528,10 @@ def install_wait_hooks(path=None, platform=None, port=WAIT_HOOK_PORT):
 
 
 def remove_wait_hooks(path=None):
-    """우리 줄만 뺀다 → (ok, None | "invalid" | "io"). 파일이 없거나 우리 줄이 없으면 쓰지 않는다."""
-    path = path or claude_settings_path()
+    """우리 줄만 뺀다 → (ok, None | "invalid" | "io"). 파일이 없거나 우리 줄이 없으면 쓰지 않는다.
+    path 가 없으면 아는 설정 파일 전부."""
+    if path is None:
+        return _every_settings(remove_wait_hooks)
     try:
         real, text, bom, raw = _settings_read(path)
         if text is None:
@@ -2485,10 +2557,18 @@ def wait_hooks_installed(path=None):
         return False
 
 
+def _alert_switches(runtime):
+    return tuple(config_bool(runtime.get(k), False) for k in ("wait_alert", "done_alert"))
+
+
+def session_alerts_on(runtime):
+    """(승인 대기를 보일까, 작업 끝을 보일까). 베타(session_beta)가 꺼져 있으면 둘 다 아니다 — 두 포트가 이것만 본다(TOK-127)."""
+    return _alert_switches(runtime) if config_bool(runtime.get("session_beta"), False) else (False, False)
+
+
 def wait_hooks_wanted(runtime):
-    """설정상 훅이 있어야 하는가 — 승인 대기·작업 끝 알림 중 하나라도 켜져 있으면."""
-    return (config_bool(runtime.get("wait_alert"), False)
-            or config_bool(runtime.get("done_alert"), False))
+    """설정상 훅이 있어야 하는가 — 베타가 켜져 있고 두 알림 중 하나라도 켜져 있으면."""
+    return any(session_alerts_on(runtime))
 
 
 def sync_wait_hooks(want, path=None, platform=None):
@@ -2501,7 +2581,8 @@ def wait_hooks_save(prev_runtime, updates, path=None, platform=None, tr=None):
     """설정 저장 때 훅을 맞춘다 → None(됐다 / 할 일 없음) 또는 보여 줄 오류 문장.
 
     앞뒤 모두 꺼져 있으면 settings.json 을 열지도 않는다. 오류는 저장 전체를 거절한다(호출자가 그대로 보인다)."""
-    if not (wait_hooks_wanted(prev_runtime) or wait_hooks_wanted(updates)):
+    # 베타 전(1.4.1 까지)에 알림을 켰던 사람의 줄은 베타가 꺼진 채 저장할 때 빠진다.
+    if not (any(_alert_switches(prev_runtime)) or wait_hooks_wanted(updates)):
         return None
     key = sync_wait_hooks(wait_hooks_wanted(updates), path, platform)
     return (tr or t)(key) if key else None
@@ -2540,8 +2621,9 @@ def wait_folder_label(cwd):
     return name
 
 
-def _transcript_folder(path):
-    """기록 파일 하나에서 가장 최근 "cwd" 의 폴더 이름. 끝부분을 먼저, 없으면 앞부분을 본다. 읽기만 한다."""
+def _transcript_place(path):
+    """기록 파일 하나에서 가장 최근 "cwd" 와 그 줄의 "entrypoint" → (cwd, entrypoint) 또는 None. 끝부분을 먼저, 없으면
+    앞부분을 본다. 읽기만 하고, 값은 메모리에서만 쓴다(기록에 남기지 않는다)."""
     try:
         with open(path, "rb") as f:
             f.seek(0, os.SEEK_END)
@@ -2562,9 +2644,27 @@ def _transcript_folder(path):
                 rec = json.loads(raw.decode("utf-8"))
             except (ValueError, UnicodeDecodeError):
                 continue
-            name = wait_folder_label(rec.get("cwd")) if isinstance(rec, dict) else None
-            if name:
-                return name
+            cwd = rec.get("cwd") if isinstance(rec, dict) else None
+            if wait_folder_label(cwd):
+                return cwd, rec.get("entrypoint")
+    return None
+
+
+def wait_session_place(sid, dirs=None):
+    """세션 id → (cwd, entrypoint) 또는 None. 훅이 '어디서 도는지'를 못 준 세션의 갈 곳을 찾을 때만 쓴다(TOK-127)."""
+    if not isinstance(sid, str) or not _WAIT_SID_RE.fullmatch(sid):
+        return None
+    for d in (LOG_DIRS if dirs is None else dirs):
+        try:
+            entries = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for e in entries:
+            p = os.path.join(d, e, sid + ".jsonl")
+            if os.path.isfile(p):
+                place = _transcript_place(p)
+                if place:
+                    return place
     return None
 
 
@@ -2576,20 +2676,8 @@ def wait_session_folder(sid, dirs=None):
     든다: 파일에 쓰거나 기록에 남기거나 어디로 보내지 않는다. 세션 값은 모양을 확인한 뒤에만 파일 이름에
     쓰므로 기록 폴더 밖을 가리킬 수 없다.
     """
-    if not isinstance(sid, str) or not _WAIT_SID_RE.fullmatch(sid):
-        return None
-    for d in (LOG_DIRS if dirs is None else dirs):
-        try:
-            entries = sorted(os.listdir(d))
-        except OSError:
-            continue
-        for e in entries:
-            p = os.path.join(d, e, sid + ".jsonl")
-            if os.path.isfile(p):
-                name = _transcript_folder(p)
-                if name:
-                    return name
-    return None
+    place = wait_session_place(sid, dirs)
+    return wait_folder_label(place[0]) if place else None
 
 
 def wait_folder_menu_titles(folders):
@@ -2783,8 +2871,44 @@ ORCA_CLI_PLACES_WIN = (r"%LOCALAPPDATA%\Programs\Orca\resources\bin\orca.cmd",
                        r"%ProgramFiles%\Orca\resources\bin\orca.exe")
 # Windows: Claude Code 의 부모 사슬에서 창을 가진 이 프로그램을 만나면 그 창을 앞으로.
 SESSION_WIN_HOSTS = ("windowsterminal.exe", "code.exe", "cursor.exe", "wezterm-gui.exe", "alacritty.exe",
-                     "conemu64.exe", "conemu.exe", "mintty.exe", "tabby.exe", "hyper.exe", "orca.exe")
+                     "conemu64.exe", "conemu.exe", "mintty.exe", "tabby.exe", "hyper.exe", "orca.exe",
+                     "claude.exe")          # 데스크톱 앱. CLI 도 claude.exe 지만 창이 없어 그냥 지나간다
 SESSION_AUTOMATION = {"denied": False}   # macOS 가 자동화(Apple 이벤트)를 거절했다 — 설정 창 안내 한 줄
+
+
+# Claude 데스크톱 앱(Code)의 세션 — 터미널이 없다. 훅이 term 으로 이 이름을 보내고, 예약 실행이면 끝에 "1" 이 붙는다.
+# 이미 있는 Code 세션을 여는 공식 링크는 없다(지원 문서의 claude:// 는 새 세션만, 2026-12-22 확인) — 앱을 앞으로까지만.
+SESSION_DESKTOP_TERM = "claude-desktop"
+SESSION_DESKTOP_ID = "com.anthropic.claudefordesktop"
+
+
+def session_is_desktop(s):
+    return str(s.get("term") or "").startswith(SESSION_DESKTOP_TERM)
+
+
+def session_is_scheduled(s):
+    """데스크톱 앱의 예약 실행인가 — 이름 뒤에 CLAUDE_CODE_HOST_SCHEDULED_RUN 값이 붙어 온다."""
+    return session_is_desktop(s) and s["term"][len(SESSION_DESKTOP_TERM):] not in ("", "0", "false")
+
+
+def orca_terminal_for_cwd(terminals, cwd):
+    """orca terminal list 의 줄들과 세션 폴더 → 그 폴더에서 도는 Claude 터미널의 handle, 또는 None. 순수.
+    가장 깊은 워크트리를 고르고, 거기에 Claude 터미널이 둘 이상이면 아무것도 고르지 않는다(엉뚱한 곳으로 가지 않게)."""
+    if not cwd:
+        return None
+    norm = lambda p: str(p).replace("\\", "/").rstrip("/")
+    cwd, best, found = norm(cwd), -1, []
+    for row in terminals or ():
+        if not isinstance(row, dict) or not row.get("connected") or row.get("agentIdentity") != "claude":
+            continue
+        wt, h = norm(row.get("worktreePath") or ""), row.get("handle")
+        if not (wt and isinstance(h, str) and _WAIT_SID_RE.fullmatch(h)) or not (cwd == wt or cwd.startswith(wt + "/")):
+            continue
+        if len(wt) > best:
+            best, found = len(wt), []
+        if len(wt) == best:
+            found.append(h)
+    return found[0] if len(found) == 1 else None
 
 
 def _bubble_folder(name):
@@ -2831,8 +2955,9 @@ def _session_ago(now, since):
 
 
 def session_list_titles(sessions, now):
-    """목록 줄들: "폴더 · 상태 · 얼마 전". 폴더를 모르면 Claude Code."""
-    return ["%s · %s · %s" % (s.get("folder") or "Claude Code",
+    """목록 줄들: "폴더 · 상태 · 얼마 전". 폴더를 모르면 Claude Code. 예약 실행이면 폴더 뒤에 "예약"."""
+    return ["%s%s · %s · %s" % (s.get("folder") or "Claude Code",
+                              SUMMARY_SEP + t("sess_scheduled") if session_is_scheduled(s) else "",
                               t("sess_wait" if s.get("state") == "wait" else "sess_done"),
                               _session_ago(now, s.get("since", now)))
             for s in sessions]
@@ -2930,6 +3055,10 @@ def session_go_plan(s, platform=None, orca=None):
     platform = platform or sys.platform
     handle, term, tty = s.get("handle"), s.get("term"), s.get("tty")
     steps = []
+    if session_is_desktop(s):                 # Claude 데스크톱 앱 — 터미널로는 절대 가지 않는다(TOK-127)
+        if platform != "win32":
+            return [("app", ["/usr/bin/open", "-b", SESSION_DESKTOP_ID])]
+        handle = None
     if handle and orca:
         steps.append(("switch", [orca, "terminal", "switch", "--terminal", handle]))
     if platform == "win32":
@@ -2951,17 +3080,19 @@ def session_go_plan(s, platform=None, orca=None):
     return steps
 
 
-def session_go(s, run=None, platform=None, orca="find", focus=None):
+def session_go(s, run=None, platform=None, orca="find", focus=None, locate=None, unknown=None):
     """세션 하나로 데려간다 → True(그 탭·창·앱을 앞으로 했다) / False(갈 곳이 없었다).
     run 은 subprocess.run 모양, focus(pid) 는 Windows 창 찾기 — 시험은 대역을 넘긴다.
-    단계마다 결과를 앱 로그에 남긴다(역할·종료 코드만 — handle·경로·tty 는 남기지 않는다)."""
+    단계마다 결과를 앱 로그에 남긴다(역할·종료 코드만 — handle·경로·tty 는 남기지 않는다).
+    locate(sid) → (cwd, entrypoint) | None: 갈 곳을 모르거나 그 터미널이 닫혔을 때 기록으로 찾는다(TOK-127).
+    그래도 정확한 자리를 못 찾으면 앱까지만 앞으로 하고 unknown() 으로 알린다."""
     run = run or subprocess.run
     platform = platform or sys.platform
     if orca == "find":
         orca = find_orca_cli(platform)
     if s.get("handle") and not orca:
         _dbg("session go: orca cli not found")
-    went = False
+    went = lost = False
     kw = {"creationflags": _spawn_no_window_flags()} if platform == "win32" else {}
 
     def call(argv):
@@ -2971,15 +3102,43 @@ def session_go(s, run=None, platform=None, orca="find", focus=None):
             _dbg("session go: step failed", type(e).__name__)
             return None
 
+    def orca_tab():
+        """기록의 폴더 → 그 폴더의 Claude 터미널 handle(하나로 정해질 때만)."""
+        place = locate(s.get("sid")) if locate else None
+        if not (place and orca):
+            return None
+        r = call([orca, "terminal", "list", "--json"])
+        try:
+            rows = json.loads(r.stdout)["result"]["terminals"]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            rows = None
+        return orca_terminal_for_cwd(rows, place[0])
+
+    if locate and not s.get("handle") and s.get("term") in (None, "Orca"):
+        place = locate(s.get("sid"))
+        if place and place[1] == SESSION_DESKTOP_TERM:
+            s = dict(s, term=SESSION_DESKTOP_TERM)
+        else:
+            handle = orca_tab()
+            lost = handle is None
+            s = dict(s, handle=handle)
+        _dbg("session go: looked up", "desktop" if session_is_desktop(s) else bool(s.get("handle")))
+
+    def finish(ok):
+        if unknown and (lost or not ok):
+            unknown()
+        return ok
+
     for role, argv in session_go_plan(s, platform, orca):
         if role == "window":
             try:
-                ok = bool((focus or win_focus_pid)(argv))
+                ok = bool((focus or (lambda p: win_focus_pid(p, console=not session_is_desktop(s))))(argv))
             except Exception as e:
                 _dbg("session go: window failed", type(e).__name__)
                 ok = False
             _dbg("session go: window", ok)
-            return ok or went
+            lost = lost and not ok
+            return finish(ok or went)
         if role == "guess":
             for proc, app in argv:
                 r = call(["/usr/bin/pgrep", "-xq", proc])
@@ -2988,7 +3147,7 @@ def session_go(s, run=None, platform=None, orca="find", focus=None):
                     ok = r is not None and getattr(r, "returncode", 1) == 0
                     _dbg("session go: guess", app, ok)
                     if ok:
-                        return True
+                        return finish(True)
             _dbg("session go: no terminal app running")
             continue
         r = call(argv)
@@ -2996,20 +3155,27 @@ def session_go(s, run=None, platform=None, orca="find", focus=None):
         _dbg("session go:", role, "rc", rc)
         if role == "switch":
             went = rc == 0                    # 실패(닫힌 터미널)해도 Orca 앱은 앞으로
+            if not went and locate and not lost:
+                other = orca_tab()
+                if other and other != argv[-1]:
+                    r = call(argv[:-1] + [other])
+                    went = r is not None and getattr(r, "returncode", 1) == 0
+                    _dbg("session go: switch again", went)
+                lost = not went
             continue
         if role == "tab":
             out = (getattr(r, "stdout", b"") or b"") if r is not None else b""
             out = out.decode("utf-8", "replace") if isinstance(out, bytes) else str(out)
             if rc == 0 and out.strip() == "ok":
-                return True
+                return finish(True)
             if rc != 0:
                 SESSION_AUTOMATION["denied"] = True  # 자동화 권한 거절 등 — 앱까지만
             continue                           # 탭이 닫혔거나 거절 — 앱까지는 간다
         if role == "app" and rc == 0:
-            return True
+            return finish(True)
     if not went:
         _dbg("session go: nowhere to go")
-    return went
+    return finish(went)
 
 
 def session_qmenu(parent, rows, now, go, menu_cls):
@@ -3047,7 +3213,8 @@ def win_window_for_pid(pid, procs, windows_of, console_window_of=None, depth=10)
             break
         seen.add(p)
         ppid, name = procs[p]
-        if str(name).lower() in SESSION_WIN_HOSTS:
+        name = str(name).lower()
+        if name in SESSION_WIN_HOSTS and not (name == "claude.exe" and p == pid):   # 자기 자신(CLI)은 데스크톱 앱이 아니다
             ws = windows_of(p)
             if ws:
                 return ws[0]
@@ -3057,8 +3224,9 @@ def win_window_for_pid(pid, procs, windows_of, console_window_of=None, depth=10)
     return None
 
 
-def win_focus_pid(pid):
-    """Windows: win_window_for_pid 로 찾은 창을 앞으로 → True/False. 다른 플랫폼은 False."""
+def win_focus_pid(pid, console=True):
+    """Windows: win_window_for_pid 로 찾은 창을 앞으로 → True/False. 다른 플랫폼은 False.
+    console=False 면 콘솔 창은 보지 않는다(데스크톱 앱 세션의 콘솔은 숨어 있다)."""
     if sys.platform != "win32":
         return False
     import ctypes.wintypes as wt
@@ -3104,7 +3272,7 @@ def win_focus_pid(pid):
         finally:
             k32.FreeConsole()
 
-    hwnd = win_window_for_pid(pid, procs, windows_of, console_window_of)
+    hwnd = win_window_for_pid(pid, procs, windows_of, console_window_of if console else None)
     if not hwnd:
         return False
     try:
@@ -3133,19 +3301,42 @@ def win_focus_pid(pid):
         return False
 
 
+WAIT_HOOK_RECHECK_SEC = 300        # 새 Orca 프로필·옛 훅 줄을 다시 보는 간격
+
+
+def _wait_hooks_stale(text, platform=None):
+    """우리 줄이 하나도 없거나, 지금 판과 다른 우리 줄이 있는가. 사용자가 일부만 지운 것은 그대로 둔다."""
+    ours = [h.get("command") for groups in (json.loads(text).get("hooks") or {}).values() if isinstance(groups, list)
+            for grp in groups if _is_wait_group(grp) for h in grp["hooks"]]
+    now = {wait_hook_command(k, platform) for k in WAIT_KINDS}
+    return not ours or any(c not in now for c in ours)
+
+
 def upgrade_wait_hooks(runtime, path=None, platform=None):
-    """앱 시작 때: 알림을 켠 사용자의 settings.json 에 옛 형식(tokenpet1) Token Pet 줄이 있으면 새 형식으로 바꾼다
-    → 썼는가. 다른 줄·글자는 그대로(install_wait_hooks 가 우리 줄만 빼고 다시 넣는다). 꺼져 있으면 열지도 않는다."""
-    if not wait_hooks_wanted(runtime):
+    """앱 시작 때와 그 뒤 주기로: 베타를 켠 사용자의 설정 파일에서 옛 Token Pet 줄을 새 형식으로 바꾸고, 새로 생긴 Orca
+    프로필에 줄을 넣는다 → 썼는가. 다른 줄·글자는 그대로. 꺼져 있거나 ~/.claude 에 우리 줄이 없으면(사용자가 뺐다) 손대지 않는다."""
+    if not wait_hooks_wanted(runtime) or not wait_hooks_installed(path):
         return False
-    try:
-        _real, text, _bom, _raw = _settings_read(path or claude_settings_path())
-    except (OSError, UnicodeDecodeError):
-        return False
-    if not text or WAIT_HOOK_MAGIC + " " not in text or not wait_hooks_installed(path):
-        return False
-    ok, _err = install_wait_hooks(path, platform)
-    return bool(ok)
+    wrote = False
+    for p in ([path] if path else claude_settings_paths()):
+        try:
+            _real, text, _bom, _raw = _settings_read(p)
+            if text is not None and not _wait_hooks_stale(text, platform):
+                continue
+        except (OSError, ValueError, AttributeError):   # 못 읽거나 틀린 파일은 그대로 둔다
+            continue
+        wrote = bool(install_wait_hooks(p, platform)[0]) or wrote
+    return wrote
+
+
+def wait_hooks_recheck(state, runtime, now):
+    """화면 쪽이 0.5초마다 부른다: 켜져 있으면 처음 한 번과 WAIT_HOOK_RECHECK_SEC 마다 upgrade_wait_hooks 를 뒤에서 → 스레드 또는 None."""
+    if not wait_hooks_wanted(runtime) or now < state.get("hook_check_at", now):
+        return None
+    state["hook_check_at"] = now + WAIT_HOOK_RECHECK_SEC
+    th = threading.Thread(target=lambda: upgrade_wait_hooks(runtime), daemon=True, name="hook-upgrade")
+    th.start()
+    return th
 
 
 def wait_summary_segment(n_wait, n_done):
@@ -3970,7 +4161,7 @@ def _security_read_blob(timeout):
         r = subprocess.run(
             ["security", "find-generic-password",
              "-s", "Claude Code-credentials", "-w"],
-            capture_output=True, text=True, timeout=timeout)
+            capture_output=True, **_tool_text(), timeout=timeout)
         if r.returncode == 0 and r.stdout.strip():
             obj = json.loads(r.stdout.strip()).get("claudeAiOauth")
             if isinstance(obj, dict):
@@ -4011,6 +4202,17 @@ _SEC_INTERACTION_NOT_ALLOWED = -25308
 _SEC_INTERACTION_REQUIRED = -25315
 # 사용자가 명시적으로 거부/취소한 경우에만 재프롬프트를 자제한다.
 _SEC_DENIED = (_SEC_AUTH_FAILED, _SEC_USER_CANCELED)
+
+
+def _tool_text():
+    """자식 프로세스의 출력을 글자로 읽는 법 — subprocess.run 에 그대로 펼쳐 넣는다. text=True 를 쓰지 않는다.
+
+    py2app 번들의 파이썬은 기본 인코딩이 US-ASCII 다(LANG 이 있어도). text=True 는 그 인코딩으로 엄격하게 읽어서,
+    출력에 ASCII 밖의 글자가 하나만 있어도 UnicodeDecodeError 로 죽는다. v1.4.1 까지 macOS 의 CLI 설치가 전부 그렇게
+    막혔다: codesign -dv 의 "Timestamp=… 7:27:45\u202fAM" (TOK-122). 소스로 돌리면 UTF-8 이라 보이지 않는다."""
+    if sys.platform == "win32":
+        return {"text": True, "errors": "replace"}      # Windows 의 도구는 그 기기의 코드 페이지로 쓴다
+    return {"encoding": "utf-8", "errors": "replace"}
 
 
 def _dbg(*a):
@@ -4963,7 +5165,7 @@ def _fetch_cli_usage():
         return None
     try:
         r = subprocess.run([cli, "-p", "/usage"], capture_output=True,
-                           text=True, timeout=90, env=child_env())
+                           **_tool_text(), timeout=90, env=child_env())
     except Exception:
         return None
     rows = []
@@ -5358,7 +5560,7 @@ def _launchctl_job_alive(label):
     """label 의 job 이 아직 돌고 있는가. launchctl list 는 끝난 job 에 PID 를 안 적는다."""
     try:
         r = subprocess.run([LAUNCHCTL, "list", label],
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, **_tool_text(), timeout=10)
     except Exception:
         return False
     return r.returncode == 0 and '"PID"' in (r.stdout or "")
@@ -5446,7 +5648,7 @@ def _win_run_helper(argv, timeout=60):
     것은 창뿐이다.
     """
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+        return subprocess.run(argv, capture_output=True, **_tool_text(), timeout=timeout,
                               stdin=subprocess.DEVNULL,
                               creationflags=_spawn_no_window_flags())
     except Exception as e:
@@ -5502,7 +5704,7 @@ def _win_wmi_create(cmdline, cwd=None):
     if cwd:
         env[WIN_SPAWN_CWD_ENV] = cwd
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=60,
+        r = subprocess.run(argv, capture_output=True, **_tool_text(), timeout=60,
                            stdin=subprocess.DEVNULL, env=env,
                            creationflags=_spawn_no_window_flags())
     except Exception as e:
@@ -5666,7 +5868,7 @@ def _run_refresh_job(argv, label, stem, timeout, cancel=None, outcome=None):
             plistlib.dump(spec, f)
         _launchctl_bootout(label)      # 같은 label 의 옛 job(v0.26 의 submit 포함)을 먼저 내린다
         r = subprocess.run([LAUNCHCTL, "bootstrap", _launchd_gui_domain(), plist],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, **_tool_text(), timeout=30)
         if r.returncode != 0:
             _dbg("recovery: bootstrap rc", r.returncode)
             _launchctl_bootout(label)
@@ -6584,7 +6786,7 @@ def _gemini_item_mdat():
     try:
         r = subprocess.run(["security", "find-generic-password", "-s", GEMINI_KEYCHAIN_SERVICE,
                             "-a", GEMINI_KEYCHAIN_ACCOUNT],
-                           capture_output=True, text=True, timeout=GEMINI_SECURITY_TIMEOUT)
+                           capture_output=True, **_tool_text(), timeout=GEMINI_SECURITY_TIMEOUT)
     except Exception as e:
         _dbg("gemini login: security did not answer", type(e).__name__)
         return None, None
@@ -7366,18 +7568,19 @@ SETTINGS_TAB_W = 372        # 440..812 — 스페인어 체크 글자(약 362pt)
 # (위젯 이름, 종류, TR 키, x, PHT 에서 뺀 y, 폭, 높이). wait_preview 는 아래 끝까지 늘어난다(settings_tab_rect).
 ALERTS_TAB_LAYOUT = (
     ("reset_react", "check", "s_reset_react", 440, 78, SETTINGS_TAB_W, 22),
-    ("leftover_alert", "check", "s_leftover_alert", 440, 108, SETTINGS_TAB_W, 22),
-    ("leftover_hours_label", "label", "s_leftover_hours", 460, 138, 200, 20),
-    ("leftover_hours", "field", None, 670, 140, 60, 22),
-    ("leftover_pct_label", "label", "s_leftover_pct", 460, 168, 200, 20),
-    ("leftover_pct", "field", None, 670, 170, 60, 22),
-    ("usage_bubble", "check", "s_usage_bubble", 440, 196, SETTINGS_TAB_W, 22),
-    ("usage_bubble_mult_label", "label", "s_usage_bubble_mult", 460, 224, 200, 20),
-    ("usage_bubble_mult", "field", None, 670, 226, 60, 22),
-    ("wait_head", "head", "s_wait_sec", 440, 256, SETTINGS_TAB_W, 20),
-    ("wait_alert", "check", "s_wait_alert", 440, 282, SETTINGS_TAB_W, 22),
-    ("done_alert", "check", "s_done_alert", 440, 306, SETTINGS_TAB_W, 22),
-    ("wait_note", "note", "s_wait_note", 440, 380, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px). 자동화가 거절되면 s_auto_hint
+    ("leftover_alert", "check", "s_leftover_alert", 440, 102, SETTINGS_TAB_W, 22),
+    ("leftover_hours_label", "label", "s_leftover_hours", 460, 128, 200, 20),
+    ("leftover_hours", "field", None, 670, 130, 60, 22),
+    ("leftover_pct_label", "label", "s_leftover_pct", 460, 154, 200, 20),
+    ("leftover_pct", "field", None, 670, 156, 60, 22),
+    ("usage_bubble", "check", "s_usage_bubble", 440, 180, SETTINGS_TAB_W, 22),
+    ("usage_bubble_mult_label", "label", "s_usage_bubble_mult", 460, 206, 200, 20),
+    ("usage_bubble_mult", "field", None, 670, 208, 60, 22),
+    ("wait_head", "head", "s_wait_sec", 440, 236, SETTINGS_TAB_W, 20),
+    ("session_beta", "check", "s_session_beta", 440, 260, SETTINGS_TAB_W, 22),
+    ("wait_alert", "check", "s_wait_alert", 460, 282, SETTINGS_TAB_W - 20, 22),
+    ("done_alert", "check", "s_done_alert", 460, 304, SETTINGS_TAB_W - 20, 22),
+    ("wait_note", "note", "s_wait_note", 440, 378, SETTINGS_TAB_W, 72),   # 스페인어가 Windows 10pt 로 네 줄(68px). 자동화가 거절되면 s_auto_hint
     ("wait_preview", "preview", None, 440, None, SETTINGS_TAB_W, None),
 )
 _SETTINGS_PREVIEW_BOTTOM = 12
@@ -7426,8 +7629,8 @@ _CLI_HEX_RE = re.compile(r"^[0-9A-Fa-f]+$")
 
 
 class CliInstallError(Exception):
-    """받기·설치의 실패. kind ∈ unsupported | manifest | network | hash | archive | signature |
-    cancelled | locked. 메시지에는 종류만 담는다(주소·경로를 넣지 않는다)."""
+    """받기·설치의 실패. kind ∈ unsupported | manifest | network | hash | archive |
+    signature(다른 서명) | signcheck(서명을 확인하지 못함) | cancelled | locked. 메시지에는 종류만 담는다(주소·경로를 넣지 않는다)."""
 
     def __init__(self, kind):
         super().__init__(kind)
@@ -7821,44 +8024,74 @@ def cli_signing_requirement(team):
             'and certificate leaf[subject.OU] = "%s"' % team)
 
 
+# 마지막 확인의 답 {제공자: "ok" | "mismatch"(다른 서명) | "unchecked"(확인하지 못함)} — 화면의 문구를 고른다.
+_cli_sign_last = {}
+_cli_sign_note = {}      # 그 확인에서 본 것(팀 ID·종료 코드·상태) — 로그와 CI 프로브용
+
+
+def _cli_team_word(output):
+    """codesign -dv 의 출력 → 로그에 적을 팀. 팀 ID 모양이 아니면 값을 옮기지 않는다."""
+    found = [x.strip() for x in re.findall(r"^TeamIdentifier=(.*)$", output, re.M)]
+    if len(found) != 1 or found[0] == "not set":
+        return "none"
+    return found[0] if re.match(r"^[A-Z0-9]{10}$", found[0]) else "other"
+
+
+def _cli_signature_check(provider, path):
+    """→ (답, 로그에 적을 것). 답은 _cli_sign_last 의 값. 로그에는 팀 ID·종료 코드·상태만 — 경로와 출력 원문은 없다."""
+    if sys.platform == "darwin":
+        team = CLI_TEAM_IDS.get(provider)
+        if not team:
+            return "unchecked", "no team"
+        # 요구(-R)가 없으면 ad-hoc 서명도 통과하고, TeamIdentifier 줄은 ad-hoc 서명에도 써 넣을 수 있다.
+        # Apple 이 발급한 Developer ID 사슬 + leaf 의 OU 가 그 제공사의 팀일 것을 **검증에** 건다.
+        v = subprocess.run(["/usr/bin/codesign", "--verify", "--strict",
+                            "-R", cli_signing_requirement(team), str(path)],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT)
+        if v.returncode not in (0, 1, 3):             # 1 = 서명이 틀렸다, 3 = 요구에 맞지 않는다. 그 밖은 확인 실패
+            return "unchecked", "codesign rc %s" % v.returncode
+        d = subprocess.run(["/usr/bin/codesign", "-dv", str(path)],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT)
+        seen = _cli_team_word((d.stderr or "") + "\n" + (d.stdout or ""))
+        note = "codesign rc %s team %s want %s" % (v.returncode, seen, team)
+        if v.returncode != 0:
+            return "mismatch", note
+        if d.returncode != 0:
+            return "unchecked", note
+        return ("ok" if seen == team else "mismatch"), note
+    if sys.platform == "win32":
+        # PSModulePath 는 지운다(어느 철자든): 앱이 PowerShell 7 에서 떴으면 그 값이 7 의 모듈 폴더를
+        # 가리켜 powershell.exe(5.1)가 Get-AuthenticodeSignature 의 모듈을 읽지 못한다(실기기 2026-11-19).
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+        env["CLAUDEPET_SIGN_PATH"] = str(path)
+        r = subprocess.run([_windows_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command",
+                            _WIN_AUTHENTICODE_PS],
+                           capture_output=True, **_tool_text(), timeout=CLI_SIGN_TIMEOUT, env=env,
+                           stdin=subprocess.DEVNULL, creationflags=_spawn_no_window_flags())
+        lines = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip()]
+        if r.returncode != 0 or not lines:
+            return "unchecked", "powershell rc %s" % r.returncode
+        status = lines[0] if re.match(r"^[A-Za-z]{1,32}$", lines[0]) else "other"
+        orgs = _dn_values(lines[1], "O") if len(lines) == 2 else []
+        note = "status %s org %s" % (status, re.sub(r"[^\w .,&-]", "", orgs[0])[:64] if orgs else "none")
+        return ("ok" if len(lines) == 2 and authenticode_ok(provider, lines[0], lines[1]) else "mismatch"), note
+    return "unchecked", "platform"
+
+
 def cli_signature_ok(provider, path):
     """받은 실행 파일의 코드 서명이 그 제공사의 것인가. 확인할 수 없으면 False(설치하지 않는다).
 
-    macOS: `/usr/bin/codesign --verify --strict` 가 0 이고 TeamIdentifier 가 그 제공사의 팀.
+    macOS: `/usr/bin/codesign --verify --strict -R <요구>` 가 0 이고 TeamIdentifier 가 그 제공사의 팀.
     Windows: Authenticode 가 Valid 이고 주체의 O 가 그 제공사(authenticode_ok). 해시는 매니페스트 서버가
-    내주는 값이라, 서버가 뚫렸을 때의 두 번째 방어선이 이것이다."""
+    내주는 값이라, 서버가 뚫렸을 때의 두 번째 방어선이 이것이다. 왜 False 인지는 _cli_sign_last 에 남긴다."""
     try:
-        if sys.platform == "darwin":
-            team = CLI_TEAM_IDS.get(provider)
-            if not team:
-                return False
-            # 요구(-R)가 없으면 ad-hoc 서명도 통과하고, TeamIdentifier 줄은 ad-hoc 서명에도 써 넣을 수 있다.
-            # Apple 이 발급한 Developer ID 사슬 + leaf 의 OU 가 그 제공사의 팀일 것을 **검증에** 건다.
-            r = subprocess.run(["/usr/bin/codesign", "--verify", "--strict",
-                                "-R", cli_signing_requirement(team), str(path)],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT)
-            if r.returncode != 0:
-                return False
-            r = subprocess.run(["/usr/bin/codesign", "-dv", str(path)],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT)
-            if r.returncode != 0:
-                return False
-            found = re.findall(r"^TeamIdentifier=(.*)$", (r.stderr or "") + "\n" + (r.stdout or ""), re.M)
-            return len(found) == 1 and found[0].strip() == team
-        if sys.platform == "win32":
-            # PSModulePath 는 지운다(어느 철자든): 앱이 PowerShell 7 에서 떴으면 그 값이 7 의 모듈 폴더를
-            # 가리켜 powershell.exe(5.1)가 Get-AuthenticodeSignature 의 모듈을 읽지 못한다(실기기 2026-11-19).
-            env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
-            env["CLAUDEPET_SIGN_PATH"] = str(path)
-            r = subprocess.run([_windows_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command",
-                                _WIN_AUTHENTICODE_PS],
-                               capture_output=True, text=True, timeout=CLI_SIGN_TIMEOUT, env=env,
-                               stdin=subprocess.DEVNULL, creationflags=_spawn_no_window_flags())
-            lines = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip()]
-            return r.returncode == 0 and len(lines) == 2 and authenticode_ok(provider, lines[0], lines[1])
+        answer, note = _cli_signature_check(provider, path)
     except Exception as e:
-        _dbg("cli install: signature check failed", type(e).__name__)
-    return False
+        answer, note = "unchecked", type(e).__name__
+    _cli_sign_last[provider], _cli_sign_note[provider] = answer, note
+    if answer != "ok":
+        _dbg("cli install: signature", provider, answer, note)
+    return answer == "ok"
 
 
 # ── 설치·갱신 ──
@@ -7925,14 +8158,15 @@ def _install_app_cli(provider, info, opener, progress, cancel):
             os.rename(binary, binary + ".exe")
             binary += ".exe"
             made.append(binary)
+        _cli_sign_last.pop(provider, None)
         try:
             signed = cli_signature_ok(provider, binary) is True
         except Exception as e:
             _dbg("cli install: signature check raised", type(e).__name__)
+            _cli_sign_last[provider] = "unchecked"
             signed = False
         if not signed:
-            _dbg("cli install: signature refused", provider)
-            raise CliInstallError("signature")
+            raise CliInstallError("signcheck" if _cli_sign_last.get(provider) == "unchecked" else "signature")
         if cancel is not None and cancel():
             raise CliInstallError("cancelled")
         final = app_cli_path(provider)
@@ -8204,7 +8438,7 @@ def _claude_login_marker():
     if sys.platform == "darwin":
         try:
             r = subprocess.run(["security", "find-generic-password", "-s", "Claude Code-credentials"],
-                               capture_output=True, text=True, timeout=GEMINI_SECURITY_TIMEOUT)
+                               capture_output=True, **_tool_text(), timeout=GEMINI_SECURITY_TIMEOUT)
             if r.returncode == 0:
                 m = _GEMINI_MDAT_RE.search(r.stdout or "")
                 present, mdat = True, (m.group(1) if m else None)
@@ -8337,8 +8571,8 @@ def run_cli_login(provider, cancel=None, on_window=None):
 
 # ── 설정 "AI 연결" ──
 
-_AI_FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "locked",
-                    "denied", "timeout", "failed")
+_AI_FAIL_REASONS = ("unsupported", "manifest", "network", "hash", "archive", "signature", "signcheck",
+                    "locked", "denied", "timeout", "failed")
 
 
 def new_ai_job():
@@ -8420,6 +8654,8 @@ def ai_connect_row(provider, installed, logged_in, job=None, detail=None):
         reason = (job or {}).get("reason")
         row.update(status="ai_fail_" + (reason if reason in _AI_FAIL_REASONS else "failed"),
                    button="ai_btn_retry")
+        if reason in ("signature", "signcheck"):
+            row["hint"] = "ai_hint_" + reason            # 사용자가 고칠 수 없는 것 — 무엇을 하면 되는지를 그 자리에
     elif installed and kind == "checking":
         row["status"] = "ai_verifying"
     elif installed:
@@ -10316,7 +10552,7 @@ def _run_signing_tool(argv, timeout=60):
     예전에는 스레드째로 걸렸다.
     """
     try:
-        p = subprocess.run(argv, capture_output=True, text=True,
+        p = subprocess.run(argv, capture_output=True, **_tool_text(),
                            timeout=timeout)
     except Exception as e:
         print(f"[update] rejected: {os.path.basename(argv[0])} could not run "
@@ -15212,11 +15448,20 @@ def run_gui():
         can_speak=not bubble_segment(state, _time.monotonic()))
     # 우클릭 메뉴 맨 위의 폴더 이름(TOK-115) — 메뉴를 열 때만 판에 묻는다. 이름은 판(메모리)에만 있다.
     state["wait_folders"] = lambda: wait_folder_menu_titles(wait_board.waiting_folders(
-        _time.monotonic(), wait_on=config_bool(RUNTIME.get("wait_alert"), False)))
+        _time.monotonic(), wait_on=session_alerts_on(RUNTIME)[0]))
 
     def _visible_sessions():
-        return wait_board.sessions(_time.monotonic(), done_on=config_bool(RUNTIME.get("done_alert"), False),
-                                   wait_on=config_bool(RUNTIME.get("wait_alert"), False))
+        on_wait, on_done = session_alerts_on(RUNTIME)
+        return wait_board.sessions(_time.monotonic(), done_on=on_done, wait_on=on_wait)
+
+    def session_unknown():
+        """갈 곳을 못 찾았다 — 엉뚱한 세션으로 가는 대신 말풍선으로 알린다(TOK-127)."""
+        AppHelper.callAfter(lambda: (bubble_show(state, t("sess_where_unknown"), _time.monotonic()),
+                                     state.__setitem__("repaint", True)))
+
+    def session_start(one):
+        threading.Thread(target=lambda: session_go(one, locate=wait_session_place, unknown=session_unknown),
+                         daemon=True, name="session-go").start()
 
     def session_alert(res, now):
         """새로 답을 기다리거나 끝난 세션 → 말풍선 한 번(TOK-118). 여럿이면 하나로 묶는다 → 띄웠는가."""
@@ -15243,7 +15488,7 @@ def run_gui():
         one = plan[1]
 
         # 하나면 목록 없이 바로 그 세션으로(TOK-120). 갈 곳이 없으면 session_go 가 이유를 로그에 남긴다.
-        threading.Thread(target=lambda: session_go(one), daemon=True, name="session-go").start()
+        session_start(one)
     state["session_jump"] = session_jump
     session_pick = {"rows": []}
 
@@ -15263,16 +15508,13 @@ def run_gui():
     def session_pick_row(i):
         rows = session_pick["rows"]
         if 0 <= i < len(rows):
-            one = rows[i]
-            threading.Thread(target=lambda: session_go(one), daemon=True, name="session-go").start()
-    # 알림을 켠 사용자의 settings.json 에 옛 형식 줄이 있으면 새 형식으로(다른 글자는 그대로) — 한 번, 뒤에서.
-    threading.Thread(target=lambda: upgrade_wait_hooks(RUNTIME), daemon=True, name="hook-upgrade").start()
+            session_start(rows[i])
 
     def wait_tick():
         """판 → 필 개수·손 흔들기·점프·잠시 펼치기. 켜져 있을 때만 받는다 → 다시 그릴지."""
-        on_wait = config_bool(RUNTIME.get("wait_alert"), False)
-        on_done = config_bool(RUNTIME.get("done_alert"), False)
+        on_wait, on_done = session_alerts_on(RUNTIME)
         now = _time.monotonic()
+        wait_hooks_recheck(state, RUNTIME, now)      # 새 Orca 프로필·옛 훅 줄(TOK-127) — 뒤에서
         if on_wait or on_done:
             if state.get("wait_sock") is None and now >= state.get("wait_retry_at", 0.0):
                 state["wait_sock"] = start_wait_listener(wait_board)
@@ -15646,10 +15888,12 @@ def run_gui():
         # Claude Code 세션 알림(TOK-95) — 켤 때만 훅을 넣는다. 넣을 내용을 그대로 보인다
         whead = tab_label(t("s_wait_sec"), "wait_head")
         whead.setFont_(NSFont.boldSystemFontOfSize_(13))
+        beta_cb = tab_check(t("s_session_beta"), "session_beta", config_bool(RUNTIME.get("session_beta"), False))
         wait_cb = tab_check(t("s_wait_alert"), "wait_alert", config_bool(RUNTIME.get("wait_alert"), False))
         done_cb = tab_check(t("s_done_alert"), "done_alert", config_bool(RUNTIME.get("done_alert"), False))
         # 자동화(Apple 이벤트)가 거절된 적이 있으면 한 줄 안내(TOK-118) — 터미널 탭까지 가려면 허용이 필요하다
-        wnote = tab_label(t("s_auto_hint") if SESSION_AUTOMATION["denied"] else t("s_wait_note"), "wait_note")
+        wnote = tab_label(t("s_auto_hint") if SESSION_AUTOMATION["denied"] else t("s_wait_note", n=len(claude_settings_paths())),
+                          "wait_note")
         wnote.setFont_(NSFont.systemFontOfSize_(10))
         wnote.setTextColor_(NSColor.secondaryLabelColor())
         wnote.cell().setWraps_(True)
@@ -15661,7 +15905,7 @@ def run_gui():
         wprev.cell().setWraps_(True)
         wprev.setSelectable_(True)
         tab_widgets["alerts"] += [reset_react, leftover, lo_hours_l, f_lo_hours, lo_pct_l, f_lo_pct,
-                                  usage_bubble, ub_mult_l, f_ub_mult, whead, wait_cb, done_cb, wnote, wprev]
+                                  usage_bubble, ub_mult_l, f_ub_mult, whead, beta_cb, wait_cb, done_cb, wnote, wprev]
         for w_ in tab_widgets["alerts"]:
             w_.setHidden_(True)                          # 처음엔 "AI 연결" 탭
 
@@ -15682,7 +15926,7 @@ def run_gui():
                    "show_codex": show_codex, "codex_mode": codex_mode, "codex_g": codex_g,
                    "okey": f_okey, "cbud": f_cbud,
                    "show_gemini": show_gemini, "gemini_g": gemini_g,
-                   "ai_rows": ai_rows, "wait_alert": wait_cb, "done_alert": done_cb,
+                   "ai_rows": ai_rows, "session_beta": beta_cb, "wait_alert": wait_cb, "done_alert": done_cb,
                    "reset_react": reset_react,
                    "usage_bubble": usage_bubble, "usage_bubble_mult": f_ub_mult,
                    "leftover_alert": leftover,
@@ -15848,7 +16092,7 @@ def run_gui():
             form["show_gemini"] = bool(ui["show_gemini"].state())
         if ui.get("gemini_g"):
             form["gemini_gauges"] = [g for g, b in ui["gemini_g"].items() if b.state()]
-        for key in ("wait_alert", "done_alert"):
+        for key in ("session_beta", "wait_alert", "done_alert"):
             if ui.get(key) is not None:
                 form[key] = bool(ui[key].state())
         if ui.get("reset_react") is not None:
@@ -16640,10 +16884,121 @@ def cli_env_probe_main(argv):
     return 0
 
 
+# ─────────────── 서명 프로브 — CI 가 실제 공식 배포로 설치 경로를 묻는다 (TOK-122) ───────────────
+CLI_SIGNATURE_PROBE_FLAG = "--cli-signature-probe"
+
+
+# 프로브가 "CLI 가 없는 기기"를 만들 때 없는 것으로 치는 자리 — 홈을 바꿔도 그대로 보이는 시스템 공용 폴더.
+_CLI_PROBE_SHARED = ("/opt/homebrew/bin/", "/usr/local/bin/")
+
+
+def _cli_probe_run(provider, path, version):
+    """깐 CLI 를 `--version` 으로 한 번 띄운다 → (제대로 답했는가, 적을 것). 로그인도 브라우저도 시작하지 않는다."""
+    try:
+        r = subprocess.run([path, "--version"], stdin=subprocess.DEVNULL, capture_output=True, **_tool_text(),
+                           timeout=120, env=cli_env(provider, path), cwd=os.path.expanduser("~"),
+                           creationflags=_spawn_no_window_flags())
+    except Exception as e:
+        return False, type(e).__name__
+    said = version in (r.stdout or "") + (r.stderr or "")
+    return r.returncode == 0 and said, "rc %s, version %s" % (r.returncode, "matches" if said else "differs")
+
+
+def _cli_probe_row(provider):
+    """설정 "AI 연결" 줄이 지금 보일 [상태, 버튼] — 화면이 부르는 것과 같은 인자로."""
+    row = ai_connect_row(provider, bool(find_cli(provider)), cli_logged_in(provider), new_ai_job(),
+                         detail=ai_connect_detail(provider))
+    return [row["status"], row["button"]]
+
+
+def cli_signature_probe_main(argv):
+    """`--cli-signature-probe <out.json> --into <폴더>` → 종료 코드(0 썼다 | 2 인자·쓰기 실패).
+
+    <폴더>/home 을 홈으로 삼아 **CLI 가 하나도 없는 기기**를 만들고, 제공자마다 앱의 install_cli 로 공식 최신
+    배포를 깐 뒤 결과만 out.json 에 적는다(ci/cli_signature_e2e.py): 받기·서명 → `--version` 실행 → 앱이 그것을
+    찾아 설정 줄에 무엇을 보이는가. macOS 는 다른 아키텍처의 파일도 받아 서명만 본다. 사용자의 홈·앱 전용 bin·
+    사용자가 깐 CLI 는 건드리지 않고, 로그인도 하지 않으며, 깐 것은 지운다. 판정은 부른 쪽이 한다 — 종료 코드
+    0 은 "통과"가 아니다."""
+    try:
+        out = os.path.abspath(argv[argv.index(CLI_SIGNATURE_PROBE_FLAG) + 1])
+        into = os.path.abspath(argv[argv.index("--into") + 1])
+    except (ValueError, IndexError):
+        return 2
+    import locale
+    report = {"platform": sys.platform, "frozen": bool(getattr(sys, "frozen", False)),
+              "encoding": locale.getpreferredencoding(False), "results": []}
+    home = os.path.join(into, "home")
+    saved_env, real_exists = dict(os.environ), os.path.exists
+    native = platform.machine()
+    try:
+        os.makedirs(home, exist_ok=True)
+        for key in ("CODEX_HOME", "CLAUDE_PET_DEBUG"):
+            os.environ.pop(key, None)
+        os.environ.update(HOME=home, USERPROFILE=home)
+        if sys.platform == "win32":
+            os.environ.update(LOCALAPPDATA=os.path.join(home, "AppData", "Local"),
+                              APPDATA=os.path.join(home, "AppData", "Roaming"),
+                              PATH=os.path.dirname(_windows_system32("cmd.exe")))
+        else:
+            os.environ["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        os.path.exists = lambda p: not str(p).startswith(_CLI_PROBE_SHARED) and real_exists(p)
+        for provider in CLI_PROVIDERS:
+            for machine in [native] + [m for m in ("arm64", "x86_64") if sys.platform == "darwin" and m != native]:
+                row = {"provider": provider, "machine": machine, "native": machine == native, "version": None,
+                       "ok": False, "kind": None, "detail": None, "others_refused": None, "ran": None,
+                       "run_detail": None, "found": None, "row_before": None, "row_after": None, "signin_data": None}
+                report["results"].append(row)
+                _cli_sign_note.pop(provider, None)
+                final = app_cli_path(provider)
+                try:
+                    if row["native"]:
+                        row["row_before"] = _cli_probe_row(provider)
+                        ok, got = install_cli(provider, machine=machine)
+                        if not ok:
+                            raise CliInstallError(got)
+                        row["version"] = (read_app_cli_meta(provider) or {}).get("version")
+                    else:
+                        info = cli_release_info(provider, _cli_http_get, machine=machine)
+                        row["version"] = info["version"]
+                        got = _install_app_cli(provider, info, _cli_open, None, None)
+                    row["ok"] = True
+                    # 확인이 아무 서명이나 통과시키지 않는지 — 같은 파일을 다른 제공사의 것이라고 물으면 거절해야 한다.
+                    row["others_refused"] = not any(cli_signature_ok(p, got) for p in CLI_PROVIDERS if p != provider)
+                    if row["native"]:
+                        row["found"] = find_cli(provider) == final == got
+                        row["ran"], row["run_detail"] = _cli_probe_run(provider, got, str(row["version"]))
+                        if provider == "gemini":
+                            # Windows 의 자격 증명 관리자는 홈을 바꿔도 이 사용자의 것이다 — 로그인 정보가 보이면
+                            # agy 로 읽지 않는다(그 계정을 건드리지 않는다). 그때 앱이 보일 상태는 "확인 중"이다.
+                            marker = _gemini_login_marker(_gemini_edge_rules())
+                            row["signin_data"] = marker is None or _gemini_marker_logged_in(marker)
+                            if not row["signin_data"]:
+                                fetch_gemini_usage()
+                        row["row_after"] = _cli_probe_row(provider)
+                except CliInstallError as e:
+                    row["kind"] = e.kind
+                except Exception as e:
+                    row["kind"] = type(e).__name__
+                row["detail"] = _cli_sign_note.get(provider)
+                _cli_unlink(final)
+    finally:
+        os.path.exists = real_exists
+        os.environ.clear()
+        os.environ.update(saved_env)
+    try:
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(report, f)
+    except OSError:
+        return 2
+    return 0
+
+
 if __name__ == "__main__":
     apply_config(load_config())
     if CLI_ENV_PROBE_FLAG in sys.argv:
         sys.exit(cli_env_probe_main(sys.argv))
+    elif CLI_SIGNATURE_PROBE_FLAG in sys.argv:
+        sys.exit(cli_signature_probe_main(sys.argv))
     elif "--with-update-lock" in sys.argv:
         # 셸이 인앱 업데이트와 같은 객체로 직렬화하는 통로. 잠금은 파이썬이 들고
         # 셸은 그 안에서 자식으로 돈다 — 이유와 종료 상태는 함수의 docstring 에.

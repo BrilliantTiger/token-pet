@@ -62,6 +62,10 @@ except ImportError:
     from windows.win_core import import_core  # noqa: E402
     claude_pet = import_core()
 
+from temp_sandbox import module_hooks  # noqa: E402
+
+setUpModule, tearDownModule = module_hooks()     # 임시 폴더는 모듈이 끝날 때 지운다(TOK-126)
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "claude_pet.py"
 PORT = ROOT / "windows" / "claude_pet_win.py"
