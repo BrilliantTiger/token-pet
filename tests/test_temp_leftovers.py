@@ -94,6 +94,26 @@ class SandboxHooks(unittest.TestCase):
                 self.assertRegex(text, re.compile(r"^setUpModule, tearDownModule = module_hooks\(\)", re.M))
 
 
+class Workflow(unittest.TestCase):
+    """검사 단계가 스위트 뒤에 있고, 스위트가 쓴 바로 그 임시 폴더를 본다."""
+
+    def setUp(self):
+        text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        self.jobs = dict(re.findall(r"^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1],
+                                    re.M | re.S))
+
+    def test_macos_checks_the_suites_own_temp_folder(self):
+        job = self.jobs["macos"]
+        suite, check = job.index("unittest discover -s tests"), job.index("ci/temp_leftover_check.py")
+        self.assertLess(suite, check)
+        self.assertIn('TMPDIR="$RUNNER_TEMP/tmp"', job[:suite])
+        self.assertIn('ci/temp_leftover_check.py "$RUNNER_TEMP/tmp"', job)
+
+    def test_windows_checks_after_every_test_step(self):
+        job = self.jobs["windows"]
+        self.assertGreater(job.index("ci/temp_leftover_check.py"), job.rindex("unittest discover"))
+
+
 class RealMachineCheck(unittest.TestCase):
     def test_it_removes_only_the_folders_it_made(self):
         check = load_ci("real_machine_check")
