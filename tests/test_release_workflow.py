@@ -159,7 +159,7 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
     def test_every_self_hosted_job_is_guarded(self):
         """pull_request 로 도는 워크플로의 self-hosted 잡은 전부 '같은 저장소의 PR' 조건을 단다.
         조건 없는 잡 하나가 생기면 포크의 코드가 서명 인증서가 있는 기기에서 돈다."""
-        seen = 0
+        seen = set()
         for path in sorted(WORKFLOWS.glob("*.yml")):
             text = path.read_text(encoding="utf-8")
             on = _on_block(text)
@@ -169,13 +169,14 @@ class SelfHostedJobsNeverRunForForks(unittest.TestCase):
             for name, block in _jobs(text).items():
                 if "self-hosted" not in block:
                     continue
-                seen += 1
+                seen.add(f"{path.name}:{name}")
                 cond = re.search(r"if:(.*?)runs-on:", block, re.S)
                 self.assertIsNotNone(cond, f"{path.name}:{name} 에 if: 가 없다")
                 self.assertIn(SAME_REPO_PR, cond.group(1), f"{path.name}:{name}")
                 self.assertNotRegex(cond.group(1), r"event_name == 'pull_request'\s*(\|\||\)?\s*$)",
                                     f"{path.name}:{name} — 조건 없는 pull_request")
-        self.assertEqual(seen, 2, "tests.yml 의 실기기 잡 둘")
+        self.assertEqual(seen, {"tests.yml:macos", "tests.yml:macos-bundle", "tests.yml:real-macos",
+                                "tests.yml:real-windows"})
 
     def test_workflow_run_workflows_have_no_self_hosted_job(self):
         """workflow_run 은 포크 PR 의 실행이 끝났을 때도 깨어난다. 그런 워크플로에 self-hosted 잡이 있으면
