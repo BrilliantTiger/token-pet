@@ -146,6 +146,10 @@ jobs:
           path: ${{ runner.temp }}/gitleaks-report.json
           if-no-files-found: ignore
           retention-days: 14
+      # 우리 PC 러너에서는 작업 폴더에 파일을 남긴 잡을 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
 
   deps:
     runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
@@ -225,6 +229,9 @@ jobs:
           path: ${{ runner.temp }}/trivy.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
 
   sast:
     runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
@@ -326,6 +333,9 @@ jobs:
               print(f"::error file={path},line={line}::semgrep could not read this {shell} step to the end - its rules do not see the rest")
           sys.exit(1 if by["ERROR"] or unread else 0)
           EOF
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
 
   workflows:
     runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
@@ -382,3 +392,6 @@ jobs:
             13|14) echo "::error::zizmor found a medium or high problem in the workflows (exit $code)"; exit 1 ;;
             *) echo "::error::zizmor itself failed (exit $code)"; exit 1 ;;
           esac
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
