@@ -5407,9 +5407,11 @@ class PublishedV141NotesContractTests(unittest.TestCase):
 
 class StagedV142NotesFormatTests(unittest.TestCase):
     """The unpublished v1.4.2 section: CLAUDE.md's format, and what it must say — installing the
-    CLIs from Settings works again on the Mac, the signature check is not looser, a refusal says
-    which kind it was, what to press after updating, and Windows ships the same number.  The
-    behaviour is gated in tests/test_cli_signature_encoding.py and ci/cli_signature_e2e.py."""
+    CLIs from Settings works again on the Mac, the signature check is not looser, what to press
+    after updating, where a clicked session goes and that session alerts are now an off-by-default
+    beta (TOK-127), and Windows ships the same number.  The behaviour is gated in
+    tests/test_cli_signature_encoding.py, ci/cli_signature_e2e.py and
+    tests/test_session_pick_later.py."""
 
     def setUp(self):
         text = RELEASE_NOTES.read_text(encoding="utf-8")
@@ -5475,6 +5477,18 @@ class StagedV142NotesFormatTests(unittest.TestCase):
                 problems.append("the signing requirement is looser than the notes say")
         if not self._bullets(r"업데이트한 뒤.*설치를 다시"):
             problems.append("a bullet must say to press install again after updating")
+        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
+
+    def test_v142_the_session_bullets_match_the_app(self):
+        """Rival: notes that leave out that people who had the alerts on must turn the beta on."""
+        import claude_pet
+        problems: list[str] = []
+        if not self._bullets(r"Orca 프로필.*그 탭으로.*Claude 데스크톱 앱.*Claude 앱으로"):
+            problems.append("a bullet must say where Orca-profile and Claude desktop sessions go")
+        if not self._bullets(r'베타.*기본으로 꺼지니.*쓰던 분도.*"Claude Code 세션 알림 \(Beta\)"를 켜야'):
+            problems.append("a bullet must say the alerts are an off-by-default beta and how to turn it on")
+        if claude_pet.session_alerts_on({"wait_alert": True, "done_alert": True}) != (False, False):
+            problems.append("without the beta switch the alerts must stay off, as the notes say")
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
     def test_v142_windows_ships_the_same_version(self):

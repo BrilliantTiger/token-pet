@@ -102,7 +102,7 @@ class HookPlan(unittest.TestCase):
     def test_windows_command_sends_only_kind_and_session(self):
         cmd = cp.wait_hook_command("done", "win32")
         self.assertIn("UdpClient", cmd)
-        self.assertIn("'tokenpet2 done '+$s+' '+$h+' '+$g+' '+$y", cmd)   # TOK-118: 세션 뒤에 도는 곳
+        self.assertIn('"tokenpet2 done $s $h $g p$y"', cmd)   # TOK-118: 세션 뒤에 도는 곳
         self.assertIn("exit 0", cmd)
         for bad in ("transcript", "cwd", "tool_input", "message"):
             self.assertNotIn(bad, cmd)
@@ -269,9 +269,10 @@ class SettingsEdit(_Tmp):
 
     def test_wanted_is_either_switch(self):
         self.assertFalse(cp.wait_hooks_wanted({}))
-        self.assertTrue(cp.wait_hooks_wanted({"wait_alert": True}))
-        self.assertTrue(cp.wait_hooks_wanted({"done_alert": True}))
-        self.assertFalse(cp.wait_hooks_wanted({"wait_alert": "false", "done_alert": 0}))
+        self.assertTrue(cp.wait_hooks_wanted({"session_beta": True, "wait_alert": True}))
+        self.assertTrue(cp.wait_hooks_wanted({"session_beta": True, "done_alert": True}))
+        self.assertFalse(cp.wait_hooks_wanted({"session_beta": True, "wait_alert": "false", "done_alert": 0}))
+        self.assertFalse(cp.wait_hooks_wanted({"wait_alert": True, "done_alert": True}), "베타가 꺼져 있다(TOK-127)")
 
 
 def _udp():
@@ -505,7 +506,7 @@ class Wiring(unittest.TestCase):
 
     def test_macos_settings_save_uninstall_and_gui(self):
         panel = _func_src(self.MAC, "open_settings")
-        for s in ('t("s_wait_sec")', 't("s_wait_alert")', 't("s_done_alert")', 't("s_wait_note")',
+        for s in ('t("s_wait_sec")', 't("s_wait_alert")', 't("s_done_alert")', 't("s_wait_note"',
                   "wait_hook_preview("):
             self.assertIn(s, panel)
         save = _func_src(self.MAC, "save_settings")
@@ -519,7 +520,7 @@ class Wiring(unittest.TestCase):
 
     def test_windows_settings_save_uninstall_and_window(self):
         src = open(self.WIN, encoding="utf-8").read()
-        for s in ('t("s_wait_alert")', 't("s_done_alert")', 't("s_wait_note")', "cp.wait_hook_preview(",
+        for s in ('t("s_wait_alert")', 't("s_done_alert")', 't("s_wait_note"', "cp.wait_hook_preview(",
                   "cp.WaitBoard(", "cp.start_wait_listener(", "cp.wait_summary_segment(",
                   "cp.WAIT_PEEK_SEC"):
             self.assertIn(s, src)

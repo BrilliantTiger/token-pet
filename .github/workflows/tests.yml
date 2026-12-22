@@ -189,6 +189,8 @@ jobs:
       # 승인 대기·작업 끝 — 짧은 필 글자·말풍선 문구가 들어가는지(Qt 실측), 누르면 그 세션으로 가는 명령 조립(TOK-118).
       - name: Run gating contract — session alerts, bubble and jump
         run: python -m unittest discover -s tests -v -p "test_session_jump.py"
+      - name: Sessions in Orca profiles and the Claude desktop app (TOK-127)
+        run: python -m unittest discover -s tests -v -p "test_session_pick_later.py"
       # 승인 대기 세션의 폴더 이름(TOK-115) — Windows 경로(드라이브 문자, 역슬래시)에서 끝 한 칸을 고른다.
       - name: Run gating contract — waiting-session folder names
         run: python -m unittest discover -s tests -v -p "test_waiting_folder.py"
@@ -237,6 +239,15 @@ jobs:
       # US-ASCII 라, 소스로는 되던 확인이 배포된 앱에서만 죽었다. 받은 것은 임시 폴더에만 두고 지운다.
       - name: Bundle installs the vendors' real CLIs (signature check)
         run: HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp" python3 ci/cli_signature_e2e.py dist/ClaudePet.app/Contents/MacOS/ClaudePet
+      # 실기기 job 이 소스가 아니라 이 앱으로 "누르면 그 세션으로"를 확인한다(TOK-127). 링크·실행 권한은 ditto 가 지킨다.
+      - name: Pack the bundle for the real-machine job
+        run: ditto -c -k --keepParent dist/ClaudePet.app "$RUNNER_TEMP/tp-built-app.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tp-built-app
+          path: ${{runner.temp}}/tp-built-app.zip
+          if-no-files-found: error
+          retention-days: 1
       # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
       # release.sh 는 py2app 로그를 작업 폴더 밖(/tmp)에 쓴다 — 함께 지운다.
       - name: Remove what this job left behind
@@ -269,6 +280,7 @@ jobs:
   # ── 실기기 ───────────────────────────────────────────────────────────────────────────
   real-macos:
     name: Real Mac — installed CLIs, real sign-in
+    needs: macos-bundle
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
@@ -292,9 +304,16 @@ jobs:
       # 세 제공자의 실제 공식 최신 배포를 받아 서명 확인(TOK-122) — 제공사가 서명 팀을 바꾸면 여기가 먼저 빨개진다.
       - name: Vendors' current CLI releases pass the signature check
         run: python3 ci/cli_signature_e2e.py
-      # 누르면 그 세션으로(TOK-120) — 이 기기의 실제 Orca·Terminal·iTerm 에 시험 탭을 띄워 앱 코드로 옮겨 가 본다.
+      # 누르면 그 세션으로(TOK-120·127) — 이 기기의 실제 Orca·Terminal·iTerm·Claude 앱에서, 빌드된 .app 의 코드로 옮겨 가 본다.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tp-built-app
+          path: ${{runner.temp}}/tp-built-app
       - name: Session jump on real terminals
-        run: python3 ci/session_jump_e2e.py
+        run: |
+          ditto -x -k "$RUNNER_TEMP/tp-built-app/tp-built-app.zip" "$RUNNER_TEMP/tp-built-app"
+          bash ci/run_in_app.sh "$RUNNER_TEMP/tp-built-app/ClaudePet.app" ci/session_jump_e2e.py
+          rm -rf "$RUNNER_TEMP/tp-built-app"
       # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
       - name: Remove what this job left behind
         if: always()

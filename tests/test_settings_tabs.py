@@ -69,7 +69,7 @@ class Size(unittest.TestCase):
 class Layout(unittest.TestCase):
     NAMES = ("reset_react", "leftover_alert", "leftover_hours_label", "leftover_hours",
              "leftover_pct_label", "leftover_pct", "usage_bubble", "usage_bubble_mult_label",
-             "usage_bubble_mult", "wait_head", "wait_alert",
+             "usage_bubble_mult", "wait_head", "session_beta", "wait_alert",
              "done_alert", "wait_note", "wait_preview")
 
     def test_tabs(self):

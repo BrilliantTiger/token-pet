@@ -90,6 +90,34 @@ zip 과 설치 파일을 만든다. 그 워크플로는 `vX.Y.Z` 태그(`auto-ta
 찍지 않는다 — `codesign` 과 `notarytool` 이 키체인에서 직접 쓴다. 그래서 러너가 로그인한 사용자의 세션에서
 돌아야 한다는 위 조건은 릴리스에도 그대로 필요하다.
 
+## 잡은 남긴 파일을 스스로 지운다 (TOK-128)
+
+BrilliantTiger 조직 러너의 공통 규칙이다(연규님, 2026-12-22). 잡이 끝났을 때 작업 폴더에 git 이 추적하지 않는 것이
+남아 있으면 — `.gitignore` 에 걸린 `__pycache__`·`dist`·`build` 도 포함해서 — 러너의 job-completed 훅이 목록을 찍고,
+지우고, **그 잡을 실패시킨다.**
+
+통과하는 법: 이 러너에서 도는 모든 잡의 **마지막 단계**에 둔다. `security.yml` 처럼 저장소 변수로 이 러너에 올 수 있는
+잡도 같다. 빠지면 `tests/test_release_workflow.py` 가 실패한다.
+
+```yaml
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
+```
+
+작업 폴더 밖에 만든 것은 훅이 보지 않는다(`RUNNER_TEMP` 는 훅이 비운다). 그런 파일을 만드는 잡은 같은 단계에서 이름을
+적어 지운다 — `release.yml` 의 `mac` 잡이 `/tmp/py2app*.log` 를 그렇게 한다. `git clean` 은 러너가 새로 받은 체크아웃
+안에서만 쓴다. 사람·에이전트의 작업 폴더에서는 여전히 금지다(AGENTS.md §4).
+
+훅의 원본은 `ci/runner-hooks/` 에 있다. 러너는 저장소의 파일을 읽지 않으므로, 원본을 고치면 설치된 자리에도 복사한다:
+
+| 원본 | 러너 | 설치된 자리 |
+| --- | --- | --- |
+| `ci/runner-hooks/job-completed.sh` | `token-pet-mac-1` | `~/actions-runner/token-pet-mac-1/cleanup-after-job.sh` |
+| `ci/runner-hooks/job-completed.ps1` | `token-pet-win-1` | 러너 폴더에 복사(아직 켜지 않았다 — 2026-12-22) |
+
+러너 폴더의 `.env` 에 `ACTIONS_RUNNER_HOOK_JOB_COMPLETED=<설치된 파일의 전체 경로>` 를 적고 러너를 다시 시작하면 켜진다.
+
 ## 잡이 하지 않는 것
 
 브라우저·터미널·로그인 창을 열지 않는다(그 자리는 전부 기록만 하는 대역이다). 로그에는 제공자 이름·
