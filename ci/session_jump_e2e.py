@@ -20,7 +20,8 @@ macOS (서명된 앱처럼 PATH 를 /usr/bin:/bin:/usr/sbin:/sbin 로 줄인 채
 Windows:
   console   conhost 창 둘 → 뒤의 창의 cmd 프로세스 번호로 session_go → 맨 앞 창이 그 콘솔 창인가
 
---app <ClaudePet.app> 이면 그 번들의 파이썬과 번들 안의 claude_pet.py 로 다시 띄워 돈다 — 소스가 아니라 빌드된 앱을 본다.
+ci/run_in_app.sh <ClaudePet.app> ci/session_jump_e2e.py 로 띄우면 그 번들의 파이썬과 번들 안의 claude_pet.py 로 돈다 — 소스가 아니라
+빌드된 앱을 본다. 실기기 job 은 이렇게 돌린다.
 """
 import json
 import os
@@ -33,15 +34,6 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if "--app" in sys.argv:
-    res = os.path.join(os.path.abspath(sys.argv[sys.argv.index("--app") + 1]), "Contents", "Resources")
-    lib = os.path.join(res, "lib")
-    ver = next(n for n in sorted(os.listdir(lib)) if n.startswith("python3."))
-    env = dict(os.environ, TP_E2E_BUNDLE=res, PYTHONHOME=res, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join(
-        [res, os.path.join(lib, ver.replace(".", "") + ".zip"), os.path.join(lib, ver),
-         os.path.join(lib, ver, "lib-dynload"), os.path.join(lib, ver, "site-packages")]))
-    exe = os.path.join(os.path.dirname(res), "MacOS", "python")
-    os.execve(exe, [exe, os.path.abspath(__file__)], env)
 BUNDLE = os.environ.pop("TP_E2E_BUNDLE", None)
 for _k in ("PYTHONHOME", "PYTHONPATH"):
     if BUNDLE:

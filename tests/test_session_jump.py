@@ -360,7 +360,7 @@ class Jump(Lang):
         wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         mac = wf[wf.index("  real-macos:"):wf.index("  real-windows:")]
         win = wf[wf.index("  real-windows:"):]
-        self.assertIn("python3 ci/session_jump_e2e.py --app ", mac)      # TOK-127: 소스가 아니라 빌드된 .app
+        self.assertIn("bash ci/run_in_app.sh ", mac)      # TOK-127: 소스가 아니라 빌드된 .app
         self.assertIn("needs: macos-bundle", mac)
         self.assertIn("python ci/session_jump_e2e.py", win)
 

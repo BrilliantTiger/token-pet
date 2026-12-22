@@ -277,7 +277,7 @@ jobs:
       - name: Session jump on real terminals
         run: |
           ditto -x -k "$RUNNER_TEMP/tp-built-app/tp-built-app.zip" "$RUNNER_TEMP/tp-built-app"
-          python3 ci/session_jump_e2e.py --app "$RUNNER_TEMP/tp-built-app/ClaudePet.app"
+          bash ci/run_in_app.sh "$RUNNER_TEMP/tp-built-app/ClaudePet.app" ci/session_jump_e2e.py
           rm -rf "$RUNNER_TEMP/tp-built-app"
 
   real-windows:
