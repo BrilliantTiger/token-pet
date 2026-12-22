@@ -37,6 +37,7 @@ failure modes are all "cannot check" masquerading as "checked and fine":
 import ast
 import hashlib
 import os
+import pwd
 import platform
 import re
 import shlex
@@ -338,8 +339,11 @@ class EnvironmentIsolationLimitsTests(SandboxedShell):
         env_home, pw_home = r.stdout.split()
         self.assertTrue(env_home.startswith(str(self.td)),
                         f"HOME did not reach the child as sandboxed: {env_home}")
+        # Expected value from the password database, not from `REAL_HOME`: CI runs
+        # this suite with HOME pointed at an empty folder (TOK-122).
+        self.assertNotEqual(pw_home, env_home)
         self.assertEqual(
-            pw_home, str(REAL_HOME),
+            pw_home, pwd.getpwuid(os.getuid()).pw_dir,
             "the password database no longer reports the real home, so the "
             "documented bypass has changed shape - re-examine whether the "
             "environment allow-list is now sufficient on its own")
