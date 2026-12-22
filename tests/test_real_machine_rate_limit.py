@@ -145,12 +145,12 @@ class ConcurrencyTests(unittest.TestCase):
         with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as f:
             text = f.read()
         groups = []
-        for job in ("real-macos", "real-windows"):
+        for job in ("real-macos", "real-windows", "macos", "macos-bundle"):
             block = self.job_block(text, job)
             m = re.search(r"^    concurrency:\n      group: (\S+)\n      cancel-in-progress: false$", block, re.M)
             self.assertIsNotNone(m, "%s has no concurrency group with cancel-in-progress: false" % job)
             groups.append(m.group(1))
-        self.assertNotEqual(groups[0], groups[1], "the two machines are separate runners")
+        self.assertEqual(len(set(groups)), len(groups), "jobs of one run must not share a group — the later one is cancelled")
 
 
 if __name__ == "__main__":

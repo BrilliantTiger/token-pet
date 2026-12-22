@@ -58,6 +58,16 @@ gh api repos/BrilliantTiger/token-pet/actions/permissions/fork-pr-contributor-ap
 
 외부 PR 의 워크플로 실행을 승인하기 전에는 `.github/` 와 `ci/` 의 변경을 본다.
 
+## macOS 의 나머지 두 잡도 이 Mac 에서 돈다 (TOK-122)
+
+`tests.yml` 의 `macos`(전체 스위트)와 `macos-bundle`(서명 없는 .app 빌드)도 `token-pet-mac-1` 에서 돈다 — GitHub 호스트
+macOS 러너가 배정되지 않아 잡이 취소되곤 했다. 조건은 `real-macos` 와 같다. 그래서 포크의 PR 에는 macOS 잡의 결과가 없다.
+
+- 러너가 한 대라 한 실행의 macOS 잡 셋과 `release.yml` 의 `mac` 잡은 차례로 돈다.
+- 기기에 아무것도 깔지 않는다. 아래 릴리스 표의 python.org 파이썬과 그 위의 패키지를 그대로 쓴다.
+- 스위트와 번들 확인의 홈·임시 폴더는 `RUNNER_TEMP` 아래다. 러너가 잡마다 비운다. 작업 폴더는 잡의 마지막
+  단계(`git clean -ffdx`)가 비운다 — 파일을 남긴 잡은 러너의 훅이 실패시킨다.
+
 ## 언제 도는가
 
 같은 저장소의 PR, `main`·`dev` push, `workflow_dispatch`. 포크의 PR 에서는 돌지 않는다. 태그 push 로는 돌지
