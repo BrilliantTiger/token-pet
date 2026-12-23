@@ -41,7 +41,7 @@ export const SHOTS = {
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
   providers: {az: 14, el: 20, fov: 24, frame: 2.7, wide: 3.6, lift: 0.72, look: [0, 0, 0.45], k: 0.04, range: 0.8, wash: 0.66, full: 0.2, from: 0.6, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
-  reset:     {az: 26, el: 12, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
+  reset:     {az: 26, el: 16, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -8, el: 13, fov: 27, frame: 2.15, wide: 3.4, lift: 0.62, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, calm: 0.85, t: {az: 0, wide: 3.75, look: [0.95, 0, -0.55], full: 0.38, from: 0.6}, m: {el: 20, frame: 2.5, wide: 3.5, lift: 0.55}},
   pets:      {az: -22, el: 20, fov: 24, frame: 2.35, wide: 5.1, lift: 0.92, look: [2.25, 0, -1.05], k: 0.046, range: 1.3, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.95, 0, -1.05], wide: 6.0, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 2.4, wide: 5.8, lift: 0.86, look: [2.05, 0, -1.0]}},
@@ -72,7 +72,7 @@ class World {
     const r = this.renderer = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance'});
     if (!r.capabilities.isWebGL2) throw new Error('webgl2');
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(INK.day.bg, 1);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 160);
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(28, 1, 0.3, 160);
     this.tweens = new Tweens(); this.clock = new THREE.Clock(); this.t = 0;
     this.room = new Room(r, this.q, {base: o.sprites, meta: o.meta});
     this.cat = new Cat({tweens: this.tweens, reduced: this.reduced}); this.cat.root.scale.setScalar(SIZE);
@@ -286,6 +286,12 @@ class World {
     const la = a.look || [0, 0, 0], lb = b.look || [0, 0, 0];
     const T = _T.set(at.x + lerp(la[0], lb[0], e), base + mix('lift', 0.7), pz + lerp(la[2], lb[2], e));
     if (j !== i && B.mark.ahead){ const ah = B.mark.ahead * (this.strip ? 0.76 : 1) * sstep(this.strip ? 0.62 : 0.55, 0.82, e); T.x += (B.mark.at[0] - at.x) * ah; T.z += (B.mark.at[1] - at.z) * ah; }
+    // where a part says how far down its slot the cat stands, the place the camera looks at goes up or down until it stands there: in a
+    // short window as in a tall one, what is over it (a lamp) has the room above it, and what lies on the desk in front is left under the picture
+    if (!this.strip){ const sk = lerp(a.sit == null ? 0 : 1, b.sit == null ? 0 : 1, e);
+      if (sk > 0){ const sit = lerp(a.sit == null ? b.sit : a.sit, b.sit == null ? a.sit : b.sit, e), want = Math.min((sit - 0.5) * Rc.h, this.H - 96 - Rc.cy), fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az); let y = T.y;
+        for (let n = 0; n < 2; n++){ const hh = base - y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh); y += (want + (fwd * Math.sin(el) + hh * Math.cos(el)) * pu) / (pu * Math.cos(el)); }
+        T.y = lerp(T.y, y, sk); } }
     if (this.strip && py - base > 0.4) T.y += (py - base - 0.4) * 0.7;   // the strip is low: it goes up with a high jump, so the cat's head stays in it
     // in the strip its line stands over its head, under the header: the picture sits low enough to leave two lines' room there
     if (this.strip){ const over = s => s.bubble === undefined ? 1 : 0, hk = lerp(over(a), over(b), e);
@@ -318,7 +324,7 @@ class World {
     // in the strip, where the page reads the release notes, the camera stands by the screen's near corner: the pet on the screen has
     // strolled to its far side (on a wide page that side is behind the words, so there it stays at home)
     room.walk.home = this.strip && (w.releases || 0) > 0.5 ? -1.9 : 2.42; room.walk.snap = this.reduced;
-    room.update(this.t, this.night, this.lamp, dt, w.download || 0); this.scene.environmentIntensity = room.envIntensity;
+    room.update(this.t, this.night, this.lamp, dt, w.download || 0, mix('low', 0)); this.scene.environmentIntensity = room.envIntensity;
     const shot = e < 0.5 ? a : b;
     this.rings.group.position.set(px, base, pz); this.rings.setMode(shot.rings || 'off'); { const v = w.usage || 0; this.rings.live = this.reduced || (v > 0.62 ? true : v < 0.4 ? false : this.rings.live); } this.rings.update(dt, this.t, this.night, Math.atan2(cam.position.x - px, cam.position.z - pz), this.reduced);
     this.props.boxDrop = B.key === 'download' ? (j === i ? 1 : clamp((e - 0.68) / 0.2, 0, 1)) : 0;   // the box comes down ahead of the cat, in the last stretch of its way there, and lands as it gets ready to jump

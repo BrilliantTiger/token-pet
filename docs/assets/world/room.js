@@ -60,6 +60,8 @@ function gobo(){
     const soft = (blur, col, draw) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.shadowOffsetX = w * 2; g.fillStyle = col; g.translate(-w * 2, 0); draw(); g.restore(); };
     const u0 = -2.3, v0 = -3.1, pw = 3.1, ph = 3.4, gap = 0.56;
     soft(9, '#fff', () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(v0 + r * (ph + gap) + ph), pw * S, ph * S); });
+    // a second window, higher and further along: its light lands on the wall behind the desk and nowhere on the desk itself
+    soft(14, 'rgba(255,255,255,0.65)', () => { for (let r = 0; r < 2; r++) for (let c = -2; c <= -1; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(2.2 + r * (ph + gap) + ph), pw * S, ph * S); });
     const R = rng(23);   // leaves: a branch across the lower left pane
     soft(9, '#000', () => { for (let i = 0; i < 16; i++){ const u = u0 - 0.4 + R() * 3.6, v = v0 + 0.4 + R() * 3.4, a = R() * TAU, l = 0.5 + R() * 0.5; g.save(); g.translate(X(u), Y(v)); g.rotate(a); g.beginPath(); g.ellipse(0, 0, l * S, l * 0.36 * S, 0, 0, TAU); g.fill(); g.restore(); } });
   }, {srgb: false, mip: false, aniso: 1});
@@ -142,7 +144,7 @@ export class Room {
       add(head, panel(MONITOR.w + 0.2, MONITOR.h + 0.2, 0.18, 0.1, 0.03), M.graphite);
       const scr = this.screen = new THREE.Mesh(new THREE.PlaneGeometry(MONITOR.w, MONITOR.h), M.screen); scr.position.z = 0.092; head.add(scr);
       // after dark the desktop is the dark one
-      const scrN = this.screenNight = new THREE.Mesh(scr.geometry, new THREE.MeshBasicMaterial({map: screenDark, toneMapped: false, transparent: true, opacity: 0, depthWrite: false})); scrN.position.z = 0.0925; scrN.renderOrder = 1; head.add(scrN);
+      const scrN = this.screenNight = new THREE.Mesh(scr.geometry, new THREE.MeshBasicMaterial({map: screenDark, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); scrN.position.z = 0.096; scrN.renderOrder = 1; head.add(scrN);   // clear of the day one at any distance: a hair's gap is lost to the depth buffer from across the room
       shade(2.5, 1.7, 0.42, 0.5, 0.5, MONITOR.x, 0, MONITOR.z + 0.1);
       // the app's own pet, as it is on a real screen: the drawn one, with its pill
       const sheet = this.sheet = new THREE.TextureLoader().load(base + 'cat.webp', () => { this.screenPet.visible = true; arrived(); }); sheet.colorSpace = THREE.SRGBColorSpace; sheet.repeat.set(1 / 8, 1 / 6); sheet.offset.set(0, 5 / 6);
@@ -229,13 +231,14 @@ export class Room {
   }
   // far: how much the picture is about the far end of the desk, which neither the lamp nor the screen reaches. By night the room's
   // own light is let in a little more there, so that what stands in it still has a form.
-  update(t, night, lampOn, dt = 0, far = 0){
-    const L = clamp(lampOn, 0, 1.6) * night, M = this.mats;
-    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
-    this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
+  // low: how much of the room's own light by night is taken away, where a lamp is what lights the picture
+  update(t, night, lampOn, dt = 0, far = 0, low = 0){
+    const L = clamp(lampOn, 0, 1.6) * night, M = this.mats, q = clamp(low, 0, 1) * night;
+    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night) * (1 - 0.75 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
+    this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night) * (1 - 0.6 * q); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 72; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
-    this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
-    this.envIntensity = lerp(0.6, 0.13, night); this.bg.copy(C.bgD).lerp(C.bgN, night);
+    this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
+    this.envIntensity = lerp(0.6, 0.13, night) * (1 - 0.5 * q); this.bg.copy(C.bgD).lerp(C.bgN, night);
     this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
     // does, and it may be sent to stand somewhere else along that edge (home), which it walks to as well
