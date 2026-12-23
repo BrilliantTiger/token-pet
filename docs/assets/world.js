@@ -53,6 +53,10 @@ export const SHOTS = {
 };
 export const DEV = {world: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
+// The opening is the room's: it is seen from wall to wall, and then the first words are laid over it. len: how long the camera takes to come in (seconds);
+// words: when their ground starts to come in, ground: by when it lies there; slide: from when to when the picture goes from the middle of the window to
+// its slot; hello: when the cat, which was watching the screen, has turned round and waves
+const OPEN = {len: 3.2, words: 1.25, ground: 2.15, slide: [0.6, 2.05], hello: 1.65};
 // Past the last part the page goes on (questions, a word of thanks, the foot). The picture does not leave with its part: it
 // stays, low on the side away from the words, and the camera comes round for a last look at the cat in its box.
 // w, h: the most of the window it takes; span: half the width of what must stay clear of the words (the box with its flaps
@@ -89,7 +93,7 @@ class World {
     this.slots = []; this.spans = []; this.exact = 0; this.smooth = 0; this.active = -1; this.dirty = true; this.at = {x: 0, z: 0, heading: 0};
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.cx0 = 0; this.cy0 = 0;
-    this.intro = this.reduced ? 1 : 0; this.fade = this.reduced ? 0 : 1; this.started = false;
+    this.intro = this.reduced ? 1 : 0; this.introL = this.intro; this.opened = false; this.wordsOut = !!o.open; this.fade = this.reduced ? 0 : 1; this.started = false;
     this.term = {i: -1, w: 0}; this.roam = {on: true, x: 0, dir: 1, pause: 0.6}; this.petScale = 1; this.burn = 0; this.wantBurn = false; this.petKey = 'cat';
     this.ray = new THREE.Raycaster(); this.dpr = 1; this.slow = 0; this.quick = 0; this.frames = 0; this.steps = 0; this.backAfter = 300; this.grace = 0; this.glow = this.q.bloom; this.blink = 0;
     this.W = 1; this.H = 1; this.strip = false; this.hud = 60; this.resize();
@@ -121,9 +125,11 @@ class World {
     try { const r = this.renderer; if (typeof r.compileAsync === 'function'){ r.setRenderTarget(this.post.scene); r.compileAsync(this.scene, this.camera).catch(() => {}); r.setRenderTarget(null); } } catch (e) {}
     this.raf = requestAnimationFrame(this.loop);
     // the opening: the cat is watching the screen; the camera comes in, it turns round and says hello
-    if (!this.reduced){ this.tweens.add(2.3, k => { this.intro = k; }, ease.out5); this.tweens.add(0.9, k => { this.fade = 1 - k; }, ease.out3);
-      this.tweens.add(1.25, () => {}, ease.lin, () => { if (this.alive && this.exact < 0.3) this.cat.hello(); }); }
+    if (!this.reduced){ this.tweens.add(OPEN.len, k => { this.introL = k; this.intro = sstep(0, 1, k); }, ease.lin); this.tweens.add(0.9, k => { this.fade = 1 - k; }, ease.out3);
+      this.tweens.add(OPEN.hello, () => {}, ease.lin, () => { if (!this.alive) return; if (this.exact < 0.3) this.cat.hello(); if (this.o.onHello) this.o.onHello(); }); }
   }
+  words(){ if (this.opened) return; this.opened = true; if (this.o.onOpen) this.o.onOpen(); }   // the page may bring its first words out
+  openNow(){ if (this.rush == null) this.rush = this.introL; this.opened = true; this.dirty = true; }   // the page has brought them out without waiting (a slow machine): their ground comes at once
   first(){ if (this.shown) return; this.shown = true; if (this.o.onReady) this.o.onReady(); }   // the first frame is on screen (or there is nothing to draw)
   // how sharp this window is drawn: the screen's own ratio, what the device is good for, a budget of pixels, less what the governor took
   dprFor(w, h){ const cap = clamp(Math.min(devicePixelRatio || 1, this.q.dpr, Math.sqrt(this.q.pixels / Math.max(1, w * h))), 0.75, 3), floor = Math.min(cap, 1);
@@ -219,7 +225,7 @@ class World {
     if (this.reduced && !this.dirty && !busy) return;
     const n = this.slots.length; if (!n) return;
     const cr = this.canvas.getBoundingClientRect(); this.cx0 = cr.left; this.cy0 = cr.top;
-    if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); this.dropFloor(); } this.first(); return; }   // the strip has scrolled out with the page
+    if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); this.dropFloor(); } this.words(); this.first(); return; }   // the strip has scrolled out with the page
     this.away = false; this.dirty = false; this.t += this.reduced ? 0 : dt; this.tweens.update(dt);
     // a jump across the page (a link to a part far away, a dragged scrollbar) is a cut: the world lands just short of the place, behind a blink of the page's own colour
     if (!this.reduced && Math.abs(this.exact - this.smooth) > 1.5){ this.smooth = this.exact - Math.sign(this.exact - this.smooth) * 0.5;
@@ -227,6 +233,12 @@ class World {
     const prev = this.smooth; this.smooth = this.reduced ? this.exact : damp(this.smooth, this.exact, 4.6, dt); if (Math.abs(this.smooth - this.exact) < 1e-4) this.smooth = this.exact;
     const i = clamp(Math.floor(this.smooth), 0, n - 1), j = Math.min(n - 1, i + 1), f = j === i ? 0 : this.smooth - i, e = sstep(EDGE[0], EDGE[1], f);
     const A = this.slots[i], B = this.slots[j], a = this.strip ? A.shotM : A.shotN, b = this.strip ? B.shotM : B.shotN, mix0 = (k, d) => lerp(a[k] == null ? d : a[k], b[k] == null ? d : b[k], e);
+    // the opening: how far the first words' ground has come in over the room. It is there at once where the page shows its words already, where the page is
+    // not at its top, and as soon as it is moved; the page is told when it starts to come, for that is when its words do (a capture may hold the moment: introAt)
+    if (this.introAt != null){ this.introL = clamp(this.introAt / OPEN.len, 0, 1); this.intro = sstep(0, 1, this.introL); }
+    const moved = Math.max(sstep(0.012, 0.1, this.smooth), this.rush == null ? 0 : sstep(0, 0.1, this.introL - this.rush + 1e-4)), held = !(this.reduced || this.wordsOut), op = held ? Math.max(sstep(OPEN.words / OPEN.len, OPEN.ground / OPEN.len, this.introL), moved) : 1;
+    const slide = held ? Math.max(sstep(OPEN.slide[0] / OPEN.len, OPEN.slide[1] / OPEN.len, this.introL), moved) : 1;
+    if (op > 0 || (this.strip && this.introL > 0.14)) this.words();   // (under the strip the words are not over the room, and do not wait for it)
     // after the last part: how far the page has pushed that part's picture out of its place, of the way to the page's end
     let push = 0, tail = 0, asked = 0; if (!this.strip && this.smooth > n - 1.02){ const L = this.slots[n - 1]; push = Math.max(0, L.stick - L.stage.getBoundingClientRect().top); const room = this.maxY - (scrollY - push); tail = room > 200 ? clamp(push / room, 0, 1) : 0;
       if (this.faq) asked = clamp((this.H * 0.96 - this.faq.getBoundingClientRect().top) / (this.H * 0.36), 0, 1); }   // the questions under the last part's words run wider than those words did
@@ -257,7 +269,7 @@ class World {
     if (H){ const k = (e - H.a) / (H.b - H.a); base = lerp(H.y0, H.y1, k); py = base + H.h * 4 * k * (1 - k); air = Math.sin(k * Math.PI) * clamp(H.h / 1.2, 0.3, 1); }   // a small hop is a small gesture
     const went = Math.hypot(px - pos.x, pz - pos.z) / Math.max(dt, 1e-3), size = SIZE * lerp(1, this.petScale, sstep(0.5, 0.9, ww));
     pos.set(px, py, pz); cat.root.scale.setScalar(size); cat.airExt = air;
-    const opening = this.intro < 0.42 && this.exact < 0.3;
+    const opening = this.intro < 0.34 && this.exact < 0.3;
     if (moving && air < 0.05) cat.go(clamp(went * 0.42, 0.35, 3.2), speed > 0 ? at.heading : at.heading + Math.PI, went);
     else if (walking && ro.pause <= 0) cat.go(0.85, ro.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     else { cat.go(0); if (opening) cat.face(Math.PI - 0.45); else if (!moving && (e < 0.03 || e > 0.97)) cat.face((e < 0.5 ? A : B).mark.face); }
@@ -274,6 +286,7 @@ class World {
     // where the two slots are on opposite sides of the page, the crossing happens in the middle of the way
     Rc.cx = lerp(fa.left + fa.width / 2, fb.left + fb.width / 2, cross) - cr.left; Rc.cy = lerp(fa.top + fa.height / 2, fb.top + fb.height / 2, e) - cr.top;
     Rc.w = lerp(fa.width, fb.width, e); Rc.h = lerp(fa.height, fb.height, e);
+    if (slide < 1) Rc.cx = lerp(this.W / 2, Rc.cx, slide);   // (in the opening the picture is in the middle of the window, and goes to its slot as the words come)
     // while the world is still catching up with the page, the slots it measures may be far off screen: it stays in view
     const late = sstep(0.3, 0.8, Math.abs(this.exact - this.smooth));
     if (late > 0){ Rc.cx = lerp(Rc.cx, clamp(Rc.cx, this.W * 0.22, this.W * 0.78), late); Rc.cy = lerp(Rc.cy, clamp(Rc.cy, this.H * 0.3, this.H * 0.7), late); }
@@ -348,6 +361,9 @@ class World {
       o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = Math.max(v('wash', 0.45), this.fold ? v('fw', 0) : 0) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
     WL[2] = WL[3] = WL[4] = WL[5] = 0; WR[2] = WR[3] = WR[4] = WR[5] = 0;
     if (sa === sb) lay(sa, null, 1); else { const out = 1 - sstep(0.35, 0.88, e), inn = sstep(0.12, 0.65, e); lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }   // the words that leave keep their ground until they have gone, and the ones that come find theirs laid
+    // in the opening that ground is drawn over the room from its own edge of the window
+    if (op < 1){ const ext = lerp(0.3, 1, sstep(0, 1, op)), al = sstep(0, 0.7, op); WL[0] *= ext; WL[1] *= ext; WR[0] = 1 - (1 - WR[0]) * ext; WR[1] = 1 - (1 - WR[1]) * ext;
+      for (let n = 2; n < 6; n++){ WL[n] *= al; WR[n] *= al; } }
     // and that ground goes with the words: it reaches from where they begin to where they end, so the picture is clear again where they have gone by and where they
     // have not come yet. Words at rest have it from the top of the picture to its foot, as before; at the page's end the words are not a part's, and it is whole
     { const bd = this._bd, H = this.H, whole = this.strip ? 1 : Math.max(ok, qk); bd[0] = bd[2] = 2; bd[1] = bd[3] = -1;

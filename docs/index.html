@@ -666,7 +666,7 @@ footer small{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--mut
   padding:10px max(18px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   background:color-mix(in srgb, var(--panel) 94%, transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);color:var(--ink2);font-size:13px;line-height:1.45}
 .js .notice{transform:translateY(102%);transition:transform .6s var(--ease) .9s}
-.js.ready .notice{transform:none}
+.js.opened .notice{transform:none}
 .notice[hidden]{display:none}
 .notice p{margin:0;max-width:76ch;color:var(--ink2)}
 .notice a{color:var(--ink)}
@@ -678,6 +678,8 @@ footer small{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--mut
 .js .rv.in{opacity:1;transform:none}
 .js h1 .ln,.js .hero .rv0{opacity:0;transform:translateY(.35em);transition:opacity .9s var(--ease), transform .9s var(--ease);transition-delay:calc(var(--d, 0) * 90ms + 60ms)}
 .js.ready h1 .ln,.js.ready .hero .rv0{opacity:1;transform:none}
+/* with the room, the first screen is the room's: its words come in once the room has been seen (.opened: the room gives the sign) */
+.js.world:not(.opened) h1 .ln,.js.world:not(.opened) .hero .rv0{opacity:0;transform:translateY(.35em)}
 /* if the script never gets to lift the veil, the words it was holding back come out with it */
 .js.loading h1 .ln,.js.loading .hero .rv0,.js.loading .rv{animation:rv-bail .6s linear 7s forwards}
 @keyframes rv-bail{to{opacity:1;transform:none}}
@@ -2570,6 +2572,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
 
   // the part of the page in view is where the pet stands: the world says which; without it, the slot nearest the middle
   const spoke = {}, stepLinks = [...document.querySelectorAll("#steps a")];
+  // the opening (below): are the first words out, is a room on its way, is the room's pet still to turn round and wave, and what the pet says when it has
+  let wordsOut = false, roomComing = false, helloDue = !REDUCED, helloWaits = null;
+  const helloNow = wait => { helloDue = false; const f = helloWaits; helloWaits = null; if (f) setTimeout(f, wait); };
   function enter(slot){
     if (!slot || active === slot) return;
     active = slot;
@@ -2583,10 +2588,12 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     if (slot.key === "alerts") startAlerts(); else stopAlerts();
     runReset(slot.key === "reset");
     const key = slot.key;
-    if (key !== "alerts" && !spoke[key] && I18N.en["lines." + key]) setTimeout(() => {   // at the alerts the bubble is the demo's own
+    const speak = () => {
       if (!active || active.key !== key || bubbleAct || spoke[key]) return;
+      if (key === "hero" && helloDue){ helloWaits = speak; return; }   // in the opening the pet's first line waits until the room's pet has turned round and waves
       spoke[key] = true; rigPlay("waving"); say(() => L("lines." + key, {ver: latestTag}));
-    }, key === "hero" ? 1500 : 750);
+    };
+    if (key !== "alerts" && !spoke[key] && I18N.en["lines." + key]) setTimeout(speak, key === "hero" ? 1500 : 750);   // at the alerts the bubble is the demo's own
     else if (key === "download") setTimeout(() => { if (active && active.key === key) rigPlay("waving"); }, 600);
   }
   function pickSlot(){
@@ -2600,10 +2607,16 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   // ── the loader: a ring that fills as the pieces arrive (the fonts, the 3D code, the pet's drawings), then lifts ──
   const veil = $("veil"); let unveiled = false;
   function veilTo(p){ if (unveiled) return; veil.style.setProperty("--p", p); }
+  // With the room, the first screen is the room's: the words wait until it has been seen, and the room says when (if it never does, they come anyway).
+  // Without it they come with the page.
+  function openWords(){
+    if (wordsOut) return; wordsOut = true;
+    root.classList.add("opened"); setTimeout(openPill, REDUCED ? 0 : stage ? 1100 : 250);
+  }
   function unveil(){
     if (unveiled) return; veilTo(100); unveiled = true;
     root.classList.add("ready"); veil.classList.add("out"); setTimeout(() => root.classList.remove("loading"), 750);
-    setTimeout(openPill, REDUCED ? 0 : 250);
+    if (stage || roomComing) setTimeout(() => { if (!wordsOut && stage && stage.openNow) stage.openNow(); openWords(); }, 3400); else openWords();
   }
   setTimeout(unveil, 5000); // a slow network does not hold the page back: the flat pets stand in until the world arrives
 
@@ -2624,10 +2637,11 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   }
   // the world is gone (no WebGL, a lost context, a file that did not load): the page lays its own pieces out again
   function dropStage(){
-    stage = null; root.classList.remove("world", "world-press"); delete root.dataset.tone;
+    stage = null; roomComing = false; root.classList.remove("world", "world-press"); delete root.dataset.tone;
     for (const el of [hit, bubble, ...ringEls, ...SLOTS.map(s => s.pill)]) if (el){ el.removeAttribute("style"); el.classList.remove("on", "away"); }
     const was = active; active = null; pickSlot(); if (!active && was) enter(was);
-    unveil(); overNight();
+    unveil(); openWords(); overNight();
+    helloNow(600);
   }
   async function boot3d(){
     let mod = null, meta = null;
@@ -2641,8 +2655,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       // unless the reader has moved on since.
       again = named && Math.abs(scrollY - named.y) < 2 ? named.sec : null; named = null;
       root.classList.add("world"); // the canvas needs its size before the world reads it
-      stage = mod.createStage($("stage3d"), {dark: isDark(), pet, meta, reducedMotion: REDUCED, sprites: "assets/sprites/",
-        overlay: {hit, bubble, labels: ringEls}, onError: dropStage, onReady: unveil,
+      roomComing = true;
+      stage = mod.createStage($("stage3d"), {dark: isDark(), pet, meta, reducedMotion: REDUCED, sprites: "assets/sprites/", open: wordsOut,
+        overlay: {hit, bubble, labels: ringEls}, onError: dropStage, onReady: unveil, onOpen: openWords, onHello: () => helloNow(0),
         onChapter: key => enter(slotBy[key]),
         onTone: night => { if (night) root.dataset.tone = "dark"; else delete root.dataset.tone; },
         onFloor: css => { root.classList.toggle("floor-live", !!css); document.body.style.backgroundColor = css; },
