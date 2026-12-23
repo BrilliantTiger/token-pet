@@ -590,6 +590,12 @@ html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets
 .rel-list{list-style:none;margin:0;padding:0;--latest:"Latest"}
 .rel{display:grid;grid-template-columns:156px 1fr;gap:8px 24px;padding:26px 0;border-top:1px solid var(--line)}
 .rel:last-child{border-bottom:1px solid var(--line)}
+/* the three newest releases are what is new: the older ones are folded away until they are asked for (the script folds them, so with no script they are all there) */
+.rel-list.fold > .rel:nth-child(n+4){display:none}
+.rel-list.fold > .rel:nth-child(3){border-bottom:1px solid var(--line)}
+.rel-older{margin-top:24px;padding:0 0 5px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;cursor:pointer}
+.rel-older[hidden]{display:none}
+.rel-older:hover .arr{transform:translateY(2px)}
 .rel-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .rel-tag{font:650 22px/1 var(--font-mono);letter-spacing:-.04em;text-decoration:none;color:var(--ink)}
 .rel-tag:hover{color:var(--accent)}
@@ -911,6 +917,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#979285;--line:r
 @media (min-width: 821px){
   .world .window,.world .trio,.world .ch .controls,.world .ch .plat{background:color-mix(in srgb, var(--raised) 78%, transparent);box-shadow:none}
   .world .window .wb{display:none}
+  /* what is under a sheet is softened by the picture's own lens; where that lens is not run, the sheet lets less through */
+  .world-plain .window,.world-plain .trio,.world-plain .ch .controls,.world-plain .ch .plat{background:color-mix(in srgb, var(--raised) 93%, transparent)}
 }
 .world .trio .tryit{border:0;border-radius:0;background:none}
 .world .trio .tryit + .tryit{border-top:1px solid var(--line2)}
@@ -1536,6 +1544,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
         </li>
       </ol>
 <!-- releases:end -->
+      <button type="button" class="textlink rel-older" id="relOlder" aria-controls="relList" aria-expanded="false" hidden><span id="relOlderTx"></span><span class="arr" aria-hidden="true">↓</span></button>
     </div>
     </div>
     <div class="stagecol">
@@ -1840,6 +1849,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "rel.more": "+{n} more on GitHub",
     "lines.alerts": ["When a session is waiting for you, I’ll say so."],
     "rel.see": "Read the notes on GitHub",
+    "rel.older": "Older releases ({n})",
     "lines.connect": ["No terminal needed.", "Tick the AIs you use and I’ll walk you from install to sign-in."],
     "lines.releases": ["This list follows GitHub Releases on its own."],
     "alerts.sWork": "working"
@@ -2042,6 +2052,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "rel.more": "GitHub에서 {n}개 더 보기",
     "lines.alerts": ["세션이 너를 기다리면 내가 말해 줄게."],
     "rel.see": "GitHub에서 보기",
+    "rel.older": "이전 릴리스 {n}개 더 보기",
     "lines.connect": ["터미널은 안 열어도 돼.", "쓰는 AI만 골라 두면 설치부터 로그인까지 내가 안내할게."],
     "lines.releases": ["이 목록은 GitHub 릴리스를 알아서 따라가."],
     "alerts.sWork": "작업 중"
@@ -2244,6 +2255,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "rel.more": "GitHub でほか {n} 件を見る",
     "lines.alerts": ["セッションがあなたを待っていたら、お知らせしますね。"],
     "rel.see": "GitHub で読む",
+    "rel.older": "以前のリリース（{n} 件）を表示",
     "lines.connect": ["ターミナルは開かなくていいよ。", "使うAIを選べば、インストールからログインまで案内するね。"],
     "lines.releases": ["この一覧は GitHub のリリースに自動で合わせているよ。"],
     "alerts.sWork": "作業中"
@@ -2446,6 +2458,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "rel.more": "+{n} más en GitHub",
     "lines.alerts": ["Si una sesión te está esperando, yo te aviso."],
     "rel.see": "Leer las notas en GitHub",
+    "rel.older": "Versiones anteriores ({n})",
     "lines.connect": ["No hace falta abrir la terminal.", "Marca las IA que usas y te guío de la instalación al inicio de sesión."],
     "lines.releases": ["Esta lista sigue por sí sola las versiones de GitHub."],
     "alerts.sWork": "trabajando"
@@ -2608,6 +2621,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     const speak = () => {
       if (!active || active.key !== key || bubbleAct || spoke[key]) return;
       if (key === "hero" && helloDue){ helloWaits = speak; return; }   // in the opening the pet's first line waits until the room's pet has turned round and waves
+      if (key === "download" && stage && !REDUCED && !stage.boxDown()){ setTimeout(speak, 240); return; }   // the last line is about the box: it waits until the box is there
       spoke[key] = true; rigPlay("waving"); say(() => L("lines." + key, {ver: latestTag}));
     };
     if (key !== "alerts" && !spoke[key] && I18N.en["lines." + key]) setTimeout(speak, key === "hero" ? 1500 : 750);   // at the alerts the bubble is the demo's own
@@ -2898,6 +2912,10 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   document.querySelectorAll(".chiprow").forEach(a => { const offer = on => () => { if (stage) stage.offerBox(on); };
     a.addEventListener("pointerenter", offer(true)); a.addEventListener("pointerleave", offer(false)); a.addEventListener("focus", offer(true)); a.addEventListener("blur", offer(false));
     a.addEventListener("click", () => { if (stage) stage.takeBox(); }); });
+// a control under the pointer or in focus is its thing on the desk as well: the key gives, the lever leans, the stand comes up, the session's window comes forward, and the cat looks at it
+const previews = (sel, kind, key) => [...document.querySelectorAll(sel)].forEach((el, i) => { const on = () => { if (stage) stage.preview(kind, key(el, i)); }, off = () => { if (stage) stage.preview(null); };
+  el.addEventListener("pointerenter", on); el.addEventListener("pointerleave", off); el.addEventListener("focusin", on); el.addEventListener("focusout", off); });
+previews("#provToggles .tog", "provider", el => el.dataset.prov); previews("#aiWin .ai", "link", el => el.dataset.ai); previews("#gallery .card", "pet", el => el.dataset.pet); previews("#deck .term", "term", (el, i) => i);
   $("petSize").addEventListener("input", e => { const v = +e.target.value;
     sizer.el.style.transform = "translateX(-50%) scale(" + (v / 100) + ")"; $("petSizeOut").textContent = v + "%"; if (stage) stage.setPetScale(v / 100); });
   if (!REDUCED) setInterval(() => { if (document.hidden || stage || !artOn || hiArt.classList.contains("live")) return;
@@ -3011,7 +3029,13 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     let fmt = null; try { fmt = new Intl.DateTimeFormat(LOCALE[lang] || lang, {year: "numeric", month: "short", day: "numeric", timeZone: "UTC"}); } catch (e) {}
     relList.querySelectorAll("time[datetime]").forEach(el => { const d = new Date(el.getAttribute("datetime") + "T00:00:00Z"); if (fmt && !isNaN(d)) el.textContent = fmt.format(d); });
     relList.querySelectorAll(".rel-more a").forEach(el => { el.textContent = el.dataset.n === "0" ? t("rel.see") : t("rel.more", {n: el.dataset.n}); });
+    foldReleases();
   }
+  // the three newest releases are what is new: the older ones are folded away until they are asked for (three: the number is in the stylesheet too)
+  const REL_SHOW = 3, relOlder = $("relOlder"); let relOpen = false;
+  function foldReleases(){ if (!relList || !relOlder) return; const n = relList.querySelectorAll(".rel").length - REL_SHOW, fold = !relOpen && n > 0;
+    relList.classList.toggle("fold", fold); relOlder.hidden = !fold; if (fold) $("relOlderTx").textContent = t("rel.older", {n}); }
+  if (relOlder) relOlder.addEventListener("click", () => { relOpen = true; foldReleases(); const li = relList.querySelectorAll(".rel")[REL_SHOW], a = li && li.querySelector(".rel-tag"); if (a) a.focus({preventScroll: true}); if (stage) stage.wake(); });
   // the printer on the desk prints the release that is being read: the one that lies across the reading line (a little above the
   // middle of the window; lower where the picture is a strip along the top and the words run under it)
   let relWatch = null, relLine = "", relT = 0;
