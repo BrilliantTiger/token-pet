@@ -1102,6 +1102,13 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 }
 /* the two long walks across the desk get the scroll to match, so the cat crosses at a run and not at a slide; while it does, the room has the screen to itself */
 @media (min-width: 821px) and (prefers-reduced-motion: no-preference){ .world #alerts,.world #download{margin-top:36vh} }
+/* the picture stays under the page's foot, so the rule that closed the page off from it goes */
+@media (min-width: 821px){
+  .world footer{border-top-color:transparent}
+  /* and its words keep to the left, whatever the language, so that the cat has the corner to itself */
+  .world footer h2,.world footer .links,.world footer small{max-width:calc(68vw - (100vw - 100%) / 2)}
+  .world footer h2{width:fit-content}
+}
 /* a phone: the copy's parts are the column's own items there, and the chip is the one that keeps its own width */
 @media (max-width: 820px){ .newchip{align-self:flex-start} }
 @media (max-width: 560px){ .feats > div{grid-template-columns:104px minmax(0, 1fr);gap:12px} }
