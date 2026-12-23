@@ -1,6 +1,6 @@
 """TOK-133 — the page answers every thing on the desk, and says every line in every language.
 
-Two lists are each written in two places, and only a reader could notice when they parted:
+Three lists are each written in two places, and only a reader could notice when they parted:
 
 * The 3D world marks the things on the desk that answer a press (``userData.pick = {kind: ...}`` in
   ``docs/assets/world/``) and calls ``on[kind]`` in the page.  When the printer became such a thing
@@ -8,10 +8,14 @@ Two lists are each written in two places, and only a reader could notice when th
   the release notes beside it.  No test noticed.
 * The page's words are four tables (en, ko, ja, es).  A line added to one and forgotten in another
   shows as its bare key (``say.touch``) in that language only — the ones the team reads least.
+* The page tells the world what to do by name (``stage.setAsk(true)``), in places only if the world
+  can (``stage.setAsk && ...``, for a world that is not up yet).  A name the world's class no longer
+  has is then never called, and nothing says so: the cat just stops turning to the reader.
 
 What these hold:
 
 * every kind of thing the world lets a reader press has an entry in the page's ``on`` table;
+* every name the page calls on the world is a method of the world's class;
 * the four tables hold the same keys, and a key is a list of lines in all of them or in none
   (``t()`` answers a list with the key itself);
 * every key the markup (``data-i18n``, ``data-i18n-attr``) or the script (``t("...")``, ``L("...")``)
@@ -31,6 +35,8 @@ MODULES = [DOCS / "assets" / "world.js", *sorted((DOCS / "assets" / "world").glo
 LANGS = ("en", "ko", "ja", "es")
 PICK = re.compile(r"pick\s*=\s*\{\s*kind:\s*'(\w+)'")
 ASKED = re.compile(r'\b(?:t|L)\("([a-z][\w.-]*)"\s*(\+?)')
+TOLD = re.compile(r"\bstage\.(\w+)\(")
+METHOD = re.compile(r"^  (\w+)\([^)]*\)\s*\{", re.M)   # a method of the world's class: two spaces in, its name, its brace
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 
@@ -88,6 +94,13 @@ class DeskAndPage(unittest.TestCase):
         handlers = _handlers(HTML)
         for kind in sorted(kinds):
             self.assertIn(kind, handlers, f"the desk's '{kind}' answers a press, the page's on-table has no '{kind}'")
+
+    def test_everything_the_page_tells_the_world_is_something_the_world_does(self):
+        told = set(TOLD.findall(HTML))
+        does = set(METHOD.findall(MODULES[0].read_text(encoding="utf-8")))
+        self.assertGreater(len(told), 10, "no calls on the world found: the pattern no longer reads the page")
+        self.assertGreater(len(does), 20, "no methods found: the pattern no longer reads the world's class")
+        self.assertEqual(sorted(told - does), [], "the page calls these on the world, and its class has no such method")
 
 
 class Words(unittest.TestCase):
