@@ -85,7 +85,7 @@ class World {
     this.catGlow = new THREE.PointLight(0x79E3C2, 0, 3.4, 2); this.scene.add(this.catGlow);
     this.scene.background = this.room.bg; this.scene.environment = this.room.env.texture;
     this.post = new Post(r, this.q);
-    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0]; this._wr = [0.8, 0.4, 0, 0, 0, 0]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
+    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0, -1, 2]; this._wr = [0.8, 0.4, 0, 0, 0, 0, -1, 2]; this._bd = [2, -1, 2, -1]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
     this.slots = []; this.spans = []; this.exact = 0; this.smooth = 0; this.active = -1; this.dirty = true; this.at = {x: 0, z: 0, heading: 0};
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.cx0 = 0; this.cy0 = 0;
@@ -346,6 +346,13 @@ class World {
       o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = v('wash', 0.45) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
     WL[2] = WL[3] = WL[4] = WL[5] = 0; WR[2] = WR[3] = WR[4] = WR[5] = 0;
     if (sa === sb) lay(sa, null, 1); else { const out = 1 - sstep(0.35, 0.88, e), inn = sstep(0.12, 0.65, e); lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }   // the words that leave keep their ground until they have gone, and the ones that come find theirs laid
+    // and that ground goes with the words: it reaches from where they begin to where they end, so the picture is clear again where they have gone by and where they
+    // have not come yet. Words at rest have it from the top of the picture to its foot, as before; at the page's end the words are not a part's, and it is whole
+    { const bd = this._bd, H = this.H, whole = this.strip ? 1 : Math.max(ok, qk); bd[0] = bd[2] = 2; bd[1] = bd[3] = -1;
+      const put = (s, S) => { if (!s) return; const n = s < 0 ? 0 : 2, c = S.copy === undefined ? (S.copy = S.el.closest('.ch') ? S.el.closest('.ch').querySelector('.copy') : null) : S.copy; if (!c){ bd[n] = -1; bd[n + 1] = 2; return; }
+        const r = c.getBoundingClientRect(), t = (r.top - cr.top) / H, b = (r.bottom - cr.top) / H; bd[n] = Math.min(bd[n], 1 - b - lerp(0.12, 0.45, sstep(0.3, 0.6, b))); bd[n + 1] = Math.max(bd[n + 1], 1 - t + lerp(0.45, 0.12, sstep(0.3, 0.6, t))); };
+      put(sa, A); if (j !== i) put(sb, B);
+      for (let n = 0; n < 4; n += 2){ const o = n ? WR : WL, none = bd[n] > bd[n + 1]; o[6] = none ? -1 : lerp(bd[n], -1, whole); o[7] = none ? 2 : lerp(bd[n + 1], 2, whole); } }
     this.post.render(this.scene, cam, {bloom: this.glow ? lerp(0.3, 0.52, this.night) : 0, knee: lerp(1.15, 0.95, this.night), vignette: lerp(0.1, 0.3, this.night), grain: this.reduced ? 0 : 0.02, time: this.t,
       fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, washL: WL, washR: WR, foot: this.strip ? 1 : 0});
     this.govern(dt); this.first();
