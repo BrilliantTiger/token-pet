@@ -26,7 +26,7 @@ const LENS_IN = `
     vec3 c = min((texture2D(tSrc, a).rgb + texture2D(tSrc, b).rgb + texture2D(tSrc, c1).rgb + texture2D(tSrc, d1).rgb) * 0.25, vec3(6.0));
     float z = min(min(away(a), away(b)), min(away(c1), away(d1))), s = z - uFocus;
     float cc = clamp((abs(s) - uRange) / z * uK, 0.0, uMax) * sign(s), fr = max(under(uFrostA, uFrostR.x) * uFrostK.x, under(uFrostB, uFrostR.y) * uFrostK.y);
-    gl_FragColor = vec4(c, mix(cc, max(abs(cc), uMax * 0.9), fr)); }`;
+    gl_FragColor = vec4(c, mix(cc, max(abs(cc), uMax), fr)); }`;
 // second half: each pixel gathers from a disc round it whatever is blurred enough to reach it. What lies behind something
 // sharper does not spill over it; what lies in front does.
 const LENS = `

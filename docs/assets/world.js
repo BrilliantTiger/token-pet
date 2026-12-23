@@ -42,12 +42,12 @@ export const SHOTS = {
   hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
   providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, uw: {wash: 0.8, full: 0.34, from: 0.6}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
-  usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
+  usage:     {az: 26, el: 46, fov: 28, frame: 2.85, wide: 3.25, lift: 0.38, look: [0.22, 0, 0.35], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62], bubble: 'over'}},
   reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -26, el: 19, fov: 27, frame: 2.4, wide: 3.7, lift: 0.62, look: [0.75, 0, -0.7], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.05, 0, -0.7], wash: 0.86, full: 0.38, from: 0.6}, m: {az: -8, el: 20, frame: 2.5, wide: 3.5, lift: 0.55, look: [0.65, 0, -0.55]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, and the shelf with its five stands behind the picture's own side
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
-  walk:      {az: 14, el: 15, fov: 27, frame: 4.45, wide: 4.8, lift: 1.68, look: [0.9, 0, -1.35], deep: 0.45, k: 0.018, range: 2.4, wash: 0.6, calm: 0.85, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.68}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
+  walk:      {az: 14, el: 15, fov: 27, frame: 4.45, wide: 4.8, lift: 1.68, look: [0.9, 0, -1.35], deep: 0.45, k: 0.018, range: 2.4, wash: 0.74, calm: 0.9, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.8}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
   releases:  {az: -15, el: 18, fov: 26, frame: 2.45, wide: 3.55, lift: 0.88, look: [0.85, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
   download:  {az: -14, el: 15, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
@@ -58,7 +58,11 @@ const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment o
 // its slot; hello: when the cat, which was watching the screen, has turned round and waves
 // turn: when the cat leaves the screen and turns round. az, el, back: where the camera starts from, of its place at the first part (degrees round the desk and above it, and
 // how much farther off): it comes in round the desk, so what is near goes by what is far, and the room is a room and not a picture being moved across the window
-const OPEN = {len: 2.8, words: 0.8, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
+// by the first screen the pet on the screen does not stand still either: every few seconds it strolls to another place along the
+// screen's lower edge and back, the way the app's pet wanders a desktop (these are the places, in the screen's own measure: both
+// are on the open desktop, since the pet and its pill are dark and the windows are too)
+const STROLL = [2.42, -1.9];
+const OPEN = {len: 2.8, wash: 0.7, words: 1.0, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
 DEV.open = OPEN;
 // Past the last part the page goes on (questions, a word of thanks, the foot). The picture does not leave with its part: it
 // stays, low on the side away from the words, and the camera comes round for a last look at the cat in its box.
@@ -175,7 +179,7 @@ class World {
     for (const s of this.slots) s.wEnd = this.strip || !s.words ? null : s.words.getBoundingClientRect().bottom + scrollY;
     this.findSheets();
     // a part much taller than the window (the list of releases) is held until its last lines have come up to the middle of the window, which is where the last lines of any other part are when it is left: the camera does not set off while they are still being read
-    for (let i = 0; i < this.spans.length - 1; i++){ const s = this.slots[i], p = this.spans[i]; if (s.wEnd != null && s.section.offsetHeight > V * 1.35) p[1] = clamp(Math.max(p[1], Math.min(s.wEnd - V * 0.5, this.spans[i + 1][0] - V * 0.3)), 0, max); }
+    for (let i = 0; i < this.spans.length - 1; i++){ const s = this.slots[i], p = this.spans[i]; s.tall = s.wEnd != null && s.section.offsetHeight > V * 1.35; if (s.tall) p[1] = clamp(Math.max(p[1], Math.min(s.wEnd - V * 0.5, this.spans[i + 1][0] - V * 0.3)), 0, max); }
     if (this.spans.length) this.spans[0][0] = 0;
     for (let i = 1; i < this.spans.length; i++){ const p = this.spans[i - 1], c = this.spans[i]; c[0] = Math.max(c[0], p[1] + 1); c[1] = Math.max(c[1], c[0]); }
     // the words of each part, line by line and where they lie in it, so that the cat's line can keep off them
@@ -261,9 +265,9 @@ class World {
     // the opening: how far the first words' ground has come in over the room. It is there at once where the page shows its words already, where the page is
     // not at its top, and as soon as it is moved; the page is told when it starts to come, for that is when its words do (a capture may hold the moment: introAt)
     if (this.introAt != null){ this.introL = clamp(this.introAt / OPEN.len, 0, 1); this.intro = openEase(this.introL); }
-    const moved = Math.max(sstep(0.012, 0.1, this.smooth), this.rush == null ? 0 : sstep(0, 0.1, this.introL - this.rush + 1e-4)), held = !(this.reduced || this.wordsOut), op = held ? Math.max(sstep(OPEN.words / OPEN.len, OPEN.ground / OPEN.len, this.introL), moved) : 1;
+    const moved = Math.max(sstep(0.012, 0.1, this.smooth), this.rush == null ? 0 : sstep(0, 0.1, this.introL - this.rush + 1e-4)), held = !(this.reduced || this.wordsOut), op = held ? Math.max(sstep(OPEN.wash / OPEN.len, OPEN.ground / OPEN.len, this.introL), moved) : 1;
     const slide = held ? Math.max(sstep(OPEN.slide[0] / OPEN.len, OPEN.slide[1] / OPEN.len, this.introL), moved) : 1;
-    if (op > 0 || (this.strip && this.introL > 0.14)) this.words();   // (under the strip the words are not over the room, and do not wait for it)
+    if (!held || moved > 0 || this.introL >= OPEN.words / OPEN.len || (this.strip && this.introL > 0.14)) this.words();   // (under the strip the words are not over the room, and do not wait for it)
     // after the last part: how far the page has pushed that part's picture out of its place, of the way to the page's end
     let push = 0, tail = 0, asked = 0; if (!this.strip && this.smooth > n - 1.02){ const L = this.slots[n - 1]; push = Math.max(0, L.stick - L.stage.getBoundingClientRect().top); const room = this.maxY - (scrollY - push); tail = room > 200 ? clamp(push / room, 0, 1) : 0;
       if (this.faq) asked = clamp((this.H * 0.96 - this.faq.getBoundingClientRect().top) / (this.H * 0.36), 0, 1); }   // the questions under the last part's words run wider than those words did
@@ -379,7 +383,7 @@ class World {
     room.walk.on = ww > 0.86 && this.roam.on && !this.reduced; room.walk.k = lerp(1, this.petScale, sstep(0.5, 0.9, ww));
     // in the strip, where the page reads the release notes, the camera stands by the screen's near corner: the pet on the screen has
     // strolled to its far side (on a wide page that side is behind the words, so there it stays at home)
-    room.walk.home = this.strip && (w.releases || 0) > 0.5 ? -1.9 : 2.42; room.walk.snap = this.reduced;
+    room.walk.home = this.strip && (w.releases || 0) > 0.5 ? -1.9 : !this.reduced && (w.hero || 0) > 0.9 && this.intro >= 1 ? STROLL[Math.floor((this.t + 4) / 9) % STROLL.length] : 2.42; room.walk.snap = this.reduced;
     room.update(this.t, this.night, this.lamp, dt, w.download || 0, mix('low', 0)); this.scene.environmentIntensity = room.envIntensity;
     const shot = e < 0.5 ? a : b;
     this.rings.group.position.set(px, base, pz); this.rings.setMode(shot.rings || 'off'); { const v = w.usage || 0; this.rings.live = this.reduced || (v > 0.62 ? true : v < 0.4 ? false : this.rings.live); } this.rings.update(dt, this.t, this.night, Math.atan2(cam.position.x - px, cam.position.z - pz), this.reduced);
@@ -400,11 +404,11 @@ class World {
     // The words of a part are gone before the camera sets off for the next, and the next part's are there when it has arrived: between the two the picture is the room alone, and their ground goes and comes with them.
     // (with motion reduced nothing travels, the words stay, and each ground is laid under the other's as before)
     // The words do not leave while their last lines are still in the middle of the window: a part taller than the window (the list of releases) is read to its end first (keep).
-    { const cut = !this.reduced, wEnd = cut ? this.slots[i].wEnd : null, keep = wEnd == null ? 0 : sstep(0.18, 0.42, (wEnd - scrollY) / this.H), out = cut ? Math.max(1 - sstep(0.08, 0.42, e), keep) : 1 - sstep(0.35, 0.88, e), inn = cut ? sstep(0.64, 0.94, e) : sstep(0.12, 0.65, e);
+    { const cut = !this.reduced, wEnd = cut && this.slots[i].tall ? this.slots[i].wEnd : null, keep = wEnd == null ? 0 : sstep(0.18, 0.42, (wEnd - scrollY) / this.H), out = cut ? Math.max(1 - sstep(0.08, 0.42, e), keep) : 1 - sstep(0.35, 0.88, e), inn = cut ? sstep(0.64, 0.94, e) : sstep(0.12, 0.65, e);
       if (sa === sb) lay(sa, null, cut && j !== i ? Math.max(out, inn) : 1); else { lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }
       this.fadeCopy(i, j, cut && !this.strip && j !== i, out, inn); }
     // in the opening that ground is drawn over the room from its own edge of the window
-    if (op < 1){ const ext = lerp(0.3, 1, sstep(0, 1, op)), al = sstep(0, 0.7, op); WL[0] *= ext; WL[1] *= ext; WR[0] = 1 - (1 - WR[0]) * ext; WR[1] = 1 - (1 - WR[1]) * ext;
+    if (op < 1){ const ext = lerp(0.55, 1, sstep(0, 1, op)), al = sstep(0, 0.6, op); WL[0] *= ext; WL[1] *= ext; WR[0] = 1 - (1 - WR[0]) * ext; WR[1] = 1 - (1 - WR[1]) * ext;
       for (let n = 2; n < 6; n++){ WL[n] *= al; WR[n] *= al; } }
     // and that ground goes with the words: it reaches from where they begin to where they end, so the picture is clear again where they have gone by and where they
     // have not come yet. Words at rest have it from the top of the picture to its foot, as before; at the page's end the words are not a part's, and it is whole
@@ -503,13 +507,13 @@ class World {
   // The sheets of the page that the room is seen through (a window, a panel of controls, a download card). What lies under one is softened as frosted glass would soften it,
   // so the room stays behind the words on the sheet and does not show through them as a ghost. Each: where it is on the page, how round its corners are, since when it has been shown.
   findSheets(){ for (const s of this.slots){ const els = this.strip || !s.words ? [] : [...s.words.querySelectorAll('.window, .trio, .controls, .plat')].slice(0, 2);
-      s.sheets = els.length ? els.map(el => ({el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16, seen: null})) : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
-  readSheet(o){ const r = o.el.getBoundingClientRect(), sy = scrollY; o.r[0] = r.left; o.r[1] = r.top + sy; o.r[2] = r.right; o.r[3] = r.bottom + sy; if (!this.reduced && o.el.closest('.rv:not(.in)')) o.seen = null; else if (o.seen == null) o.seen = this.t || 0; }
+      s.sheets = els.length ? els.map(el => ({el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16})) : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
+  readSheet(o){ const r = o.el.getBoundingClientRect(), sy = scrollY; o.r[0] = r.left; o.r[1] = r.top + sy; o.r[2] = r.right; o.r[3] = r.bottom + sy; }
   // those in or near the window are read again in every frame: a sheet comes up into its place as its part is first come to
   syncSheets(){ const sy = scrollY, H = this.H; for (const s of this.slots) if (s.sheets) for (const o of s.sheets) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o); }
   frostNow(){ const FR = this.frost || (this.frost = [[0, 0, 0, 0, 0, 16], [0, 0, 0, 0, 0, 16]]), sy = scrollY, W = this.W, H = this.H; FR[0][4] = FR[1][4] = 0; if (this.strip) return; let n = 0;
     for (const s of this.slots){ const amt = s.sheets ? (s.fadeV === undefined ? 1 : s.fadeV) : 0; if (amt <= 0.01) continue;
-      for (const o of s.sheets){ const y0 = o.r[1] - sy, y1 = o.r[3] - sy; if (n > 1 || o.seen == null || y1 < 0 || y0 > H) continue; const f = FR[n++]; f[0] = o.r[0] / W; f[1] = 1 - y1 / H; f[2] = o.r[2] / W; f[3] = 1 - y0 / H; f[4] = amt * (this.reduced ? 1 : sstep(0, 0.7, this.t - o.seen)); f[5] = o.rad; } } }
+      for (const o of s.sheets){ const y0 = o.r[1] - sy, y1 = o.r[3] - sy; if (n > 1 || y1 < 0 || y0 > H) continue; const f = FR[n++]; f[0] = o.r[0] / W; f[1] = 1 - y1 / H; f[2] = o.r[2] / W; f[3] = 1 - y0 / H; f[4] = amt; f[5] = o.rad; } } }
   fadeCopy(i, j, on, out, inn){ for (let n = 0; n < this.slots.length; n++){ const S = this.slots[n], v = !on ? 1 : n === i ? out : n === j ? inn : 1; if (S.fadeV === v || (S.fadeV === undefined && v === 1)) continue; S.fadeV = v;
       const ch = S.copy === undefined ? S.el.closest('.ch') : null, c = S.copy === undefined ? (S.copy = ch ? ch.querySelector('.copy') : null) : S.copy; if (!c) continue;
       if (v > 0.998){ c.style.removeProperty('--fade'); delete c.dataset.away; } else { c.style.setProperty('--fade', v.toFixed(3)); if (v < 0.3) c.dataset.away = ''; else delete c.dataset.away; } } }

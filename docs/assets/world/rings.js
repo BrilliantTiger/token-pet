@@ -18,7 +18,7 @@ const FRAG = `
 // how the rings are arranged, per mode: tilt (degrees) about a level axis at an azimuth, height, size
 const MODES = {
   armillary: [{tilt: 16, az: 25, y: 0.56, s: 1}, {tilt: -27, az: 100, y: 0.56, s: 1}, {tilt: 38, az: 165, y: 0.56, s: 1}],
-  dial:      [{tilt: 0, az: 0, y: 0.075, s: 1.12}, {tilt: 0, az: 0, y: 0.075, s: 1.12}, {tilt: 0, az: 0, y: 0.075, s: 1.12}],
+  dial:      [{tilt: 0, az: 0, y: 0.06, s: 1.12}, {tilt: 0, az: 0, y: 0.11, s: 1.12}, {tilt: 0, az: 0, y: 0.16, s: 1.12}],
   orbit:     [{tilt: 8, az: 40, y: 0.34, s: 1.04}, {tilt: -8, az: 130, y: 0.6, s: 0.92}, {tilt: 6, az: 220, y: 0.86, s: 0.8}],
   halo:      [{face: true, y: 0.62, s: 1.2}, {tilt: 0, az: 0, y: 0.05, s: 0.02}, {tilt: 0, az: 0, y: 0.05, s: 0.02}],
   off:       [{tilt: 0, az: 0, y: 0.3, s: 0.02}, {tilt: 0, az: 0, y: 0.3, s: 0.02}, {tilt: 0, az: 0, y: 0.3, s: 0.02}],
