@@ -58,8 +58,8 @@ function gobo(){
     const S = w / (2 * SUN_FAR * Math.tan(SUN_ANGLE)), X = u => w / 2 + u * S, Y = v => w / 2 - v * S;
     g.fillStyle = '#000'; g.fillRect(0, 0, w, w);
     const soft = (blur, col, draw) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.shadowOffsetX = w * 2; g.fillStyle = col; g.translate(-w * 2, 0); draw(); g.restore(); };
-    const u0 = -2.3, v0 = -3.1, pw = 3.2, ph = 3.5, gap = 0.34;
-    soft(13, '#fff', () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(v0 + r * (ph + gap) + ph), pw * S, ph * S); });
+    const u0 = -2.3, v0 = -3.1, pw = 3.1, ph = 3.4, gap = 0.56;
+    soft(9, '#fff', () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(v0 + r * (ph + gap) + ph), pw * S, ph * S); });
     const R = rng(23);   // leaves: a branch across the lower left pane
     soft(9, '#000', () => { for (let i = 0; i < 16; i++){ const u = u0 - 0.4 + R() * 3.6, v = v0 + 0.4 + R() * 3.4, a = R() * TAU, l = 0.5 + R() * 0.5; g.save(); g.translate(X(u), Y(v)); g.rotate(a); g.beginPath(); g.ellipse(0, 0, l * S, l * 0.36 * S, 0, 0, TAU); g.fill(); g.restore(); } });
   }, {srgb: false, mip: false, aniso: 1});
