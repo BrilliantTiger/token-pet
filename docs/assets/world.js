@@ -41,7 +41,7 @@ export const MARKS = {
 export const SHOTS = {
   hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
-  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
+  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, uw: {wash: 0.8, full: 0.34, from: 0.6}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
   reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
@@ -49,7 +49,7 @@ export const SHOTS = {
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
   walk:      {az: 14, el: 15, fov: 27, frame: 4.45, wide: 4.8, lift: 1.68, look: [0.9, 0, -1.35], deep: 0.45, k: 0.018, range: 2.4, wash: 0.6, calm: 0.85, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.68}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
   releases:  {az: -15, el: 18, fov: 26, frame: 2.45, wide: 3.55, lift: 0.88, look: [0.85, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
-  download:  {az: -14, el: 15, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {el: 17, frame: 2.5, lift: 0.75}},
+  download:  {az: -14, el: 15, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null, open: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
@@ -148,12 +148,13 @@ class World {
   // between a phone's strip and a full desktop the words fill their column: a shot may say how it gives them room (t), and that is
   // blended in as the window narrows
   // lw: a window that is low and wide but not large (a laptop's, with the browser's bars) shows more of the desk to the sides while its words take as much of its width: what a part changes there
-  fitShots(){ const k = clamp((1280 - this.W) / 260, 0, 1), kw = clamp((this.W / Math.max(1, this.H) - 1.6) / 0.65, 0, 1) * clamp((1700 - this.W) / 300, 0, 1); if (this.props) this.props.narrow = k;
+  // uw: a window more than twice as wide as it is high, of any size (an ultrawide screen): the words' column is a smaller part of it and stands further in, over more of the desk
+  fitShots(){ const k = clamp((1280 - this.W) / 260, 0, 1), asp = this.W / Math.max(1, this.H), kw = clamp((asp - 1.6) / 0.65, 0, 1) * clamp((1700 - this.W) / 300, 0, 1), ku = this.strip ? 0 : clamp((asp - 1.95) / 0.35, 0, 1); if (this.props) this.props.narrow = k;
     const low = this.strip && this.H - this.hud < 200;   // a strip this low (a short, narrow window; a page zoomed to 200%) has room for the picture only
     for (const s of this.slots || []){ const ph = s.pill ? s.pill.offsetHeight : 0; s.foot = ph ? Math.max(56, ph + 26) : low ? 20 : 56;   // in the strip, the room kept under the cat for the pill that goes there
-      const t = k ? s.shot.t : null, lw = kw ? s.shot.lw : null; if (!t && !lw){ s.shotN = s.shot; continue; }
+      const t = k ? s.shot.t : null, lw = kw ? s.shot.lw : null, uw = ku ? s.shot.uw : null; if (!t && !lw && !uw){ s.shotN = s.shot; continue; }
       const n = Object.assign({}, s.shot), lay = (o, k) => { for (const key in o){ const a = n[key], b = o[key]; n[key] = Array.isArray(b) ? b.map((v, i) => lerp(a ? a[i] : v, v, k)) : lerp(a == null ? b : a, b, k); } };
-      if (t) lay(t, k); if (lw) lay(lw, kw); s.shotN = n; } }
+      if (t) lay(t, k); if (lw) lay(lw, kw); if (uw) lay(uw, ku); s.shotN = n; } }
   // ── the conductor: where the page has scrolled to, as "part 2.35" ──
   setSlots(list){ let before = null;
     this.slots = list.filter(s => s.el && SHOTS[s.key] && MARKS[s.key]).map(s => { const mark = MARKS[s.key], R = before ? route(before, mark) : null; before = mark;
