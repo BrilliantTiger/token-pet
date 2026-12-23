@@ -49,7 +49,7 @@ function limitsTexture(){
 
 export class Props {
   constructor({room, base, tweens, reduced}){
-    const g = this.group = new THREE.Group(); g.name = 'props'; this.room = room; this.tweens = tweens; this.reduced = reduced; this.base = base; this.pickable = []; this.t = 0;
+    const g = this.group = new THREE.Group(); g.name = 'props'; this.room = room; this.tweens = tweens; this.reduced = reduced; this.base = base; this.pickable = []; this.t = 0; this.attendT = 0; this.pollT = 3; this.pollKey = null;
     const add = (parent, geo, mat, x = 0, y = 0, z = 0) => { const m = lit(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); parent.add(m); return m; };
     const grp = (parent, x = 0, y = 0, z = 0, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
     const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg);
@@ -65,7 +65,7 @@ export class Props {
         g.fillStyle = relief ? '#808080' : '#C59F72'; g.fillRect(0, 0, w, h);
         for (let x = 0; x < w; x++){ const k = Math.sin(x / w * 16 * TAU); g.fillStyle = relief ? 'rgba(' + (k > 0 ? '255,255,255,' : '0,0,0,') + (Math.abs(k) * 0.16).toFixed(3) + ')' : 'rgba(255,238,208,' + (Math.max(0, k) * 0.05).toFixed(3) + ')'; g.fillRect(x, 0, 1, h); }
         for (let i = 0; i < 900; i++){ const x = R() * w, y = R() * h, l = 2 + R() * 9, a = R() * TAU, pale = R() < 0.5; g.strokeStyle = relief ? 'rgba(' + (pale ? '255,255,255,' : '0,0,0,') + '0.1)' : pale ? 'rgba(250,232,200,' + (0.05 + R() * 0.12).toFixed(3) + ')' : 'rgba(96,66,34,' + (0.05 + R() * 0.1).toFixed(3) + ')';
-          g.lineWidth = 0.6 + R() * 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }, relief ? {srgb: false, aniso: 4} : {aniso: 8});
+          g.lineWidth = 0.6 + R() * 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }, relief ? {srgb: false, aniso: 8} : {aniso: 8});
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 1.2, 1 / 1.2); if (turn){ t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; } return t; };
     const M = this.mats = {
       cream: phys({color: 0xF1EBDD, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3}), white: phys({color: 0xF7F3EA, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.48}), graphite: std({color: 0x232427, roughness: 0.45, metalness: 0.15}),
@@ -165,15 +165,21 @@ export class Props {
     const got = this.stands.map(s => new Promise(ok => L.load(this.base + 'portraits/' + s.key + '.webp', ok, undefined, () => ok(null))));
     this.stands.forEach((s, i) => { p = p.then(() => got[i]).then(t => { if (!t) return; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; try { renderer.initTexture(t); } catch (e) {} s.art.material.map = t; s.art.material.emissiveMap = t; s.art.material.emissive.setScalar(1); s.art.material.emissiveIntensity = 0; s.art.material.needsUpdate = true; s.art.visible = true; arrived(); }).then(() => new Promise(r => setTimeout(r, 80))); }); return p; }
   setProviders(state){ for (const k of this.keys) if (k.key in state) k.on = !!state[k.key]; }
-  pressKey(key){ const k = this.keys.find(x => x.key === key); if (!k) return; this.lastKey = {k, t: this.t}; if (this.reduced) return; this.tweens.add(0.28, e => { k.down = Math.sin(e * Math.PI) * 0.09; }, ease.lin, () => { k.down = 0; }); }
+  pressKey(key){ const k = this.keys.find(x => x.key === key); if (!k) return; this.lastKey = {k, t: this.t}; if (this.reduced) return; k.flash = 1; this.tweens.add(0.28, e => { k.down = Math.sin(e * Math.PI) * 0.09; }, ease.lin, () => { k.down = 0; }); }
   // where the thing a part of the page is about stands, in the world: what the cat looks at there
   spot(name, out){
-    const o = name === 'providers' ? (this.lastKey && this.t - this.lastKey.t < 2.6 ? this.lastKey.k.k : this.keys[1].k) : name === 'reset' ? this.cd : name === 'connect' ? (this.links.find(c => c.state > 0 && c.state < 4) || this.links[1]).lever
+    const o = name === 'hero' ? (this.pollKey && this.t < this.attendT ? this.pollKey.k : null) : name === 'providers' ? (this.lastKey && this.t - this.lastKey.t < 2.6 ? this.lastKey.k.k : this.keys[1].k) : name === 'reset' ? this.cd : name === 'connect' ? (this.links.find(c => c.state > 0 && c.state < 4) || this.links[1]).lever
       : name === 'alerts' ? (this.terms.find(x => x.wantFront) || this.terms.find(x => x.data && x.data.wait) || this.terms[0]).m : name === 'pets' ? this.stand().art : name === 'releases' ? this.relFace : null;
     if (!o) return null; o.getWorldPosition(out); if (name === 'releases') out.y += this.relH * this.relOut * 0.6; return out; }
   stand(){ return this.stands.find(s => s.key === this.chosen) || this.stands[0]; }
   // where the app's pill goes when it is not under the cat's feet: in front of the thing the part is about
   // where the cat's line goes when its head is no place for it (seen from above)
+  // Once, as its part of the page is reached, a thing on the desk shows that it is live: the three keys go down one after
+  // the other, as each AI answers; the five pets stand up along the shelf like a roll call; a switch that is off stirs.
+  arrive(key){ if (this.reduced) return; const after = (s, fn) => this.tweens.add(s, () => {}, ease.lin, fn);
+    if (key === 'providers'){ this.keys.filter(k => k.on).forEach((k, i) => after(0.35 + i * 0.22, () => this.pressKey(k.key))); this.attendT = this.t + 1.9; }
+    else if (key === 'pets'){ this.stands.forEach((s, i) => after(0.12 + i * 0.09, () => this.tweens.add(0.46, e => { s.hop = Math.sin(e * Math.PI) * 0.1; }, ease.lin, () => { s.hop = 0; }))); this.attendT = this.t + 1.4; }
+    else if (key === 'connect'){ const c = this.links.find(c => c.state === 0); if (c) after(0.5, () => this.tweens.add(0.9, e => { c.nudge = Math.sin(e * Math.PI * 3) * (1 - e) * 0.2; c.warm = Math.sin(e * Math.PI); }, ease.lin, () => { c.nudge = 0; c.warm = 0; })); } }
   hold(key){ const c = this.links.find(c => c.key === key); if (c) c.held = true; }   // a switch has just been thrown by hand
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
   under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.24, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
@@ -208,13 +214,16 @@ export class Props {
   choose(key){ if (PETS.includes(key)) this.chosen = key; }
   pulse(center, color){ if (this.reduced) return; this.wave.position.set(center.x, 0.03, center.z); this.wave.material.color.setHex(color).multiplyScalar(1.5); this.wave.visible = true;
     this.tweens.add(1.2, e => { this.wave.scale.setScalar(0.4 + e * 5.5); this.wave.material.opacity = 0.9 * (1 - e); }, ease.out3, () => { this.wave.visible = false; }); }
+  alarm(){ this.pulse({x: PUCK.x, z: PUCK.z}, 0xFF6B5E); }   // the usage has run away: a red ring goes out from under the gauge
   burst(center, floor = 0){ if (this.reduced) return; this.bitLife = 1.8; this.bits.visible = true;
     for (const b of this.bitState){ const a = Math.random() * TAU, sp = 0.6 + Math.random() * 1.5; b.floor = floor + 0.03; b.p.set(center.x, center.y + 0.7 + Math.random() * 0.4, center.z); b.v.set(Math.cos(a) * sp, 2.6 + Math.random() * 2.6, Math.sin(a) * sp * 0.7); } }
   // w: how near each part of the page is (0..1)
   update(dt, t, w, night){
     this.t = t; const R = this.reduced;
     const hv = this.hover, eas = (v, on) => R ? (on ? 1 : 0) : damp(v || 0, on ? 1 : 0, 12, dt);   // what the pointer is over answers before it is pressed: a key gives a little, a session's window comes forward a little, a pet stands up a little
-    for (const k of this.keys){ k.hov = eas(k.hov, hv && hv.kind === 'provider' && hv.key === k.key); k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05) - k.hov * 0.03; k.cap.material.emissive.setHex(0xFFF3DC); k.cap.material.emissiveIntensity = k.hov * 0.09; k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar((k.on ? 1.35 + night : 1) * (1 + k.hov * 0.5)); }
+    // by the first screen the app is at work: every few seconds it asks each AI in turn, and the key of the one it asks lights
+    if (!R && (w.hero || 0) > 0.9){ this.pollT += dt; if (this.pollT > 6.5){ this.pollT = 0; this.keys.filter(k => k.on).forEach((k, i) => this.tweens.add(0.05 + i * 0.24, () => {}, ease.lin, () => { k.flash = 1; this.pollKey = k; })); this.attendT = this.t + 1.1; } } else this.pollT = 3;
+    for (const k of this.keys){ k.hov = eas(k.hov, hv && hv.kind === 'provider' && hv.key === k.key); k.flash = R ? 0 : damp(k.flash || 0, 0, 3.6, dt); k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05) - k.hov * 0.03; k.cap.material.emissive.setHex(0xFFF3DC); k.cap.material.emissiveIntensity = k.hov * 0.09; k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar((k.on ? 1.35 + night : 1) * (1 + k.hov * 0.5 + (k.on ? k.flash * 1.6 : 0))); }
     this.cd.material.color.setHex(this.cdZero ? 0x3BE0A6 : 0xFF6B5E).multiplyScalar(lerp(0.1, lerp(0.04, 1.7, clamp(((w.reset || 0) - 0.2) / 0.6, 0, 1)), night));   // red while it counts, green at nought; faint by day, as they are on a real one, and bright only where the page is about it
     const any = this.terms.some(x => x.wantFront);
     // the session asked for comes to the front, a size bigger, and stays on the screen as a window does
@@ -227,12 +236,12 @@ export class Props {
       // is so: how far the setting up has come, and nothing once it is let go. A lever just thrown (hold) stays as thrown until
       // the pointer has left it, and none of them gives while one is being set up.
       const hot = !!hv && hv.kind === 'link' && hv.key === c.key; if (!hot && !busy) c.held = false;
-      c.hov = eas(c.hov, hot && !c.held && !busy); const lean = (thrown ? -0.55 : 0.55) * (1 - c.hov * 0.3);
-      c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt); c.track.material.emissiveIntensity = c.hov * 0.8;
+      c.hov = eas(c.hov, hot && !c.held && !busy); const lean = (thrown ? -0.55 : 0.55) * (1 - c.hov * 0.3) - (c.nudge || 0);
+      c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt); c.track.material.emissiveIntensity = Math.max(c.hov * 0.8, (c.warm || 0) * 0.55);
       const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0);   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
       c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
-    for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
+    for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1 + (s.hop || 0); s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
     if (this.bitLife > 0){ this.bitLife -= dt; const m = this._m;
       this.bitState.forEach((b, i) => { b.v.y -= 6.4 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < b.floor){ b.p.y = b.floor; b.v.set(0, 0, 0); } b.r += b.w * dt;
         this._q.setFromEuler(this._e.set(b.r, b.r * 0.7, b.r * 1.3)); this._s.setScalar(clamp(this.bitLife / 0.5, 0, 1)); m.compose(b.p, this._q, this._s); this.bits.setMatrixAt(i, m); });

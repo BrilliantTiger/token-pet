@@ -181,11 +181,12 @@ class World {
   poke(){ this.cat.poke(); }
   setMood(name){ this.cat.setRest(name); }
   setRings(v){ this.rings.set(v); this.dirty = true; }
-  setBurn(on){ this.wantBurn = !!on; }
+  setBurn(on){ if (on && !this.wantBurn && (this.wts.usage || 0) > 0.5) this.props.alarm(); this.wantBurn = !!on; }
   wake(){ this.measure(); this.read(); this.dirty = true; }
   goTo(){ this.dirty = true; }
   setProviders(s){ this.props.setProviders(s); this.dirty = true; }
   pressKey(k){ this.props.pressKey(k); this.dirty = true; }
+  arrive(key){ if (key === 'usage') this.rings.sweep(); this.props.arrive(key); }   // the gauges fill from nought; the rest is the desk's (props.js)
   setCountdown(text, zero){ this.props.setCountdown(text, zero); this.dirty = true; }
   resetNow(){ const p = this.cat.root.position; this.cat.jump(0.8); this.props.pulse(p, 0x3BE0A6); this.props.burst(p, this.room.ground(p.x, p.z));
     if (!this.reduced){ if (this.lampTw) this.tweens.cancel(this.lampTw); this.lampTw = this.tweens.add(0.5, k => { this.lampUp = k; }, ease.out3, () => { this.lampTw = this.tweens.add(2.4, () => {}, ease.lin, () => { this.lampTw = this.tweens.add(1.4, k => { this.lampUp = 1 - k; }, ease.inOut); }); }); } }
@@ -240,6 +241,8 @@ class World {
     // the cat: between two places it walks, and only while the page is actually moving
     const cat = this.cat, room = this.room, pos = cat.root.position, w = {}, at = this.at;
     this.slots.forEach((s, k) => { w[s.key] = clamp(1 - Math.abs(this.smooth - k), 0, 1); }); this.wts = w;
+    // once, as a part is reached, its thing shows that it is live; it is ready to again when the page has moved on from it
+    if (this.started && !this.reduced && this.intro > 0.9) for (const s of this.slots){ const v = w[s.key]; if (v > 0.92 && !s.came){ s.came = true; this.arrive(s.key); } else if (v < 0.3) s.came = false; }
     const R = j === i ? null : B.route; if (R) along(R, e, at); else { at.x = A.mark.at[0]; at.z = A.mark.at[1]; at.heading = A.mark.face; }
     const speed = (this.smooth - prev) / Math.max(dt, 1e-3), moving = !this.reduced && e > 0.02 && e < 0.98 && Math.abs(speed) > 0.03;
     const ww = w.walk || 0, walking = ww > 0.86 && this.roam.on && !this.reduced && !moving, ro = this.roam;
@@ -303,7 +306,7 @@ class World {
     cam.updateMatrixWorld();
     // what it looks at: the reader, mostly, and now and then what this part of the page is about (where it is watching the
     // screen, the other way round)
-    const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = here.mark.watch ? !turn : turn;
+    const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = (here.mark.watch ? !turn : turn) || this.t < this.props.attendT;
     const spot = opening ? room.screen.getWorldPosition(_v4) : !moving && !walking && there && this.intro > 0.9 ? this.props.spot(here.key, _v4) : null;
     const hs = !moving && !walking && this.intro > 0.9 ? this.props.hoverSpot(_v4) : null;   // and at once at what the pointer is over, if that can be pressed
     cat.lookAt(hs || spot || P); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night;
