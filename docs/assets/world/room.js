@@ -190,7 +190,7 @@ export class Room {
       pl.add(blades); this.blades = blades; shade(1.3, 1.3, 0.65, 0.5, 0.55, 8.6, 0.9, -2.45); }
     // three books under the plant, squared up by someone tidy
     { const bk = grp(g, 8.7, 0, -2.55); bk.rotation.y = 0.1; let y = 0;
-      [[2.6, 0.34, 1.85, M.bookA, 0], [2.35, 0.26, 1.7, M.bookB, -0.07], [2.1, 0.3, 1.5, M.bookC, 0.09]].forEach(([w, h, d, m, turn]) => { const b = grp(bk, 0, y, 0); b.rotation.y = turn;
+      [[2.6, 0.34, 1.85, M.bookA, 0], [2.35, 0.26, 1.7, M.bookC, -0.07], [2.1, 0.3, 1.5, M.bookB, 0.09]].forEach(([w, h, d, m, turn]) => { const b = grp(bk, 0, y, 0); b.rotation.y = turn;
         add(b, slab(w - 0.1, h - 0.06, d - 0.1, 0.02, 0.01), M.paper, 0.03, 0.03, 0); add(b, slab(w, 0.035, d, 0.04, 0.012), m, 0, 0, 0); add(b, slab(w, 0.035, d, 0.04, 0.012), m, 0, h - 0.035, 0); add(b, slab(0.06, h, d, 0.02, 0.012), m, -w / 2 + 0.03, 0, 0); y += h; });
       this.booksTop = y; shade(2.6, 1.85, 0.06, 0.4, 0.55, 8.7, 0, -2.55).rotation.z = 0.1; }
     // the dark under the cat's feet; the world moves it
@@ -236,8 +236,8 @@ export class Room {
     const L = clamp(lampOn, 0, 1.6) * night, M = this.mats, q = clamp(low, 0, 1) * night;
     this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night) * (1 - 0.75 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
     this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night) * (1 - 0.6 * q); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
-    this.lamp.intensity = L * 72; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
-    this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
+    this.lamp.intensity = L * 60; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
+    this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 1.85; M.bulb.emissiveIntensity = L * 3.8; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
     this.envIntensity = lerp(0.6, 0.13, night) * (1 - 0.5 * q); this.bg.copy(C.bgD).lerp(C.bgN, night);
     this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's

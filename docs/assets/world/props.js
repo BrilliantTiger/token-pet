@@ -110,8 +110,10 @@ export class Props {
         // the groove the ring lies in: all three have it, lit or not, and it warms under the pointer
         const track = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.016, 8, 72), new THREE.MeshStandardMaterial({color: 0x8E8779, roughness: 0.48, metalness: 0.22, emissive: 0xFFC53D, emissiveIntensity: 0})); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.004, -0.17); s.add(track);
         const p0 = b.localToWorld(new THREE.Vector3(x, 0.08, -0.52)), p1 = b.localToWorld(new THREE.Vector3(x, 0.036, -1.0));
-        const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
-        add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
+        // (they keep to the lane between where the cat stands for the pets and the corner of the pets' riser, and turn for the computer behind both)
+        const lane = (px, pz) => new THREE.Vector3(px, 0.036, pz);
+        const curve = new THREE.CatmullRomCurve3([p0, p1, lane(5.9 + i * 0.34, 0.16 + i * 0.07), lane(5.88 + i * 0.1, -0.02), lane(5.84 + i * 0.085, -0.5), lane(5.8 + i * 0.085, -1.02 - i * 0.07), lane(5.3 - i * 0.05, -1.3 - i * 0.12), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
+        add(g, new THREE.TubeGeometry(curve, 120, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         const press = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); press.position.set(0, 0.26, -0.02); press.renderOrder = -1; s.add(press);   // the lever is thin: this is what the pointer finds
         press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
@@ -185,13 +187,13 @@ export class Props {
   hold(key){ const c = this.links.find(c => c.key === key); if (c) c.held = true; }   // a switch has just been thrown by hand
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
   // what the cat's line must leave to be read: the near top corner of the slip, where it will be when it is all out; and of the
-  // pets on their steps, the top corner of the one that stands nearest the cat
-  clear(name, out){ if (name === 'pets') return this.stands[0].ring.parent.localToWorld(out.set(-0.34 * SHELF.s - 0.03, 0.035 + 0.76 * SHELF.s + 0.12, 0));
+  // pets on their steps, the top corner of the one that stands nearest the cat (and of its nameplate, when that is the one in use)
+  clear(name, out){ if (name === 'pets') return this.stands[0].ring.parent.localToWorld(this.stand() === this.stands[0] ? out.set(-0.34 * SHELF.s - 0.26, 0.035 + 0.76 * SHELF.s + 0.36, 0) : out.set(-0.34 * SHELF.s - 0.03, 0.035 + 0.76 * SHELF.s + 0.12, 0));
     if (name !== 'releases') return null; const p = this.relPaper, a = p.rotation.x, y = this.relH, z = -0.26;
     return p.parent.localToWorld(out.set(-this.relW / 2, p.position.y + y * Math.cos(a) - z * Math.sin(a), p.position.z + y * Math.sin(a) + z * Math.cos(a))); }
   under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.nameAt(this.stand(), out) : null; }
   // the pets' nameplate is on the face of the lower step under the one in use, and over the one in use where that one stands on the upper step (before its face stand the two of the lower)
-  nameAt(s, out){ return s.ring.parent.localToWorld(s.back ? out.set(0, 0.035 + 0.76 * SHELF.s + 0.27, 0) : out.set(0, -SHELF.h * 0.5, SHELF.d / 4 + 0.012)); }
+  nameAt(s, out){ return s.ring.parent.localToWorld(s.back ? out.set(0, 0.035 + 0.76 * SHELF.s + 0.27, 0) : out.set(0, -SHELF.h * 0.26, SHELF.d / 4 + 0.012)); }
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   // where the thing under the pointer is, for the cat to look at
   hoverSpot(out){ const h = this.hover; if (!h) return null;

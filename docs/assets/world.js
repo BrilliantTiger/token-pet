@@ -41,9 +41,9 @@ export const MARKS = {
 export const SHOTS = {
   hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
-  providers: {az: 14, el: 20, fov: 24, frame: 2.7, wide: 3.6, lift: 0.72, look: [0, 0, 0.45], k: 0.04, range: 0.8, wash: 0.66, full: 0.2, from: 0.6, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
+  providers: {az: 14, el: 20, fov: 24, frame: 2.7, wide: 3.6, lift: 0.72, look: [0, 0, 0.45], k: 0.04, range: 0.8, wash: 0.78, full: 0.26, from: 0.56, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
-  reset:     {az: 26, el: 16, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, calm: 0.88, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
+  reset:     {az: 26, el: 16, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-0.85, 0, -0.35], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -8, el: 13, fov: 27, frame: 2.15, wide: 3.4, lift: 0.62, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, calm: 0.85, t: {az: 0, wide: 3.75, look: [0.95, 0, -0.55], full: 0.38, from: 0.6}, m: {el: 20, frame: 2.5, wide: 3.5, lift: 0.55}},
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
@@ -153,7 +153,7 @@ class World {
   // Each part of the page holds its place while it fills the part of the screen the words are read in (all of it, or what is
   // left under the strip), however tall it is; the walk to the next place happens as one part hands over to the next.
   measure(){
-    const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, ref = this.strip ? top + Math.min(V * 0.3, 150) : top + V / 2, g = this.strip ? Math.min(V * 0.25, 140) : V * 0.38;
+    const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, ref = this.strip ? top + Math.min(V * 0.3, 150) : top + V / 2, g = this.strip ? Math.min(V * 0.16, 90) : V * 0.38;
     // (under the strip a part is read from where its heading lands, near the top of what is left, not from the middle: a short part on a tall screen would have gone by before its picture came)
     { const fh = this.strip ? null : document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; this.faq = this.strip ? null : document.querySelector('.faqhead'); }   // how far the page's last words reach, and where its questions begin
     this.fold = !this.strip && matchMedia('(horizontal-viewport-segments: 2)').matches;   // a screen folded down the middle: the words have one half to themselves, and the wash under them is full across it
@@ -286,7 +286,7 @@ class World {
     if (this.fine && !this.reduced){ this.par.x = damp(this.par.x, this.pointer.x, 3, dt); this.par.y = damp(this.par.y, this.pointer.y, 3, dt); }
     const introK = 1 - this.intro;
     const az = (mix('az', 0) + this.par.x * 1.8 + introK * -7) * DEG, el = (mix('el', 10) - this.par.y * 1.1 + introK * 4) * DEG;
-    const dist = Math.max(frame * this.H / (Rc.h * 2 * tanH), wide * this.H / (Rc.w * 2 * tanH)) * (1 + introK * 0.24);
+    let dist = Math.max(frame * this.H / (Rc.h * 2 * tanH), wide * this.H / (Rc.w * 2 * tanH)) * (1 + introK * 0.24);
     const la = a.look || [0, 0, 0], lb = b.look || [0, 0, 0];
     const T = _T.set(at.x + lerp(la[0], lb[0], e), base + mix('lift', 0.7), pz + lerp(la[2], lb[2], e));
     if (j !== i && B.mark.ahead){ const ah = B.mark.ahead * (this.strip ? 0.76 : 1) * sstep(this.strip ? 0.62 : 0.55, 0.82, e); T.x += (B.mark.at[0] - at.x) * ah; T.z += (B.mark.at[1] - at.z) * ah; }
@@ -294,6 +294,8 @@ class World {
     // short window as in a tall one, what is over it (a lamp) has the room above it, and what lies on the desk in front is left under the picture
     if (!this.strip){ const sk = lerp(a.sit == null ? 0 : 1, b.sit == null ? 0 : 1, e);
       if (sk > 0){ const sit = lerp(a.sit == null ? b.sit : a.sit, b.sit == null ? a.sit : b.sit, e), want = Math.min((sit - 0.5) * Rc.h, Rc.w * 0.7, this.H - 96 - Rc.cy), fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az); let y = T.y;
+        // and where it says how much stands over the cat there (tall: a lamp), a low window is seen from further back, until that has its room under the header
+        const tall = mix('tall', 0), over = Rc.cy + want - this.hud - 12; if (tall > 0 && over > 40) dist = Math.max(dist, tall * this.H / (2 * tanH * over));
         for (let n = 0; n < 2; n++){ const hh = base - y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh); y += (want + (fwd * Math.sin(el) + hh * Math.cos(el)) * pu) / (pu * Math.cos(el)); }
         T.y = lerp(T.y, y, sk); } }
     if (this.strip && py - base > 0.4) T.y += (py - base - 0.4) * 0.7;   // the strip is low: it goes up with a high jump, so the cat's head stays in it
@@ -343,7 +345,7 @@ class World {
     // the side of the picture the words are read on is lifted toward the page's colour, so the type keeps its contrast over the room
     const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sa = side(fa), sb = side(fb), WL = this._wl, WR = this._wr, dim = lerp(1, 0.85, this.night);   // less by night, when the page is dark already and the wood should keep its warmth
     const lay = (s, sh, k, both = 0) => { if (!s) return; const o = s < 0 ? WL : WR, v = (key, d) => sh ? (sh[key] == null ? d : sh[key]) : mix(key, d), f0 = Math.max(clamp(v('full', 0.2), 0.02, 0.9), this.fold ? 0.4 : 0), f = lerp(f0, Math.min(f0, 0.34), both), x = lerp(Math.max(v('from', 0.6), f0 + 0.05), Math.min(Math.max(v('from', 0.6), f0 + 0.05), 0.52), both);   // both: the other side is lifted too, and then each keeps to its own half, so the middle of the picture stays clear
-      o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = v('wash', 0.45) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
+      o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = Math.max(v('wash', 0.45), this.fold ? v('fw', 0) : 0) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
     WL[2] = WL[3] = WL[4] = WL[5] = 0; WR[2] = WR[3] = WR[4] = WR[5] = 0;
     if (sa === sb) lay(sa, null, 1); else { const out = 1 - sstep(0.35, 0.88, e), inn = sstep(0.12, 0.65, e); lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }   // the words that leave keep their ground until they have gone, and the ones that come find theirs laid
     // and that ground goes with the words: it reaches from where they begin to where they end, so the picture is clear again where they have gone by and where they
