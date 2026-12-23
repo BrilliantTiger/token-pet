@@ -8,7 +8,7 @@ import {MAT, MONITOR} from './room.js';
 import {arcMaterial} from './rings.js';
 
 export const PAD = {x: -2.45, z: 1.0, turn: 0.04}, PUCK = {x: -6.6, z: 2.0, r: 1.45, h: 0.16}, CLOCK = {x: -9.45, z: -1.9, turn: 0.75}, SWITCH = {x: 6.4, z: 1.45, turn: -0.14},
-  SHELF = {x: 8.05, z: -0.9, turn: -0.12, h: 0.56}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.35, z: 3.0, w: 1.7, h: 0.8, d: 1.4, turn: -0.32};
+  SHELF = {x: 8.05, z: -0.75, turn: -0.12, h: 0.3, h2: 1.05, w: 3.5, d: 1.5, gap: 1.1, s: 1.4}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.35, z: 3.0, w: 1.7, h: 0.8, d: 1.4, turn: -0.32};
 export const PETS = ['cat', 'dog', 'fox', 'scorpion', 'elephant'];
 const PROVIDERS = [['claude', 'm-claude', '#D97757'], ['codex', 'm-openai', '#18160F'], ['gemini', 'm-gemini', '#3B7DF0']];
 const TERM_W = 2.62, TERM_H = 1.7;
@@ -83,7 +83,7 @@ export class Props {
         cap.userData.pick = {kind: 'provider', key}; this.pickable.push(cap); return {key, k, cap, led, on: true, down: 0}; }); }
 
     // usage: a puck with a printed scale; the cat stands on it and the gauges lie round its feet
-    { const p = grp(g, PUCK.x, 0, PUCK.z); add(p, lathe([[0, 0], [PUCK.r - 0.04, 0], [PUCK.r, 0.03], [PUCK.r, 0.11], [PUCK.r - 0.05, PUCK.h], [0, PUCK.h]], 96), M.white); shade(PUCK.r * 2, PUCK.r * 2, PUCK.r, 0.42, 0.5, PUCK.x, 0, PUCK.z);
+    { const p = grp(g, PUCK.x, 0, PUCK.z); add(p, lathe([[0, 0], [PUCK.r - 0.04, 0], [PUCK.r, 0.03], [PUCK.r, 0.11], [PUCK.r - 0.05, PUCK.h], [0, PUCK.h]], 96), this.puckMat = M.white.clone()); shade(PUCK.r * 2, PUCK.r * 2, PUCK.r, 0.42, 0.5, PUCK.x, 0, PUCK.z);
       this.usageDial = flat(decal(dialTexture(), 2.8, 2.8, {opacity: 0.5, color: 0x18160F}), PUCK.h + 0.002); this.usageLimits = flat(decal(limitsTexture(), 2.8, 2.8), PUCK.h + 0.003); p.add(this.usageDial, this.usageLimits);
       room.rises.push({disc: [PUCK.x, PUCK.z, PUCK.r - 0.06], h: PUCK.h}); }
 
@@ -108,7 +108,7 @@ export class Props {
         const lever = grp(s, 0, 0.05, -0.17); add(lever, new THREE.CylinderGeometry(0.038, 0.05, 0.34, 16), M.alu, 0, 0.17, 0); add(lever, new THREE.SphereGeometry(0.078, 20, 14), M.alu, 0, 0.37, 0); lever.rotation.x = 0.55;
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.022, 10, 72), arcMaterial(0x3BE0A6)); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.014, -0.17); s.add(ring);
         // the groove the ring lies in: all three have it, lit or not, and it warms under the pointer
-        const track = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.016, 8, 72), new THREE.MeshStandardMaterial({color: 0xA69E8F, roughness: 0.42, metalness: 0.22, emissive: 0xFFC53D, emissiveIntensity: 0})); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.004, -0.17); s.add(track);
+        const track = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.016, 8, 72), new THREE.MeshStandardMaterial({color: 0x8E8779, roughness: 0.48, metalness: 0.22, emissive: 0xFFC53D, emissiveIntensity: 0})); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.004, -0.17); s.add(track);
         const p0 = b.localToWorld(new THREE.Vector3(x, 0.08, -0.52)), p1 = b.localToWorld(new THREE.Vector3(x, 0.036, -1.0));
         const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
         add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
@@ -117,15 +117,17 @@ export class Props {
         press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
         return {key, lever, ring, track, curve, dot, state: 0, pct: 0, shown: 0, hov: 0, held: false, u: i * 0.33}; }); this.linkBusy = false; }
 
-    // pets: the five as acrylic stand-ups on a step; the one in use stands a little higher
-    { const sh = grp(g, SHELF.x, 0, SHELF.z, SHELF.turn); add(sh, slab(3.9, SHELF.h, 0.95, 0.07, 0.03), M.oak); shade(3.9, 0.95, 0.07, 0.3, 0.5, SHELF.x, 0, SHELF.z, SHELF.turn);
-      const plate = panel(0.68, 0.76, 0.05, 0.09, 0.014), foot = new THREE.CylinderGeometry(0.22, 0.24, 0.035, 36);
+    // pets: the five as acrylic stand-ups on a riser of two steps, three on the upper and two on the lower before the gaps between
+    // them, so each is seen whole and large; the one in use stands a little higher
+    { const sh = grp(g, SHELF.x, 0, SHELF.z, SHELF.turn), W = SHELF.w, D = SHELF.d; add(sh, slab(W, SHELF.h, D, 0.09, 0.03), M.oak); add(sh, slab(W - 0.03, SHELF.h2 - SHELF.h + 0.03, D / 2, 0.09, 0.03), M.oak, 0, SHELF.h - 0.03, -D / 4);
+      shade(W, D, 0.09, 0.3, 0.5, SHELF.x, 0, SHELF.z, SHELF.turn);
+      const plate = panel(0.68, 0.76, 0.05, 0.09, 0.014), foot = new THREE.CylinderGeometry(0.27, 0.29, 0.035, 36);
       // by night each plate is lit from its foot, as such stands are, so a black cat on a dark desk still has an outline
       const glowG = new THREE.PlaneGeometry(0.6, 0.68), glowM = this.standGlow = new THREE.MeshBasicMaterial({map: drawn(96, 128, (gx, w, h) => { roundRect(gx, 3, 3, w - 6, h - 6, 13); gx.clip(); const lg = gx.createLinearGradient(0, h, 0, 0); lg.addColorStop(0, 'rgba(196,255,232,.95)'); lg.addColorStop(0.4, 'rgba(196,255,232,.32)'); lg.addColorStop(0.85, 'rgba(196,255,232,.05)'); lg.addColorStop(1, 'rgba(196,255,232,0)'); gx.fillStyle = lg; gx.fillRect(0, 0, w, h); }), transparent: true, opacity: 0, depthWrite: false, toneMapped: false});
-      this.stands = PETS.map((key, i) => { const s = grp(sh, (i - 2) * 0.75, SHELF.h, 0); add(s, foot, M.acrylic, 0, 0.018, 0).castShadow = false; const up = grp(s, 0, 0.035, 0), pl = add(up, plate, M.acrylic, 0, 0.38, 0); pl.castShadow = false;
+      this.stands = PETS.map((key, i) => { const back = i % 2 === 0, s = grp(sh, (i - 2) * SHELF.gap / 2, back ? SHELF.h2 : SHELF.h, back ? -D / 4 : D / 4); add(s, foot, M.acrylic, 0, 0.018, 0).castShadow = false; const up = grp(s, 0, 0.035, 0), pl = add(up, plate, M.acrylic, 0, 0.38, 0); pl.castShadow = false; up.scale.setScalar(SHELF.s);
         const art = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.65), std({roughness: 0.45, alphaTest: 0.42, alphaToCoverage: true})); art.position.set(0, 0.385, 0.027); art.castShadow = true; art.visible = false; up.add(art); const lit2 = new THREE.Mesh(glowG, glowM); lit2.position.set(0, 0.375, 0.0258); up.add(lit2);
-        const ring = flat(new THREE.Mesh(new THREE.RingGeometry(0.27, 0.315, 48), new THREE.MeshBasicMaterial({color: 0x17B383, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.004); s.add(ring);
-        pl.userData.pick = {kind: 'pet', key}; this.pickable.push(pl); return {key, up, art, ring, lift: 0}; }); this.chosen = 'cat'; }
+        const ring = flat(new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({color: 0x17B383, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.004); s.add(ring);
+        pl.userData.pick = {kind: 'pet', key}; this.pickable.push(pl); return {key, up, art, ring, lift: 0, back}; }); this.chosen = 'cat'; }
 
     // releases: a little printer. It keeps a stub of paper until you come to it, and then feeds out the newest version, since
     // the list on the page is fed the same way, from the project's releases.
@@ -182,10 +184,14 @@ export class Props {
     else if (key === 'connect'){ const c = this.links.find(c => c.state === 0); if (c) after(0.25, () => this.tweens.add(0.9, e => { c.nudge = Math.sin(e * Math.PI * 3) * (1 - e) * 0.28; c.warm = Math.sin(e * Math.PI); }, ease.lin, () => { c.nudge = 0; c.warm = 0; })); } }
   hold(key){ const c = this.links.find(c => c.key === key); if (c) c.held = true; }   // a switch has just been thrown by hand
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
-  // what the cat's line must leave to be read: the near top corner of the slip, where it will be when it is all out
-  clear(name, out){ if (name !== 'releases') return null; const p = this.relPaper, a = p.rotation.x, y = this.relH, z = -0.26;
+  // what the cat's line must leave to be read: the near top corner of the slip, where it will be when it is all out; and of the
+  // pets on their steps, the top corner of the one that stands nearest the cat
+  clear(name, out){ if (name === 'pets') return this.stands[0].ring.parent.localToWorld(out.set(-0.34 * SHELF.s - 0.03, 0.035 + 0.76 * SHELF.s + 0.12, 0));
+    if (name !== 'releases') return null; const p = this.relPaper, a = p.rotation.x, y = this.relH, z = -0.26;
     return p.parent.localToWorld(out.set(-this.relW / 2, p.position.y + y * Math.cos(a) - z * Math.sin(a), p.position.z + y * Math.sin(a) + z * Math.cos(a))); }
-  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.24, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
+  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.nameAt(this.stand(), out) : null; }
+  // the pets' nameplate is on the face of the lower step under the one in use, and over the one in use where that one stands on the upper step (before its face stand the two of the lower)
+  nameAt(s, out){ return s.ring.parent.localToWorld(s.back ? out.set(0, 0.035 + 0.76 * SHELF.s + 0.27, 0) : out.set(0, -SHELF.h * 0.5, SHELF.d / 4 + 0.012)); }
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   // where the thing under the pointer is, for the cat to look at
   hoverSpot(out){ const h = this.hover; if (!h) return null;
@@ -250,7 +256,9 @@ export class Props {
         this._q.setFromEuler(this._e.set(b.r, b.r * 0.7, b.r * 1.3)); this._s.setScalar(clamp(this.bitLife / 0.5, 0, 1)); m.compose(b.p, this._q, this._s); this.bits.setMatrixAt(i, m); });
       this.bits.instanceMatrix.needsUpdate = true; if (this.bitLife <= 0) this.bits.visible = false; }
     { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
-    this.usageLimits.material.color.setScalar(lerp(1, 0.85, night)); this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.5)); this.boxLabel.material.emissiveIntensity = night * 0.22;
+    // under the lamp of the next part the puck is out of its light: it is left in the dark, as a white thing is not by itself
+    this.usageLimits.material.color.setScalar(lerp(1, 0.85, night) * (1 - 0.6 * (w.reset || 0))); this.puckMat.color.copy(this.mats.white.color).multiplyScalar(1 - 0.62 * (w.reset || 0));
+    this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.5)); this.boxLabel.material.emissiveIntensity = night * 0.22;
     // the box: up out of sight, then down onto the desk with a squash as it lands, and its flaps fall open and settle
     { const p = R ? Math.round(this.boxDrop) : this.boxDrop, b = this.box; b.visible = p > 0.002;
       if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 4.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);

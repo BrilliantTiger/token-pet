@@ -23,7 +23,7 @@ export const MARKS = {
   reset:     {at: [-7.6, -1.3], face: 0.62, hops: [[0.34, 0.5, 0.26]]},
   alerts:    {at: [1.9, -0.35], face: -2.7, via: [[-4.6, -0.3], [-1.0, -0.3]], watch: true},
   connect:   {at: [4.75, 1.9], face: -0.35, via: [[4.5, 0.3]]},
-  pets:      {at: [4.8, 0.1], face: -0.45},
+  pets:      {at: [5.45, -0.3], face: -0.4, via: [[4.7, 0.5]]},
   walk:      {at: [KEYBOARD.x, KEYBOARD.z], face: 0.25, via: [[3.2, 0.35], [2.0, 0.95]], hops: [[0.57, 0.7, 0.36]]},
   releases:  {at: [2.55, -0.95], face: -0.05, via: [[1.6, 0.1]], hops: [[0.29, 0.44, 0.3]]},
   download:  {at: [BOX.x, BOX.z], face: BOX.turn, via: [[4.6, 0.1], [4.85, 2.3], [6.9, 2.8]], hops: [[0.82, 0.985, 1.3]], ahead: 0.55},
@@ -36,18 +36,20 @@ export const MARKS = {
 // edge: how much further that side runs out into the page by the picture's own edge.
 // full, from: how far across the picture, counted from the words' side, the wash stays whole and where it is gone (0.2 and 0.6 if not given).
 // calm: by night, how much of what glows behind the words (the screen's dock, its pill) is taken down with it.
+// corner: how much more of the page at the foot of the words' side, so that what lies at the front of the desk there does not show through as a smudge.
+// sit: how far down its slot the cat stands (the camera rises or sinks to put it there); low: how much of the room's own night light is taken away.
 export const SHOTS = {
-  hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.95, full: 0.36, from: 0.5, edge: 0.94, calm: 0.98},
+  hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
   providers: {az: 14, el: 20, fov: 24, frame: 2.7, wide: 3.6, lift: 0.72, look: [0, 0, 0.45], k: 0.04, range: 0.8, wash: 0.66, full: 0.2, from: 0.6, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
-  reset:     {az: 26, el: 16, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
+  reset:     {az: 26, el: 16, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, calm: 0.88, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -8, el: 13, fov: 27, frame: 2.15, wide: 3.4, lift: 0.62, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, calm: 0.85, t: {az: 0, wide: 3.75, look: [0.95, 0, -0.55], full: 0.38, from: 0.6}, m: {el: 20, frame: 2.5, wide: 3.5, lift: 0.55}},
-  pets:      {az: -22, el: 20, fov: 24, frame: 2.35, wide: 5.1, lift: 0.92, look: [2.25, 0, -1.05], k: 0.046, range: 1.3, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.95, 0, -1.05], wide: 6.0, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 2.4, wide: 5.8, lift: 0.86, look: [2.05, 0, -1.0]}},
+  pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
   walk:      {az: 28, el: 32, fov: 30, frame: 3.0, wide: 4.4, lift: 0.4, look: [0, 0, -0.1], k: 0.03, range: 1.1, wash: 0.72, calm: 0.85, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, k: 0.04, range: 0.8}},
   releases:  {az: -15, el: 18, fov: 26, frame: 2.45, wide: 3.55, lift: 0.88, look: [0.85, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
-  download:  {az: -22, el: 12, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0, 0, 0.05], k: 0.032, range: 0.8, wash: 0.64, full: 0.2, from: 0.6, calm: 0, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {el: 17, frame: 2.5, lift: 0.75}},
+  download:  {az: -22, el: 12, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0, 0, 0.05], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
@@ -83,7 +85,7 @@ class World {
     this.catGlow = new THREE.PointLight(0x79E3C2, 0, 3.4, 2); this.scene.add(this.catGlow);
     this.scene.background = this.room.bg; this.scene.environment = this.room.env.texture;
     this.post = new Post(r, this.q);
-    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0]; this._wr = [0.8, 0.4, 0, 0, 0]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
+    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0]; this._wr = [0.8, 0.4, 0, 0, 0, 0]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
     this.slots = []; this.spans = []; this.exact = 0; this.smooth = 0; this.active = -1; this.dirty = true; this.at = {x: 0, z: 0, heading: 0};
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.cx0 = 0; this.cy0 = 0;
@@ -151,11 +153,12 @@ class World {
   // Each part of the page holds its place while it fills the part of the screen the words are read in (all of it, or what is
   // left under the strip), however tall it is; the walk to the next place happens as one part hands over to the next.
   measure(){
-    const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, g = V * 0.38;
+    const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, ref = this.strip ? top + Math.min(V * 0.3, 150) : top + V / 2, g = this.strip ? Math.min(V * 0.25, 140) : V * 0.38;
+    // (under the strip a part is read from where its heading lands, near the top of what is left, not from the middle: a short part on a tall screen would have gone by before its picture came)
     { const fh = this.strip ? null : document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; this.faq = this.strip ? null : document.querySelector('.faqhead'); }   // how far the page's last words reach, and where its questions begin
     this.fold = !this.strip && matchMedia('(horizontal-viewport-segments: 2)').matches;   // a screen folded down the middle: the words have one half to themselves, and the wash under them is full across it
     this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; s.stick = this.strip ? 0 : parseFloat(getComputedStyle(s.stage).top) || 0; }   // where each part's picture is held while its words go by
-    this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - (top + V / 2), half = Math.max(0, r.height / 2 - g);
+    this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - ref, half = Math.max(0, r.height / 2 - g);
       return [clamp(mid - half, 0, max), clamp(mid + half, 0, max)]; });
     if (this.spans.length) this.spans[0][0] = 0;
     for (let i = 1; i < this.spans.length; i++){ const p = this.spans[i - 1], c = this.spans[i]; c[0] = Math.max(c[0], p[1] + 1); c[1] = Math.max(c[1], c[0]); }
@@ -290,7 +293,7 @@ class World {
     // where a part says how far down its slot the cat stands, the place the camera looks at goes up or down until it stands there: in a
     // short window as in a tall one, what is over it (a lamp) has the room above it, and what lies on the desk in front is left under the picture
     if (!this.strip){ const sk = lerp(a.sit == null ? 0 : 1, b.sit == null ? 0 : 1, e);
-      if (sk > 0){ const sit = lerp(a.sit == null ? b.sit : a.sit, b.sit == null ? a.sit : b.sit, e), want = Math.min((sit - 0.5) * Rc.h, this.H - 96 - Rc.cy), fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az); let y = T.y;
+      if (sk > 0){ const sit = lerp(a.sit == null ? b.sit : a.sit, b.sit == null ? a.sit : b.sit, e), want = Math.min((sit - 0.5) * Rc.h, Rc.w * 0.7, this.H - 96 - Rc.cy), fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az); let y = T.y;
         for (let n = 0; n < 2; n++){ const hh = base - y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh); y += (want + (fwd * Math.sin(el) + hh * Math.cos(el)) * pu) / (pu * Math.cos(el)); }
         T.y = lerp(T.y, y, sk); } }
     if (this.strip && py - base > 0.4) T.y += (py - base - 0.4) * 0.7;   // the strip is low: it goes up with a high jump, so the cat's head stays in it
@@ -340,8 +343,8 @@ class World {
     // the side of the picture the words are read on is lifted toward the page's colour, so the type keeps its contrast over the room
     const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sa = side(fa), sb = side(fb), WL = this._wl, WR = this._wr, dim = lerp(1, 0.85, this.night);   // less by night, when the page is dark already and the wood should keep its warmth
     const lay = (s, sh, k, both = 0) => { if (!s) return; const o = s < 0 ? WL : WR, v = (key, d) => sh ? (sh[key] == null ? d : sh[key]) : mix(key, d), f0 = Math.max(clamp(v('full', 0.2), 0.02, 0.9), this.fold ? 0.4 : 0), f = lerp(f0, Math.min(f0, 0.34), both), x = lerp(Math.max(v('from', 0.6), f0 + 0.05), Math.min(Math.max(v('from', 0.6), f0 + 0.05), 0.52), both);   // both: the other side is lifted too, and then each keeps to its own half, so the middle of the picture stays clear
-      o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = v('wash', 0.45) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; };
-    WL[2] = WL[3] = WL[4] = 0; WR[2] = WR[3] = WR[4] = 0;
+      o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = v('wash', 0.45) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
+    WL[2] = WL[3] = WL[4] = WL[5] = 0; WR[2] = WR[3] = WR[4] = WR[5] = 0;
     if (sa === sb) lay(sa, null, 1); else { const out = 1 - sstep(0.35, 0.88, e), inn = sstep(0.12, 0.65, e); lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }   // the words that leave keep their ground until they have gone, and the ones that come find theirs laid
     this.post.render(this.scene, cam, {bloom: this.glow ? lerp(0.3, 0.52, this.night) : 0, knee: lerp(1.15, 0.95, this.night), vignette: lerp(0.1, 0.3, this.night), grain: this.reduced ? 0 : 0.02, time: this.t,
       fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, washL: WL, washR: WR, foot: this.strip ? 1 : 0});
@@ -392,7 +395,9 @@ class World {
       const on = seen && !moving && k === this.active && Math.abs(this.smooth - k) < 0.1 && this.term.w < 0.2 && this.intro > 0.8;
       if (on !== sl.pillOn){ sl.pillOn = on; el.classList.toggle('on', on); }
       if (on){ let ax = fx, ay = fy; const u = this.props.under(sl.key, _v5); if (u){ const s = toScreen(u); ax = s[0]; ay = s[1]; }   // under what the part is about, where that is not the cat
-        const pw = el.offsetWidth, lo = !this.strip && innerWidth > 1020 ? 52 : 8, x = clamp(X + ax - pw / 2, lo, Math.max(lo, innerWidth - pw - 8));   // clear of the ladder at the left edge
+        const pw = el.offsetWidth; let lo = !this.strip && innerWidth > 1020 ? 52 : 8, hi = Math.max(lo, innerWidth - pw - 8);   // clear of the ladder at the left edge
+        if (this.fold){ const mid = innerWidth / 2; if (X + ax > mid) lo = Math.max(lo, Math.min(mid + 18, hi)); else hi = Math.max(lo, Math.min(hi, mid - 18 - pw)); }   // and on a folded screen, of the fold: it keeps to the half it is in
+        const x = clamp(X + ax - pw / 2, lo, hi);
         let y = Math.min(Y + ay + (sl.key === 'pets' ? -el.offsetHeight / 2 : this.strip ? 8 : 16), Y + this.H - el.offsetHeight - 8); if (sl.hint === undefined) sl.hint = el.querySelector('.hint');   // it never hangs out of the picture (a strip, a short window)
         if (sl.hint){ const tight = y + el.offsetHeight + sl.hint.offsetHeight + 14 > innerHeight; if (tight !== sl.tight){ sl.tight = tight; el.classList.toggle('tight', tight); } }   // the line under the pill is dropped where it would run off the screen
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';

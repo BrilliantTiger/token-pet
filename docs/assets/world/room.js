@@ -168,9 +168,9 @@ export class Room {
     { const ms = add(g, new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI * 0.5), M.mouse, 3.85, MAT.h, 1.4); ms.scale.set(0.31, 0.2, 0.5); ms.rotation.y = -0.12; shade(0.56, 0.94, 0.28, 0.2, 0.5, 3.85, MAT.h, 1.4); }
     // the lamp: an enamel shade on a brass arc
     { const L = this.lampGroup = grp(g, LAMP.x, 0, LAMP.z); add(L, lathe([[0, 0], [0.74, 0], [0.78, 0.03], [0.77, 0.09], [0.7, 0.13], [0, 0.14]]), M.enamel);
-      const arc = new THREE.CatmullRomCurve3([[0, 0.1, 0], [0, 1.6, 0], [0.12, 3.0, 0.05], [0.7, 3.95, 0.3], [1.45, 4.2, 0.6]].map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const arc = new THREE.CatmullRomCurve3([[0, 0.1, 0], [0, 1.36, 0], [0.12, 2.52, 0.05], [0.7, 3.32, 0.3], [1.45, 3.53, 0.6]].map(p => new THREE.Vector3(p[0], p[1], p[2])));
       add(L, new THREE.TubeGeometry(arc, 60, 0.045, 10), M.brass);
-      const head = this.lampHead = grp(L, 1.6, 4.02, 0.66); head.rotation.set(-0.25, 0, 0.19);
+      const head = this.lampHead = grp(L, 1.6, 3.38, 0.66); head.rotation.set(-0.25, 0, 0.19);
       const bell = lathe([[0.67, 0], [0.62, 0.16], [0.44, 0.46], [0.2, 0.63], [0.08, 0.66]]); add(head, bell, M.enamel); add(head, bell, M.lampIn).castShadow = false; add(head, lathe([[0, 0.78], [0.09, 0.77], [0.1, 0.66], [0, 0.66]], 20), M.brass);
       add(head, new THREE.SphereGeometry(0.17, 20, 14), M.bulb, 0, 0.24, 0).castShadow = false; shade(1.5, 1.5, 0.75, 0.4, 0.5, LAMP.x, 0, LAMP.z); }
     // a mug of coffee
