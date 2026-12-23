@@ -414,17 +414,17 @@ button,input,select{font:inherit;color:inherit}
 /* ── type ── */
 h1,h2,h3{margin:0;font-family:var(--font-display);font-weight:700;letter-spacing:-.045em;text-wrap:balance}
 h1{font-size:clamp(48px, 7vw, 100px);line-height:.9}
-h2{font-size:clamp(34px, 4.3vw, 56px);line-height:1}
+h2{font-size:clamp(34px, 4.3vw, max(56px, min(3.3vw, 88px)));line-height:1}
 h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:650}
 :lang(ko) h1,:lang(ja) h1{font-weight:800;font-size:clamp(42px, 6.3vw, 90px);line-height:1.08;letter-spacing:-.045em;word-break:keep-all}
-:lang(ko) h2,:lang(ja) h2{font-weight:800;font-size:clamp(30px, 3.7vw, 48px);line-height:1.18;letter-spacing:-.04em;word-break:keep-all}
+:lang(ko) h2,:lang(ja) h2{font-weight:800;font-size:clamp(30px, 3.7vw, max(48px, min(2.85vw, 76px)));line-height:1.18;letter-spacing:-.04em;word-break:keep-all}
 :lang(ja) h1,:lang(ja) h2{word-break:normal;line-break:strict}
 :lang(ja) h1{font-size:clamp(38px, 5.2vw, 76px)}
 h1,h2,h3{text-wrap:balance}
 p,li{text-wrap:pretty}
 :lang(ko) p,:lang(ko) li{word-break:keep-all}
 p{margin:0}
-.lede{font-size:clamp(17px, 1.5vw, 20px);line-height:1.55;color:var(--ink2);max-width:33em}
+.lede{font-size:clamp(17px, 1.5vw, max(20px, min(1.15vw, 27px)));line-height:1.55;color:var(--ink2);max-width:33em}
 .copy p{color:var(--ink2);max-width:31em}
 .copy p + p{margin-top:14px}
 .copy h2{margin-bottom:22px}
@@ -475,8 +475,9 @@ p{margin:0}
 .ringlab .k{font-style:normal}
 .ringlab b{color:var(--exact);font-weight:600}
 .bubble{position:fixed;left:0;top:0;z-index:7;visibility:hidden;pointer-events:none}
-.bubble .in{position:absolute;left:0;bottom:14px;transform:translateX(-50%) scale(.6);transform-origin:50% 100%;opacity:0;max-width:min(270px, 72vw);width:max-content;padding:10px 14px;border-radius:15px;background:#F6F5F1;color:#1C1C1F;
+.bubble .in{position:absolute;left:0;bottom:14px;transform:translateX(-50%) scale(.6);transform-origin:50% 100%;opacity:0;max-width:min(270px, 72vw);width:max-content;text-wrap:balance;padding:10px 14px;border-radius:15px;background:#F6F5F1;color:#1C1C1F;
   font:500 14px/1.4 var(--font-body);box-shadow:0 16px 30px -16px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.06);transition:transform .32s var(--ease), opacity .2s}
+:lang(ko) .bubble .in{word-break:keep-all}
 .bubble .in::after{content:"";position:absolute;left:clamp(18px, calc(50% + var(--tail, 0px)), calc(100% - 18px));bottom:-5px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:0 0 3px 0}
 .bubble.show .in{transform:translateX(-50%) scale(1);opacity:1}
 .bubble[data-slot="alerts"] .in{max-width:min(216px, 62vw)}
@@ -486,6 +487,7 @@ p{margin:0}
 .bubble u{text-decoration:none;color:#D9412E;font-weight:650}
 .bubble .go{display:inline-flex;align-items:center;gap:5px;margin-top:7px;height:26px;padding:0 10px;border-radius:99px;background:#1C1C1F;color:#F2F2F7;font:600 12px/1 var(--font-body)}
 .bubble .tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;background:rgba(28,28,31,.08);font:600 11.5px/18px var(--font-mono)}
+.bubble.act .tag{display:block;width:max-content;max-width:100%;margin:0 0 5px}
 /* without WebGL the bubble sits inside the slot it belongs to */
 .slot .bubble{position:absolute;left:50%;top:22%;visibility:visible}
 .toggles{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
@@ -736,8 +738,10 @@ main:focus{outline:none}
 /* a part of the page: words on one side, and on the other an empty box the camera puts the pet in */
 .ch{position:relative;scroll-margin-top:-14vh}
 .ch.hero{scroll-margin-top:0}
+html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a part properly, and a long one would start under the top pieces */
 .ch:focus{outline:0}
-.ch-in{width:min(1360px, 100% - 2 * var(--pad));margin-inline:auto;min-height:128vh;min-height:128svh;display:grid;grid-template-columns:minmax(0, 5fr) minmax(0, 6fr);column-gap:clamp(28px, 4.5vw, 84px);align-items:start;padding:calc(var(--hud) + 4vh) 0 6vh}
+/* on a wide screen the measure grows with the window, so the scene framed in its column is the same picture, larger */
+.ch-in{width:min(max(1360px, 86vw), 100% - 2 * var(--pad));margin-inline:auto;min-height:128vh;min-height:128svh;display:grid;grid-template-columns:minmax(0, 5fr) minmax(0, 6fr);column-gap:clamp(28px, 4.5vw, 84px);align-items:start;padding:calc(var(--hud) + 4vh) 0 6vh}
 .ch.hero .ch-in{min-height:100vh;min-height:100svh}
 .ch.flip .ch-in{grid-template-columns:minmax(0, 6fr) minmax(0, 5fr)}
 .ch .copy{align-self:center;min-width:0}
@@ -763,10 +767,10 @@ main:focus{outline:none}
   /* where the pet stands on the left, its slot starts clear of the ladder of parts, so no mat runs under the ticks */
   .ch.flip .slot{left:56px}
 }
-.hero h1{font-size:clamp(40px, 5.6vw, 88px)}
-:lang(ko) .hero h1{font-size:clamp(36px, 5vw, 76px)}
-:lang(ja) .hero h1{font-size:clamp(32px, 4.3vw, 64px)}
-:lang(es) .hero h1{font-size:clamp(36px, 5vw, 78px)}
+.hero h1{font-size:clamp(40px, 5.6vw, max(88px, min(5.2vw, 140px)))}
+:lang(ko) .hero h1{font-size:clamp(36px, 5vw, max(76px, min(4.7vw, 124px)))}
+:lang(ja) .hero h1{font-size:clamp(32px, 4.3vw, max(64px, min(4vw, 104px)))}
+:lang(es) .hero h1{font-size:clamp(36px, 5vw, max(78px, min(4.7vw, 124px)))}
 
 /* the app's own pill: it goes where the pet goes */
 .petpill{position:absolute;left:50%;bottom:54px;z-index:2;transform:translateX(-50%)}
@@ -784,9 +788,12 @@ main:focus{outline:none}
 .world .bubble{visibility:visible;transform:translate3d(var(--x, 50vw), var(--y, 40vh), 0)}
 .world .bubble.away{visibility:hidden}
 /* beside the pet instead of over its head, where something stands behind it that should stay readable */
-.world .bubble.side .in{left:14px;bottom:auto;top:0;transform:translateY(-50%) scale(.6);transform-origin:0 50%}
+.world .bubble.side .in{left:14px;bottom:auto;top:0;max-width:min(270px, 72vw, var(--room, 999px));transform:translateY(-50%) scale(.6);transform-origin:0 50%}
+.world .bubble.side.act .in{max-width:min(216px, 62vw, var(--room, 999px))}
+.world .bubble.side.l .in{left:auto;right:14px;transform-origin:100% 50%}
 .world .bubble.side.show .in{transform:translateY(-50%) scale(1)}
 .world .bubble.side .in::after{left:-5px;bottom:auto;top:50%;transform:translateY(-50%) rotate(45deg);border-radius:0 0 0 3px}
+.world .bubble.side.l .in::after{left:auto;right:-5px;border-radius:0 3px 0 0}
 .world .ringlab{visibility:visible;opacity:0;transition:opacity .25s}
 .world .ringlab.on{opacity:1}
 .ringlab .k.warn{color:var(--pill-warn)}
@@ -836,6 +843,8 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   .steps{left:50%;top:auto;bottom:calc(10px + max(var(--dock, 0px), env(safe-area-inset-bottom, 0px)));transform:translateX(-50%);flex-direction:row;padding:0 8px;border-radius:99px;background:color-mix(in srgb, var(--bg) 76%, transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);transition:transform .45s var(--ease), opacity .3s}
   /* at the top of the page the dots keep out of the way of the first screen's buttons; they come up with the first scroll */
   .at-top .steps:not(:focus-within){transform:translate(-50%, calc(100% + 28px));opacity:0;pointer-events:none}
+  /* under a finger the dots show the way while the page moves and step aside when it rests, so they never lie on a control */
+  @media (max-width: 820px), (hover: none){ .steps-idle .steps:not(:focus-within){transform:translate(-50%, calc(100% + 28px));opacity:0;pointer-events:none} }
   footer{padding-bottom:calc(64px + max(var(--dock, 0px), env(safe-area-inset-bottom, 0px)))}
   .steps a{width:22px;height:32px;justify-content:center}
   .steps a > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
@@ -843,6 +852,11 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   .steps a:hover i{width:5px}
   .steps a[aria-current] i{width:16px;height:5px;border-radius:99px}
   .notice{z-index:60}
+}
+/* beside the picture the words have a narrow column: a release's number and date go over its notes, not beside them */
+@media (min-width: 821px) and (max-width: 1279px){
+  .rel{grid-template-columns:minmax(0, 1fr);gap:12px}
+  .rel-meta{flex-direction:row;align-items:baseline;gap:12px}
 }
 @media (min-width: 821px) and (max-width: 1020px){
   /* two columns with the dots along the bottom: the pet's slot and its captions end above them, and five friends stand as three and two */
@@ -1801,7 +1815,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "say.burn": "Claude Code 토큰 소비가 <u>평소보다 빨라요</u>",
     "say.bad": "<u>85%</u>를 넘으면 라벨이 빨개지고 나도 놀라.",
     "say.warn": "50%부터는 라벨이 노랗게 바뀌어.",
-    "alerts.wait": "Claude Code 가 답을 기다려요",
+    "alerts.wait": "Claude Code가 답을 기다려요",
     "alerts.done": "Claude Code 작업이 끝났어요",
     "alerts.go": "세션으로 가기",
     "alerts.sWait": "승인 대기",
@@ -2919,7 +2933,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     else if (wideView.matches){ const copy = sec.querySelector(".copy") || sec, r = copy.getBoundingClientRect(), hud = parseFloat(getComputedStyle(root).getPropertyValue("--hud")) || 64;
       // words that have not made their entrance yet sit a little lower than where they come to rest
       let rise = 0; try { rise = new DOMMatrixReadOnly(getComputedStyle(copy).transform).m42 || 0; } catch (e) {}
-      top = Math.max(0, scrollY + r.top - rise - Math.max(hud + 28, (innerHeight - r.height) / 2)); }
+      const foot = innerWidth <= 1020 ? 54 : 0;   // the dots along the bottom
+      top = Math.max(0, scrollY + r.top - rise - Math.max(hud + 28, (innerHeight - foot - r.height) / 2)); }
     const go = how => { if (top == null) sec.scrollIntoView({behavior: how, block: "start"}); else scrollTo({top, behavior: how}); };
     const far = Math.abs((top == null ? scrollY + sec.getBoundingClientRect().top : top) - scrollY) > innerHeight * 1.6;
     clearTimeout(cutT);
@@ -2947,6 +2962,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     if (Math.abs(sec.getBoundingClientRect().top - own) < 3) landOn(sec, false); });
   // at the very top the dots along the bottom keep out of the way of the first screen's buttons
   { const atTop = () => root.classList.toggle("at-top", scrollY < innerHeight * 0.35); atTop(); addEventListener("scroll", atTop, {passive: true}); addEventListener("resize", atTop); }
+  // and they rest when the page does (the style sheet says where that applies)
+  { let idleT = 0; const wake = () => { root.classList.remove("steps-idle"); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add("steps-idle"), 2200); }; root.classList.add("steps-idle"); addEventListener("scroll", wake, {passive: true}); }
   let started = false;
   const start = () => { if (started) return; started = true; veilTo(20); terms.forEach(termText); boot3d();
     // An address that names a part lands on it. After a reload or a step back the browser has already put the page where the reader was.

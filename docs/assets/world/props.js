@@ -3,11 +3,11 @@
 // connects the AIs, the five pets as acrylic stand-ups, a little printer for the newest release, and the box it all comes in.
 import * as THREE from 'three';
 import {TAU, clamp, lerp, damp, ease, drawn, roundRect, roundedPlane, FONT, slab, panel, lit, contact, arrived} from './kit.js';
-import {MAT} from './room.js';
+import {MAT, MONITOR} from './room.js';
 import {arcMaterial} from './rings.js';
 
-export const PAD = {x: -2.45, z: 1.0, turn: 0.04}, PUCK = {x: -6.6, z: 2.0, r: 1.45, h: 0.16}, CLOCK = {x: -9.45, z: -1.9, turn: 0.75}, SWITCH = {x: 6.4, z: 1.0, turn: -0.14},
-  SHELF = {x: 7.8, z: -0.9, turn: -0.32, h: 0.45}, CARD = {x: 4.1, z: -1.9, turn: 0.4}, BOX = {x: 8.7, z: 2.5, w: 1.7, h: 0.8, d: 1.4, turn: -0.3};
+export const PAD = {x: -2.45, z: 1.0, turn: 0.04}, PUCK = {x: -6.6, z: 2.0, r: 1.45, h: 0.16}, CLOCK = {x: -9.45, z: -1.9, turn: 0.75}, SWITCH = {x: 6.4, z: 1.45, turn: -0.14},
+  SHELF = {x: 8.05, z: -0.9, turn: -0.12, h: 0.56}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.2, z: 2.75, w: 1.7, h: 0.8, d: 1.4, turn: -0.3};
 export const PETS = ['cat', 'dog', 'fox', 'scorpion', 'elephant'];
 const PROVIDERS = [['claude', 'm-claude', '#D97757'], ['codex', 'm-openai', '#18160F'], ['gemini', 'm-gemini', '#3B7DF0']];
 const TERM_W = 2.62, TERM_H = 1.7;
@@ -88,7 +88,7 @@ export class Props {
     { const head = room.screenHead, spots = [[-1.62, 0.44, 0], [1.4, 0.74, 0.012], [0.28, -0.56, 0.024]];
       this.terms = spots.map(([x, y, z], i) => { const tex = drawn(512, 332, () => {}, {aniso: 8});
         const m = new THREE.Mesh(roundedPlane(TERM_W, TERM_H, 0.1), new THREE.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, toneMapped: false})); m.position.set(x, y, 0.1 + z); m.renderOrder = 2 + i; head.add(m);
-        m.userData.pick = {kind: 'term', i}; this.pickable.push(m); return {m, tex, home: m.position.clone(), front: 0, data: {name: '', lines: []}}; }); }
+        m.userData.pick = {kind: 'term', i}; this.pickable.push(m); return {m, tex, home: m.position.clone(), order: 2 + i, front: 0, data: {name: '', lines: []}}; }); }
 
     // connect: a switch for each AI, a ring that fills while it installs, and a cable from each to the computer
     { const b = grp(g, SWITCH.x, 0, SWITCH.z, SWITCH.turn); add(b, slab(2.1, 0.3, 1.1, 0.14, 0.04), M.cream); shade(2.1, 1.1, 0.14, 0.28, 0.5, SWITCH.x, 0, SWITCH.z, SWITCH.turn); g.updateMatrixWorld(true);
@@ -97,7 +97,7 @@ export class Props {
         const lever = grp(s, 0, 0.05, -0.17); add(lever, new THREE.CylinderGeometry(0.038, 0.05, 0.34, 16), M.alu, 0, 0.17, 0); add(lever, new THREE.SphereGeometry(0.078, 20, 14), M.alu, 0, 0.37, 0); lever.rotation.x = 0.55;
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.022, 10, 72), arcMaterial(0x3BE0A6)); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.014, -0.17); s.add(ring);
         const p0 = b.localToWorld(new THREE.Vector3(x, 0.08, -0.52)), p1 = b.localToWorld(new THREE.Vector3(x, 0.036, -1.0));
-        const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.45 - i * 0.15, 0.036, -0.95 - i * 0.14), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.22 - i * 0.12), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
+        const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
         add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), key === 'codex' ? 0 : 0.12), roughness: 0.62}));
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         return {key, lever, ring, curve, dot, state: 0, pct: 0, shown: 0, u: i * 0.33}; }); }
@@ -119,7 +119,7 @@ export class Props {
       const PW = 1.05, PH = 1.25, pg = new THREE.PlaneGeometry(PW, PH, 1, 18); pg.translate(0, PH / 2, 0);
       { const P = pg.attributes.position; for (let i = 0; i < P.count; i++){ const k = P.getY(i) / PH; P.setZ(i, -0.26 * k * k); } pg.computeVertexNormals(); }     // it leans back as it gets longer
       this.relTex = drawn(512, 610, () => {}, {aniso: 8}); const up = this.relPaper = grp(c, 0, H - 0.012, -0.1); up.rotation.x = -0.1;
-      const face = this.relFace = lit(new THREE.Mesh(pg, std({color: 0xffffff, roughness: 0.8, map: this.relTex}))); up.add(face);
+      const face = this.relFace = lit(new THREE.Mesh(pg, std({color: 0xffffff, roughness: 0.8, map: this.relTex, emissive: 0xF6F2E8, emissiveMap: this.relTex, emissiveIntensity: 0}))); up.add(face);   // by night the slip keeps a little of its own white, as paper does in a dark room
       up.add(lit(new THREE.Mesh(pg, std({color: 0xF4F0E7, roughness: 0.85, side: THREE.BackSide}))));
       this.relOut = 0.12; this.relH = PH; this.version = null; }
 
@@ -128,7 +128,7 @@ export class Props {
       for (const s of [-1, 1]){ add(b, slab(T, H, D, 0.015, 0.01), M.kraft, s * (W - T) / 2, 0, 0); add(b, slab(W, H, T, 0.015, 0.01), M.kraft, 0, 0, s * (D - T) / 2);
         const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.5; add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraft, s * W * 0.22, -T * 0.4, 0);
         if (s < 0){ const fz = grp(b, 0, H, s * D / 2); fz.rotation.x = s * 0.4; add(fz, slab(W - 0.05, T * 0.8, D * 0.44, 0.02, 0.008), M.kraft, 0, -T * 0.4, s * D * 0.22); } }   // the front flap is folded in, so the label shows
-      this.boxTex = drawn(512, 352, () => {}, {aniso: 8}); const label = new THREE.Mesh(roundedPlane(0.86, 0.59, 0.04), std({color: 0xffffff, roughness: 0.6, map: this.boxTex})); label.position.set(-0.22, 0.36, D / 2 + 0.004); label.receiveShadow = true; b.add(label); this.boxLabel = label;
+      this.boxTex = drawn(512, 352, () => {}, {aniso: 8}); const label = new THREE.Mesh(roundedPlane(0.86, 0.59, 0.04), std({color: 0xffffff, roughness: 0.6, map: this.boxTex, emissive: 0xF6F2E8, emissiveMap: this.boxTex, emissiveIntensity: 0})); label.position.set(-0.22, 0.36, D / 2 + 0.004); label.receiveShadow = true; b.add(label); this.boxLabel = label;
       shade(W, D, 0.03, 0.32, 0.55, BOX.x, 0, BOX.z, BOX.turn); room.rises.push({disc: [BOX.x, BOX.z, 0.55], h: T}); }
 
     // a burst of tokens for the moment a limit resets
@@ -188,21 +188,24 @@ export class Props {
   update(dt, t, w, night){
     this.t = t; const R = this.reduced;
     for (const k of this.keys){ k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05); k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar(k.on ? 1.35 + night : 1); }
-    this.cd.material.color.setHex(this.cdZero ? 0x3BE0A6 : 0xFF6B5E).multiplyScalar(lerp(0.34, 1.7, night));   // red while it counts, green at nought; by day the figures are faint, as they are on a real one
+    this.cd.material.color.setHex(this.cdZero ? 0x3BE0A6 : 0xFF6B5E).multiplyScalar(lerp(0.1, lerp(0.04, 1.7, clamp(((w.reset || 0) - 0.2) / 0.6, 0, 1)), night));   // red while it counts, green at nought; faint by day, as they are on a real one, and bright only where the page is about it
     const any = this.terms.some(x => x.wantFront);
-    for (const term of this.terms){ term.front = damp(term.front, term.wantFront || 0, 7, dt); term.m.position.copy(term.home); term.m.position.z += term.front * 0.4; term.m.scale.setScalar(1 + term.front * 0.1);
+    // the session asked for comes to the front, a size bigger, and stays on the screen as a window does
+    for (const term of this.terms){ const f = term.front = damp(term.front, term.wantFront || 0, 7, dt), s = 1 + f * 0.2, hx = MONITOR.w / 2 - TERM_W * s / 2 - 0.14, hy = MONITOR.h / 2 - TERM_H * s / 2 - 0.2, h = term.home;
+      term.m.position.set(lerp(h.x, clamp(h.x, -hx, hx), f), lerp(h.y, clamp(h.y, -hy, hy), f), h.z + f * 0.06); term.m.scale.setScalar(s); term.m.renderOrder = term.wantFront ? 5 : term.order;
       term.m.material.color.setScalar(damp(term.m.material.color.r, (any && !term.wantFront ? 0.55 : 1) * lerp(0.96, 0.84, night), 8, dt)); }
     for (const c of this.links){ const on = c.state === 4, want = on ? 1 : c.state === 1 ? c.pct / 100 * 0.9 : c.state > 1 ? 0.95 : 0; c.shown = damp(c.shown, want, 8, dt);
       c.lever.rotation.x = R ? (on ? -0.55 : 0.55) : damp(c.lever.rotation.x, on ? -0.55 : 0.55, 16, dt);
-      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = 1.2 + night * 1.5;
+      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.85, 1, w.connect || 0);   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
-      c.dot.visible = on && !R; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
+      c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
     for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.up.position.y = 0.035 + s.lift * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = s.lift * 0.95; s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
     if (this.bitLife > 0){ this.bitLife -= dt; const m = this._m;
       this.bitState.forEach((b, i) => { b.v.y -= 6.4 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < b.floor){ b.p.y = b.floor; b.v.set(0, 0, 0); } b.r += b.w * dt;
         this._q.setFromEuler(this._e.set(b.r, b.r * 0.7, b.r * 1.3)); this._s.setScalar(clamp(this.bitLife / 0.5, 0, 1)); m.compose(b.p, this._q, this._s); this.bits.setMatrixAt(i, m); });
       this.bits.instanceMatrix.needsUpdate = true; if (this.bitLife <= 0) this.bits.visible = false; }
-    this.usageDial.material.opacity = lerp(0.5, 0.36, night); this.usageLimits.material.color.setScalar(lerp(1, 0.85, night));
+    { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
+    this.usageLimits.material.color.setScalar(lerp(1, 0.85, night)); this.relFace.material.emissiveIntensity = night * 0.28; this.boxLabel.material.emissiveIntensity = night * 0.16;
     // the printer feeds at one speed, a line at a time, and takes its paper back when you leave
     { const want = (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut; this.relOut = R ? want : was + clamp(want - was, -dt * 1.5, dt * 0.62);
       const s = Math.max(0.12, Math.round(this.relOut * 34) / 34); this.relPaper.scale.set(1, s, s * s); this.relTex.repeat.y = s; this.relTex.offset.y = 1 - s;

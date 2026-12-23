@@ -31,6 +31,9 @@ const TAGLINE = 'Free & open source \u00b7 macOS & Windows';
 // What turns the first screen into a card. Every control goes. The name, the headline and the providers are set large on
 // the left, where a small preview can still be read; the desk takes the right and runs off the right and bottom edges. The
 // world frames its first scene inside .stagecol, so moving and growing that box is what moves and grows the desk.
+// CARD_SHOT is the card's own framing of that scene (the names are world.js's SHOTS): nearer than the page stands, so the
+// cat can still be made out at the size of a thumbnail, and with the left of the picture washed out for the words.
+const CARD_SHOT = {look: [-1.72, 0, -2.0], wide: 5.9, frame: 5.2, lift: 2.25, wash: 0.9};
 const CARD_CSS = `
 .hud > :not(.brand), .hud::before, .steps, .copy, .hint, #bubble, .notice { display:none !important }
 main > .ch:not(.hero), footer { visibility:hidden !important }
@@ -39,20 +42,20 @@ main > .ch:not(.hero), footer { visibility:hidden !important }
   background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; gap:14px !important;
   font:700 30px/1 var(--font-display) !important; letter-spacing:-.02em !important; color:#18160F !important }
 .hud .brand i { width:40px !important; height:40px !important }
-.stagecol { position:fixed !important; left:690px; top:36px; width:470px; height:470px; margin:0 !important }
+.stagecol { position:fixed !important; left:660px; top:36px; width:520px; height:520px; margin:0 !important }
 #slot-hero { position:absolute !important; inset:0 !important; width:auto !important; height:auto !important }
-#pill-hero .pill { font-size:19px !important; line-height:29px !important; padding:15px 24px !important; border-radius:20px !important }
-#pill-hero .pill .row { height:29px !important; gap:10px !important }
+#pill-hero .pill { font-size:17px !important; line-height:26px !important; padding:12px 20px !important; border-radius:18px !important }
+#pill-hero .pill .row { height:26px !important; gap:9px !important }
 #pill-hero .pill .row.sub { display:none !important }
-#pill-hero .pill svg, #pill-hero .pill .mark { width:23px !important; height:23px !important }
+#pill-hero .pill svg, #pill-hero .pill .mark { width:21px !important; height:21px !important }
 #card { position:fixed; left:64px; top:0; width:560px; height:${H}px; z-index:30; color:#18160F; pointer-events:none }
 #card h1 { position:absolute; left:-3px; top:200px; margin:0; font:700 78px/.94 var(--font-display); letter-spacing:-.045em; white-space:nowrap }
 #card h1 span { display:block }
-#card .works { position:absolute; left:0; top:476px; display:flex; gap:26px; margin:0; padding:0; border:0;
-  font:650 26px/1 var(--font-body); color:#18160F }
-#card .works span { display:inline-flex; align-items:center; gap:10px }
-#card .works svg { width:27px; height:27px }
-#card .tag { position:absolute; left:0; top:536px; margin:0; font:550 23px/1 var(--font-mono); letter-spacing:-.01em; color:#3B372E; white-space:nowrap }
+#card .works { position:absolute; left:0; top:478px; display:flex; gap:20px; margin:0; padding:0; border:0;
+  font:650 24px/1 var(--font-body); color:#18160F }
+#card .works span { display:inline-flex; align-items:center; gap:9px }
+#card .works svg { width:25px; height:25px }
+#card .tag { position:absolute; left:0; top:536px; margin:0; font:550 21px/1 var(--font-mono); letter-spacing:-.01em; color:#3B372E; white-space:nowrap }
 `;
 
 // Runs in the page: the card's words come from the page itself (its headline, its row of providers).
@@ -64,6 +67,7 @@ const LAY_OUT = `(async () => {
   const works = document.querySelector('.copy .works').cloneNode(true); works.className = 'works'; works.removeAttribute('style');
   const tag = document.createElement('p'); tag.className = 'tag'; tag.textContent = ${JSON.stringify(TAGLINE)};
   card.append(head, works, tag); document.body.appendChild(card);
+  const world = await import('/assets/world.js'); delete world.SHOTS.hero.t; Object.assign(world.SHOTS.hero, ${JSON.stringify(CARD_SHOT)}); world.DEV.world.fitShots();
   window.dispatchEvent(new Event('resize'));          // the world reads where its scene now sits
   await document.fonts.ready;
   await new Promise(go => setTimeout(go, 2500));      // and the camera comes to rest there

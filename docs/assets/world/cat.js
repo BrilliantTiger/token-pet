@@ -115,7 +115,8 @@ export class Cat {
       shine: new THREE.MeshBasicMaterial({color: 0xFFFFFF}),
       red: new THREE.MeshStandardMaterial({color: COL.red, roughness: 0.45}),
       tag: new THREE.MeshStandardMaterial({color: COL.tag, roughness: 0.38, metalness: 0.55}),
-      whisk: new THREE.MeshStandardMaterial({color: 0xD9D2F2, roughness: 0.5, emissive: 0xD9D2F2, emissiveIntensity: 0.06})};
+      whisk: new THREE.MeshStandardMaterial({color: 0xE6E4DE, roughness: 0.5, emissive: 0xE6E4DE, emissiveIntensity: 0.06}),
+      mouth: new THREE.MeshStandardMaterial({color: 0x6E807C, roughness: 0.5, emissive: 0x4E8E7A, emissiveIntensity: 0.14})};   // a line you can read on a dark face
     const add = (parent, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
     const G = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
@@ -187,7 +188,7 @@ export class Cat {
         for (let i = 0; i < 3; i++){ const p = P[i], q = P[(i + 1) % 3], o = P[(i + 2) % 3], d1 = q.clone().sub(p).normalize(), d0 = p.clone().sub(o).normalize();
           const s0 = p.clone().addScaledVector(d0, -r), s1 = p.clone().addScaledVector(d1, r); if (i === 0) sh.moveTo(s0.x, s0.y); else sh.lineTo(s0.x, s0.y); sh.quadraticCurveTo(p.x, p.y, s1.x, s1.y); }
         sh.closePath(); return sh; };
-      const outer = new THREE.ExtrudeGeometry(tri(0.184, 0.236, s * 0.024, 0.052), {depth: 0.022, bevelEnabled: true, bevelSize: 0.024, bevelThickness: 0.024, bevelSegments: 6, curveSegments: 12}); outer.translate(0, 0, -0.011);
+      const outer = new THREE.ExtrudeGeometry(tri(0.184, 0.236, s * 0.024, 0.052), {depth: 0.022, bevelEnabled: true, bevelSize: 0.024, bevelThickness: 0.024, bevelSegments: 10, curveSegments: 20}); outer.translate(0, 0, -0.011);
       add(e, outer, M.fur);
       const inShape = tri(0.14, 0.184, s * 0.019, 0.038), hole = tri(0.096, 0.126, s * 0.014, 0.024); const hp = new THREE.Path(hole.getPoints(8).map(p => new THREE.Vector2(p.x, p.y + 0.024))); inShape.holes.push(hp);
       const line = new THREE.ExtrudeGeometry(inShape, {depth: 0.006, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 10}); add(e, line, M.mint, 0, 0.026, 0.0285);
@@ -216,7 +217,7 @@ export class Cat {
       return {s, eye, lid, pupil}; });
     // nose, mouth, whiskers
     { const nose = patch(0, -0.079, outline([[-0.0235, 0.012], [-0.006, 0.0165], [0.006, 0.0165], [0.0235, 0.012], [0.012, -0.006], [0, -0.0155], [-0.012, -0.006]].reverse(), 30), k => 0.002 + 0.006 * (1 - k * k)); nose.computeVertexNormals(); add(head, nose, M.mint).castShadow = false;
-      const stroke = (pts, r = 0.0037) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => onHead(x, y, 0.0012, p0, nrm).clone()), false, 'catmullrom', 0.5); add(head, new THREE.TubeGeometry(c, 28, r, 6, false), M.line).castShadow = false; };
+      const stroke = (pts, r = 0.0044) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => onHead(x, y, 0.0018, p0, nrm).clone()), false, 'catmullrom', 0.5); add(head, new THREE.TubeGeometry(c, 28, r, 8, false), M.mouth).castShadow = false; };
       stroke([[0, -0.094], [0, -0.102], [0, -0.109]]);                                                                    // from the nose down
       for (const s of [-1, 1]) stroke([[0, -0.109], [s * 0.012, -0.119], [s * 0.028, -0.118], [s * 0.04, -0.107]]);       // and up into a smile each side
       this.whiskers = []; for (const s of [-1, 1]) for (const i of [-0.5, 0.5]){ onHead(s * 0.172, -0.084 + i * 0.03, -0.002, p0, nrm); const w = G(head, p0.x, p0.y, p0.z); w.rotation.set(0, s * 0.42, s * (-0.08 + i * 0.2));
@@ -274,7 +275,7 @@ export class Cat {
     const N = this.neck; N.rotation.y = this.hy * 0.8; N.rotation.x = this.hp * 0.85 - g * 0.08; N.rotation.z = -this.hy * 0.1 + th * 0.16 + shift * 0.012 + wave * -0.1; N.position.y = 0.575 - 0.27 + breath * 0.003;
     // arms. raise: out to the side; swing: forward; bend: the elbow; twist: the paw turned to the camera
     this.arms.forEach(a => { const s = a.s, lead = s > 0;   // the cat's left paw is the one that waves
-      let raise = 0.46 * (1 - g * 0.5) + air * 2.2, swing = -0.1 * (1 - g) - s * sw * 0.62 * g + air * 0.2, bend = 0.3 + g * 0.75 + air * 0.25, inw = 0.78 * (1 - g) * (1 - air), turn = air;
+      let raise = 0.46 * (1 - g * 0.5) + air * 1.7, swing = -0.1 * (1 - g) - s * sw * 0.62 * g + air * 0.2, bend = 0.3 + g * 0.75 + air * 0.25, inw = 0.78 * (1 - g) * (1 - air), turn = air;
       if (lead){ raise = lerp(raise, 2.55, wave); swing = lerp(swing, 0.15, wave); bend = lerp(bend, 0.12, wave); inw = lerp(inw, -0.5 + Math.sin(t * 13) * 0.34, wave); turn = Math.max(turn, wave); }
       // thinking: the right paw comes up to the chin, the left holds its elbow
       if (th > 0.001){ if (!lead){ raise = lerp(raise, 0.2, th); swing = lerp(swing, 1.12, th); bend = lerp(bend, 2.25, th); inw = lerp(inw, 0.55, th); } else { raise = lerp(raise, 0.12, th); swing = lerp(swing, 0.5, th); bend = lerp(bend, 1.5, th); inw = lerp(inw, 1.0, th); } }
