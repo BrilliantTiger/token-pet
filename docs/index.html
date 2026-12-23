@@ -1335,7 +1335,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
           <h2 id="h-reset" data-i18n="reset.h">When it resets,<br>it hops.</h2>
           <p data-i18n="reset.p">When a session resets, the pet hops. It jumps for weekly and per-model resets too, and waves when a reset is close and you still have plenty left. Double-click the pet to refresh right away.</p>
           <div class="countdown" id="cd" aria-hidden="true">0:05</div>
-          <p class="example" data-i18n="reset.note">Example screen · The reset is shortened to 5 seconds</p>
+          <p class="example" data-i18n="reset.note">Example screen · The reset is shortened to 5 seconds. Double-click the pet to run it again.</p>
         </div>
     <div class="stagecol">
       <div class="slot" id="slot-reset" aria-hidden="true"><span class="still"></span></div>
@@ -1667,7 +1667,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "reset.kicker": "Small moments, together",
     "reset.h": "When it resets,<br>it hops.",
     "reset.p": "When a session resets, the pet hops. It jumps for weekly and per-model resets too, and waves when a reset is close and you still have plenty left. Double-click the pet to refresh right away.",
-    "reset.note": "Example screen · The reset is shortened to 5 seconds",
+    "reset.note": "Example screen · The reset is shortened to 5 seconds. Double-click the pet to run it again.",
     "alerts.kicker": "Session alerts",
     "tag.beta": "Beta",
     "alerts.h": "A nudge when<br>you’re needed.",
@@ -1869,7 +1869,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "reset.kicker": "작은 순간도 함께",
     "reset.h": "리셋되면<br>폴짝.",
     "reset.p": "세션이 리셋되면 펫이 폴짝 뛰어요. 주간·모델별 한도가 리셋될 때도 뛰고, 리셋이 가까운데 한도가 넉넉히 남았으면 손을 흔들어요. 펫을 더블클릭하면 바로 새로고침해요.",
-    "reset.note": "예시 화면 · 리셋을 5초로 줄였어요",
+    "reset.note": "예시 화면 · 리셋을 5초로 줄였어요. 펫을 더블클릭하면 처음부터 다시 볼 수 있어요.",
     "alerts.kicker": "세션 알림",
     "tag.beta": "베타",
     "alerts.h": "세션이 기다리면,<br>톡톡.",
@@ -2071,7 +2071,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "reset.kicker": "小さな瞬間も、一緒に",
     "reset.h": "リセットされたら<br>ぴょん。",
     "reset.p": "セッションがリセットされると、ペットがぴょんと跳ねます。週間やモデル別の上限がリセットされたときも跳ね、リセットが近いのに余裕がたっぷりあるときは手を振ります。ペットをダブルクリックすると、すぐに更新します。",
-    "reset.note": "表示例 · リセットを5秒に縮めています",
+    "reset.note": "表示例 · リセットを5秒に縮めています。ペットをダブルクリックすると、もう一度見られます。",
     "alerts.kicker": "セッション通知",
     "tag.beta": "ベータ",
     "alerts.h": "待たせていたら、<br>とんとん。",
@@ -2273,7 +2273,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "reset.kicker": "Pequeños momentos compartidos",
     "reset.h": "Si se reinicia,<br>da un saltito.",
     "reset.p": "Cuando una sesión se reinicia, la mascota da un saltito. También salta con los reinicios semanales y por modelo, y saluda cuando falta poco para un reinicio y aún te queda mucho margen. Haz doble clic en ella para actualizar al momento.",
-    "reset.note": "Pantalla de ejemplo · El reinicio se acortó a 5 segundos",
+    "reset.note": "Pantalla de ejemplo · El reinicio se acortó a 5 segundos. Haz doble clic en la mascota para verlo otra vez.",
     "alerts.kicker": "Avisos de sesión",
     "tag.beta": "Beta",
     "alerts.h": "Un toque cuando<br>te necesitan.",
@@ -2655,7 +2655,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     const press = e => {
       const moved = down && e.detail !== 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6; down = null; if (moved) return;
       const now = performance.now();
-      if (now - lastTap < 340){ lastTap = 0; rigJump(); say([t("say.refresh")]); return; }
+      if (now - lastTap < 340){ lastTap = 0; if (active && active.key === "reset") runReset(true);   // where the page counts down to a reset, reading the usage again starts the count again
+        rigJump(); say([t("say.refresh")]); return; }
       lastTap = now; rigPlay("waving"); if (stage) stage.poke(); if (!bubbleAct) say([pick(L("greets"))]);
     };
     for (const el of [hit, ...stills.map(s => s.el)]){

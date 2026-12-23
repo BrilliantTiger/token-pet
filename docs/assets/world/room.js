@@ -248,7 +248,7 @@ export class Room {
     const n = run ? 8 : this.idleFrames; this.spriteT += dt; if (this.spriteT > (run ? 0.09 : 0.16)){ this.spriteT = 0; this.frame = (this.frame + 1) % n; } if (this.frame >= n) this.frame = 0;
     this.sheet.offset.set(this.frame / 8, run ? 0 : 5 / 6); const sp = this.screenPet; sp.position.x = W.x; sp.position.y = -1.2 + (W.k - 1) * 0.29; sp.scale.set((run ? W.dir : 1) * W.k, W.k, 1);
     this.screenPill.position.x = W.x - 0.12; this.screenPill.visible = !run;
-    this.pillFlash = damp(this.pillFlash || 0, 0, 4.5, dt); this.screenPill.material.color.setScalar(1 + this.pillFlash * 0.9);   // it has just been given new figures
+    this.pillFlash = damp(this.pillFlash || 0, 0, 4.5, dt); { const pf = this.pillFlash; this.screenPill.material.color.setRGB(1 + pf * 1.2, 1 + pf * 2, 1 + pf * 1.5); this.screenPill.scale.setScalar(1 + pf * 0.08); }   // it has just been given new figures
   }
   dispose(){ this.env.dispose(); this.gobo.dispose(); this.sheet.dispose(); this.screenNight.material.dispose(); }
 }
