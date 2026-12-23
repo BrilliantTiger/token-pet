@@ -782,6 +782,18 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 :lang(ja) h1,:lang(ja) h2,:lang(ja) h3,:lang(ja) .lede,:lang(ja) .btn,:lang(ja) .bubble .in{word-break:auto-phrase}
 @media (min-width: 1700px){
   /* a wide screen: what stands beside the big type grows with it, so the buttons and the app's own pieces are not miniatures */
+  :root{--hud:clamp(64px, 3.5vw, 84px)}
+  .hud{gap:clamp(8px, .5vw, 11px)}
+  .hud .brand{height:clamp(38px, 2.2vw, 50px);padding:0 clamp(14px, .82vw, 19px) 0 clamp(10px, .6vw, 14px);font-size:clamp(18px, 1.04vw, 23px);gap:clamp(10px, .6vw, 13px)}
+  .hud .brand i{width:clamp(30px, 1.72vw, 39px);height:clamp(30px, 1.72vw, 39px)}
+  .hud .verchip,.hud .langsel select{height:clamp(34px, 1.95vw, 44px);font-size:clamp(12.5px, .72vw, 15.5px)}
+  .hud .verchip{padding:0 clamp(12px, .7vw, 16px)}
+  .hud .langsel select{padding:0 clamp(28px, 1.6vw, 36px) 0 clamp(12px, .7vw, 16px)}
+  .hud .iconbtn{width:clamp(34px, 1.95vw, 44px);height:clamp(34px, 1.95vw, 44px)}
+  .hud .iconbtn svg{width:clamp(16px, .92vw, 20px);height:clamp(16px, .92vw, 20px)}
+  .hud .btn.sm{height:clamp(38px, 2.2vw, 50px);padding:0 clamp(16px, .94vw, 21px);font-size:clamp(14px, .82vw, 17.5px)}
+  .steps a{height:clamp(24px, 1.38vw, 31px);font-size:clamp(11px, .64vw, 13.5px)}
+  .steps i{width:clamp(12px, .7vw, 16px)}
   .btn{height:clamp(52px, 2.9vw, 62px);padding:0 clamp(20px, 1.15vw, 26px);border-radius:clamp(14px, .8vw, 17px);font-size:clamp(15.5px, .9vw, 18.5px)}
   .hero .cta{gap:12px}
   .hero .cta .btn{padding:0 clamp(20px, 1.15vw, 26px);gap:10px;font-size:clamp(15.5px, .9vw, 18.5px)}
@@ -817,8 +829,15 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 .world .stagecol .petpill .hint{left:50%;right:auto;top:calc(100% + 8px);bottom:auto;transform:translateX(-50%);width:max-content;max-width:none;white-space:nowrap}
 @media (max-width: 820px), (hover: none){.world .stagecol .petpill .hint{display:none}}
 .world .stagecol .petpill.tight .hint{visibility:hidden}
-.nameplate{margin:0;display:inline-flex;align-items:baseline;gap:9px;background:var(--pill);color:var(--pill-ink);border-radius:14px;padding:10px 15px;font:600 14px/1.2 var(--font-body);white-space:nowrap;box-shadow:0 18px 30px -18px rgba(0,0,0,.55)}
+/* the caption of an example hangs under the app's pill it is about, and shows with it */
+@media (min-width: 821px){
+  .world .stagecol .example.by{position:fixed;left:0;right:auto;top:0;bottom:auto;z-index:6;transform:none;opacity:0}
+  .world.world-rest .stagecol .petpill.on ~ .example.by{opacity:1}
+}
+.nameplate{margin:0;display:inline-flex;align-items:baseline;gap:8px;background:var(--pill);color:var(--pill-ink);border-radius:11px;padding:7px 13px;font:600 13px/1.2 var(--font-body);white-space:nowrap;box-shadow:0 18px 30px -18px rgba(0,0,0,.55)}
 .nameplate small{color:var(--pill-sub);font-weight:500;font-size:.86em}
+@media (max-width: 820px){.nameplate{gap:6px;border-radius:9px;padding:5px 10px;font-size:12px}}
+@media (min-width: 1700px){.nameplate{gap:clamp(8px, .5vw, 10px);border-radius:clamp(11px, .66vw, 14px);padding:clamp(7px, .44vw, 9px) clamp(13px, .8vw, 17px);font-size:clamp(13px, .78vw, 16px)}}
 #petHit{position:fixed;left:0;top:0;z-index:5;visibility:hidden;background:none;border:0;padding:0;border-radius:28px;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 #petHit:active{cursor:grabbing}
 #petHit:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
@@ -1062,12 +1081,27 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   /* a laptop screen is short: the parts sit a little closer and the first-run window drops its second line, so they fit one screen */
   .rule{margin-bottom:18px}
   .copy h2{margin-bottom:16px}
-  .checks{margin-top:16px}
+  .checks{margin-top:16px;gap:6px}
   .winwrap{margin-top:16px}
+  .winwrap .example{margin-top:10px}
   .window .sub{display:none}
+  .window .wc{padding:16px 20px}
   .window h3{margin-bottom:10px}
-  .ai{padding:9px 0}
+  .ai{padding:8px 0}
 }
+@media (min-width: 821px) and (max-height: 800px){
+  /* shorter still (a small laptop, a tablet on its side): the first-run window gives up its title bar and its rows sit closer */
+  .window .wb{display:none}
+  .window .wc{padding:14px 18px}
+  .window h3{font-size:18px;margin-bottom:8px}
+  .ai{padding:6px 0}
+  .window .wf{margin-top:10px}
+  .checks{margin-top:12px;gap:4px}
+  .checks li{font-size:14px;line-height:1.4}
+  .winwrap{margin-top:12px}
+}
+/* the two long walks across the desk get the scroll to match, so the cat crosses at a run and not at a slide; while it does, the room has the screen to itself */
+@media (min-width: 821px) and (prefers-reduced-motion: no-preference){ .world #alerts,.world #download{margin-top:36vh} }
 /* a phone: the copy's parts are the column's own items there, and the chip is the one that keeps its own width */
 @media (max-width: 820px){ .newchip{align-self:flex-start} }
 @media (max-width: 560px){ .feats > div{grid-template-columns:104px minmax(0, 1fr);gap:12px} }

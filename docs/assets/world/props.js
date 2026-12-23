@@ -98,7 +98,7 @@ export class Props {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.022, 10, 72), arcMaterial(0x3BE0A6)); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.014, -0.17); s.add(ring);
         const p0 = b.localToWorld(new THREE.Vector3(x, 0.08, -0.52)), p1 = b.localToWorld(new THREE.Vector3(x, 0.036, -1.0));
         const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
-        add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), key === 'codex' ? 0 : 0.12), roughness: 0.62}));
+        add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         return {key, lever, ring, curve, dot, state: 0, pct: 0, shown: 0, u: i * 0.33}; }); }
 
@@ -119,17 +119,18 @@ export class Props {
       const PW = 1.05, PH = 1.25, pg = new THREE.PlaneGeometry(PW, PH, 1, 18); pg.translate(0, PH / 2, 0);
       { const P = pg.attributes.position; for (let i = 0; i < P.count; i++){ const k = P.getY(i) / PH; P.setZ(i, -0.26 * k * k); } pg.computeVertexNormals(); }     // it leans back as it gets longer
       this.relTex = drawn(512, 610, () => {}, {aniso: 8}); const up = this.relPaper = grp(c, 0, H - 0.012, -0.1); up.rotation.x = -0.1;
-      const face = this.relFace = lit(new THREE.Mesh(pg, std({color: 0xffffff, roughness: 0.8, map: this.relTex, emissive: 0xF6F2E8, emissiveMap: this.relTex, emissiveIntensity: 0}))); up.add(face);   // by night the slip keeps a little of its own white, as paper does in a dark room
+      const face = this.relFace = lit(new THREE.Mesh(pg, std({color: 0xE4DDCD, roughness: 0.94, map: this.relTex, emissive: 0xF6F2E8, emissiveMap: this.relTex, emissiveIntensity: 0}))); up.add(face);   // by night the slip keeps a little of its own white, as paper does in a dark room
       up.add(lit(new THREE.Mesh(pg, std({color: 0xF4F0E7, roughness: 0.85, side: THREE.BackSide}))));
       this.relOut = 0.12; this.relH = PH; this.version = null; }
 
-    // download: the box it comes in, open, with room for a cat
-    { const b = grp(g, BOX.x, 0, BOX.z, BOX.turn), W = BOX.w, H = BOX.h, D = BOX.d, T = 0.045; add(b, slab(W, T, D, 0.03, 0.01), M.kraftIn);
+    // download: the box it comes in, open, with room for a cat. It is not on the desk before the cat comes for it: it comes down as the cat
+    // gets near (boxDrop, 0: away, 1: landed and still), so the parts before have the desk's corner to themselves
+    { const b = this.box = grp(g, BOX.x, 0, BOX.z, BOX.turn), W = BOX.w, H = BOX.h, D = BOX.d, T = 0.045; add(b, slab(W, T, D, 0.03, 0.01), M.kraftIn);
       for (const s of [-1, 1]){ add(b, slab(T, H, D, 0.015, 0.01), M.kraft, s * (W - T) / 2, 0, 0); add(b, slab(W, H, T, 0.015, 0.01), M.kraft, 0, 0, s * (D - T) / 2);
-        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.5; add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraft, s * W * 0.22, -T * 0.4, 0);
+        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.9; fx.userData.s = s; (this.boxFlaps = this.boxFlaps || []).push(fx); add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraft, s * W * 0.22, -T * 0.4, 0);
         if (s < 0){ const fz = grp(b, 0, H, s * D / 2); fz.rotation.x = s * 0.4; add(fz, slab(W - 0.05, T * 0.8, D * 0.44, 0.02, 0.008), M.kraft, 0, -T * 0.4, s * D * 0.22); } }   // the front flap is folded in, so the label shows
       this.boxTex = drawn(512, 352, () => {}, {aniso: 8}); const label = new THREE.Mesh(roundedPlane(0.86, 0.59, 0.04), std({color: 0xffffff, roughness: 0.6, map: this.boxTex, emissive: 0xF6F2E8, emissiveMap: this.boxTex, emissiveIntensity: 0})); label.position.set(-0.22, 0.36, D / 2 + 0.004); label.receiveShadow = true; b.add(label); this.boxLabel = label;
-      shade(W, D, 0.03, 0.32, 0.55, BOX.x, 0, BOX.z, BOX.turn); room.rises.push({disc: [BOX.x, BOX.z, 0.55], h: T}); }
+      this.boxShade = shade(W, D, 0.03, 0.32, 0.55, BOX.x, 0, BOX.z, BOX.turn); this.boxDrop = 0; room.rises.push({disc: [BOX.x, BOX.z, 0.55], h: T}); }
 
     // a burst of tokens for the moment a limit resets
     { const n = 44; this.bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.07), new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide, transparent: true, toneMapped: false}), n);
@@ -157,7 +158,7 @@ export class Props {
   // where the app's pill goes when it is not under the cat's feet: in front of the thing the part is about
   // where the cat's line goes when its head is no place for it (seen from above)
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : null; }
-  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.getWorldPosition(out) : null; }
+  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.42, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
     this.cdTex.userData.redraw((g, w, h) => { g.font = '700 236px ' + FONT.mono; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, w / 2, h / 2 + 12); }); }
@@ -174,11 +175,11 @@ export class Props {
       g.fillStyle = '#18160F'; let x = 30; for (let i = 0; x < w - 34; i++){ const bw = [3, 6, 2, 9, 4, 2, 7, 3, 5, 2, 8][i % 11]; g.fillRect(x, 226, bw, 96); x += bw + [4, 3, 6, 3, 5, 7, 3, 4][i % 8]; } });
     // what the printer prints: whose it is, the version, the day, where it came from
     this.relTex.userData.redraw((g, w, h) => { g.fillStyle = '#FDFBF6'; g.fillRect(0, 0, w, h); g.textBaseline = 'alphabetic';
-      g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 30px ' + FONT.display; g.fillText('Token Pet', 44, 70); g.textAlign = 'right'; g.fillStyle = '#8A8577'; g.font = '500 20px ' + FONT.mono; g.fillText('RELEASE', w - 44, 68);
+      g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 30px ' + FONT.display; g.fillText('Token Pet', 44, 70); g.textAlign = 'right'; g.fillStyle = '#6B6559'; g.font = '500 20px ' + FONT.mono; g.fillText('RELEASE', w - 44, 68);
       g.fillStyle = 'rgba(24,22,15,.18)'; g.fillRect(44, 94, w - 88, 2); g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 124px ' + FONT.display; g.fillText(tag, 38, 228, w - 80);
-      g.fillStyle = '#12B07E'; g.beginPath(); g.arc(56, 284, 9, 0, TAU); g.fill(); g.fillStyle = '#48443A'; g.font = '500 24px ' + FONT.mono; g.fillText(date || 'latest', 80, 293);
+      g.fillStyle = '#12B07E'; g.beginPath(); g.arc(56, 284, 9, 0, TAU); g.fill(); g.fillStyle = '#38342C'; g.font = '500 24px ' + FONT.mono; g.fillText(date || 'latest', 80, 293);
       g.fillStyle = 'rgba(24,22,15,.22)'; for (let x = 44; x < w - 44; x += 16) g.fillRect(x, 336, 9, 2);
-      g.fillStyle = '#48443A'; g.font = '500 21px ' + FONT.mono; g.fillText('github.com/BrilliantTiger', 44, 388); g.fillText('/token-pet/releases', 44, 418); g.fillStyle = '#8A8577'; g.fillText('macOS  /  Windows', 44, 476); }); }
+      g.fillStyle = '#38342C'; g.font = '500 21px ' + FONT.mono; g.fillText('github.com/BrilliantTiger', 44, 388); g.fillText('/token-pet/releases', 44, 418); g.fillStyle = '#6B6559'; g.fillText('macOS  /  Windows', 44, 476); }); }
   choose(key){ if (PETS.includes(key)) this.chosen = key; }
   pulse(center, color){ if (this.reduced) return; this.wave.position.set(center.x, 0.03, center.z); this.wave.material.color.setHex(color).multiplyScalar(1.5); this.wave.visible = true;
     this.tweens.add(1.2, e => { this.wave.scale.setScalar(0.4 + e * 5.5); this.wave.material.opacity = 0.9 * (1 - e); }, ease.out3, () => { this.wave.visible = false; }); }
@@ -206,6 +207,13 @@ export class Props {
       this.bits.instanceMatrix.needsUpdate = true; if (this.bitLife <= 0) this.bits.visible = false; }
     { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
     this.usageLimits.material.color.setScalar(lerp(1, 0.85, night)); this.relFace.material.emissiveIntensity = night * 0.28; this.boxLabel.material.emissiveIntensity = night * 0.16;
+    // the box: up out of sight, then down onto the desk with a squash as it lands, and its flaps fall open and settle
+    { const p = R ? Math.round(this.boxDrop) : this.boxDrop, b = this.box; b.visible = p > 0.002;
+      if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 7.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);
+        b.position.y = y; b.rotation.z = 0.12 * (1 - f); b.scale.set(1 + 0.05 * hit, 1 - 0.1 * hit, 1 + 0.05 * hit);
+        const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
+        this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
+      else this.boxShade.visible = false; }
     // the printer feeds at one speed, a line at a time, and takes its paper back when you leave
     { const want = (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut; this.relOut = R ? want : was + clamp(want - was, -dt * 1.5, dt * 0.62);
       const s = Math.max(0.12, Math.round(this.relOut * 34) / 34); this.relPaper.scale.set(1, s, s * s); this.relTex.repeat.y = s; this.relTex.offset.y = 1 - s;
