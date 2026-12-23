@@ -107,13 +107,15 @@ export class Props {
         add(s, new THREE.CylinderGeometry(0.15, 0.17, 0.05, 32), M.alu, 0, 0.025, -0.17);
         const lever = grp(s, 0, 0.05, -0.17); add(lever, new THREE.CylinderGeometry(0.038, 0.05, 0.34, 16), M.alu, 0, 0.17, 0); add(lever, new THREE.SphereGeometry(0.078, 20, 14), M.alu, 0, 0.37, 0); lever.rotation.x = 0.55;
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.022, 10, 72), arcMaterial(0x3BE0A6)); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.014, -0.17); s.add(ring);
+        // the groove the ring lies in: all three have it, lit or not, and it warms under the pointer
+        const track = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.016, 8, 72), new THREE.MeshStandardMaterial({color: 0xB9B2A3, roughness: 0.6, emissive: 0xFFC53D, emissiveIntensity: 0})); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.004, -0.17); s.add(track);
         const p0 = b.localToWorld(new THREE.Vector3(x, 0.08, -0.52)), p1 = b.localToWorld(new THREE.Vector3(x, 0.036, -1.0));
         const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
         add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         const press = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); press.position.set(0, 0.26, -0.02); press.renderOrder = -1; s.add(press);   // the lever is thin: this is what the pointer finds
         press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
-        return {key, lever, ring, curve, dot, state: 0, pct: 0, shown: 0, u: i * 0.33}; }); }
+        return {key, lever, ring, track, curve, dot, state: 0, pct: 0, shown: 0, hov: 0, held: false, u: i * 0.33}; }); this.linkBusy = false; }
 
     // pets: the five as acrylic stand-ups on a step; the one in use stands a little higher
     { const sh = grp(g, SHELF.x, 0, SHELF.z, SHELF.turn); add(sh, slab(3.9, SHELF.h, 0.95, 0.07, 0.03), M.oak); shade(3.9, 0.95, 0.07, 0.3, 0.5, SHELF.x, 0, SHELF.z, SHELF.turn);
@@ -172,7 +174,8 @@ export class Props {
   stand(){ return this.stands.find(s => s.key === this.chosen) || this.stands[0]; }
   // where the app's pill goes when it is not under the cat's feet: in front of the thing the part is about
   // where the cat's line goes when its head is no place for it (seen from above)
-  over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : null; }
+  hold(key){ const c = this.links.find(c => c.key === key); if (c) c.held = true; }   // a switch has just been thrown by hand
+  over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
   under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.24, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   // where the thing under the pointer is, for the cat to look at
@@ -218,10 +221,15 @@ export class Props {
     for (const term of this.terms){ term.hov = eas(term.hov, hv && hv.kind === 'term' && this.terms[hv.i] === term); const f = term.front = damp(term.front, term.wantFront || 0, 7, dt), s = 1 + f * 0.2 + term.hov * 0.05 * (1 - f), hx = MONITOR.w / 2 - TERM_W * s / 2 - 0.14, hy = MONITOR.h / 2 - TERM_H * s / 2 - 0.2, h = term.home;
       term.m.position.set(lerp(h.x, clamp(h.x, -hx, hx), f), lerp(h.y, clamp(h.y, -hy, hy), f), h.z + f * 0.06 + term.hov * 0.02 * (1 - f)); term.m.scale.setScalar(s); term.m.renderOrder = term.wantFront ? 5 : term.order;
       term.m.material.color.setScalar(damp(term.m.material.color.r, (any && !term.wantFront ? 0.55 : 1) * lerp(0.96, 0.84, night), 8, dt)); }
-    for (const c of this.links){ const on = c.state === 4, want = on ? 1 : c.state === 1 ? c.pct / 100 * 0.9 : c.state > 1 ? 0.95 : 0; c.shown = damp(c.shown, want, 8, dt);
-      c.hov = eas(c.hov, hv && hv.kind === 'link' && hv.key === c.key); const lean = (on ? -0.55 : 0.55) * (1 - c.hov * 0.3);   // under the pointer it gives a little toward the other side
-      c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt);
-      const u = c.ring.material.uniforms; u.uFill.value = Math.max(c.shown, c.hov); u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0) * (1 + c.hov * 0.45);   // brightest where the page is about them
+    const busy = this.linkBusy = this.links.some(c => c.state > 0 && c.state < 4);
+    for (const c of this.links){ const on = c.state === 4, thrown = c.state > 0, want = on ? 1 : c.state === 1 ? c.pct / 100 * 0.9 : c.state > 1 ? 0.95 : 0; c.shown = damp(c.shown, want, 8, dt);
+      // Under the pointer a lever gives a little toward its other side and its groove warms. The ring itself is left to say what
+      // is so: how far the setting up has come, and nothing once it is let go. A lever just thrown (hold) stays as thrown until
+      // the pointer has left it, and none of them gives while one is being set up.
+      const hot = !!hv && hv.kind === 'link' && hv.key === c.key; if (!hot && !busy) c.held = false;
+      c.hov = eas(c.hov, hot && !c.held && !busy); const lean = (thrown ? -0.55 : 0.55) * (1 - c.hov * 0.3);
+      c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt); c.track.material.emissiveIntensity = c.hov * 0.8;
+      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0);   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
       c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
     for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }

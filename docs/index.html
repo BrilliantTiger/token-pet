@@ -943,7 +943,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 @media (max-width: 820px){
   /* the world becomes a strip pinned over the page: the pet stays in sight while the words and the controls go by under it */
   :root{--hud:56px;--pad:max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));--stage:clamp(196px, calc(38vh - var(--give, 0px)), 340px)}
-  .world #stage3d{position:sticky;height:calc(var(--hud) + var(--stage));z-index:3;pointer-events:auto;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px), transparent);mask-image:linear-gradient(#000 calc(100% - 18px), transparent)}
+  .world #stage3d{position:sticky;height:calc(var(--hud) + var(--stage));z-index:3;pointer-events:auto;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 10px), transparent);mask-image:linear-gradient(#000 calc(100% - 10px), transparent)}
   .ch,.ch.hero{scroll-margin-top:var(--hud)}
   .world .ch,.world .ch.hero{scroll-margin-top:calc(var(--hud) + var(--stage))}
   .ch-in,.ch.flip .ch-in,.ch.hero .ch-in{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:calc(var(--hud) + 18px) 0 64px}
@@ -1102,12 +1102,26 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 }
 /* the two long walks across the desk get the scroll to match, so the cat crosses at a run and not at a slide; while it does, the room has the screen to itself */
 @media (min-width: 821px) and (prefers-reduced-motion: no-preference){ .world #alerts,.world #download{margin-top:36vh} }
+/* where the ladder of parts stands at the left edge, the page's last blocks start clear of it, as the parts do */
+@media (min-width: 1021px) and (max-width: 1280px){ .sponsor .wrap,footer .wrap{width:min(1180px, 100% - 2 * var(--pad))} }
 /* the picture stays under the page's foot, so the rule that closed the page off from it goes */
 @media (min-width: 821px){
   .world footer{border-top-color:transparent}
-  /* and its words keep to the left, whatever the language, so that the cat has the corner to itself */
-  .world footer h2,.world footer .links,.world footer small{max-width:calc(68vw - (100vw - 100%) / 2)}
-  .world footer h2{width:fit-content}
+  /* Past the last part the words go on where the parts' words stood, clear of the ladder, and keep to the left whatever the
+     language, so that the cat has the other side to itself: the small print stays on the part of the picture that is washed
+     out for it, and the card that asks for support is a column, with the cat beside it when its buttons are pressed. */
+  .world .sponsor .wrap,.world footer .wrap{width:min(max(1360px, 86vw), 100% - 2 * var(--pad))}
+  .world .spband{max-width:min(740px, calc(58vw - (100vw - 100%) / 2));grid-template-columns:minmax(0, 1fr);gap:26px}
+  .world .spband .copy,.world .sp-cta{grid-column:1 / -1}
+  .world .sp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+  .world .sp-cta .example{flex-basis:100%;margin:0}
+  .world footer h2{max-width:calc(64vw - (100vw - 100%) / 2);width:fit-content}
+  .world footer .links,.world footer small{max-width:min(56ch, calc(54vw - (100vw - 100%) / 2))}
+}
+@media (horizontal-viewport-segments: 2) and (min-width: 821px){
+  /* folded down the middle, they keep to the half the words are on */
+  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 48px)}
+  .world .spband,.world footer h2,.world footer .links,.world footer small{max-width:calc(env(viewport-segment-right 0 0, 50vw) - 48px)}
 }
 /* a phone: the copy's parts are the column's own items there, and the chip is the one that keeps its own width */
 @media (max-width: 820px){ .newchip{align-self:flex-start} }
@@ -2705,6 +2719,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     if (queue.length){ aiBusy = true; aiInstall(queue); }
   });
   $("aiLater").addEventListener("click", () => { if (aiBusy) return; aiState.codex = 0; aiState.gemini = 0; paintAI(); });
+  // unticking one that is connected lets it go, as its switch on the desk does; one that is being set up stays ticked
+  for (const row of AI) row.querySelector("input").addEventListener("change", e => { const k = row.dataset.ai;
+    if (e.target.checked || !aiState[k]) return; if (aiBusy){ e.target.checked = true; return; } aiState[k] = 0; paintAI(); });
 
   // ── pets: pick one and it is the pet on the stand for the rest of the page ──
   const cards = [...document.querySelectorAll("#gallery .card")].map(el => ({el, key: el.dataset.pet, spr: new Sprite(el.querySelector(".spr"), false, el.dataset.pet)}));
