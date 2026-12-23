@@ -153,6 +153,7 @@ class World {
   measure(){
     const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, g = V * 0.38;
     { const fh = this.strip ? null : document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; this.faq = this.strip ? null : document.querySelector('.faqhead'); }   // how far the page's last words reach, and where its questions begin
+    this.fold = !this.strip && matchMedia('(horizontal-viewport-segments: 2)').matches;   // a screen folded down the middle: the words have one half to themselves, and the wash under them is full across it
     this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; s.stick = this.strip ? 0 : parseFloat(getComputedStyle(s.stage).top) || 0; }   // where each part's picture is held while its words go by
     this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - (top + V / 2), half = Math.max(0, r.height / 2 - g);
       return [clamp(mid - half, 0, max), clamp(mid + half, 0, max)]; });
@@ -338,7 +339,7 @@ class World {
     if (this.term.w > 0 && this.term.i >= 0) focus = lerp(focus, this.props.termWorld(this.term.i, _v3).sub(P).dot(_v5), this.term.w);
     // the side of the picture the words are read on is lifted toward the page's colour, so the type keeps its contrast over the room
     const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sa = side(fa), sb = side(fb), WL = this._wl, WR = this._wr, dim = lerp(1, 0.85, this.night);   // less by night, when the page is dark already and the wood should keep its warmth
-    const lay = (s, sh, k, both = 0) => { if (!s) return; const o = s < 0 ? WL : WR, v = (key, d) => sh ? (sh[key] == null ? d : sh[key]) : mix(key, d), f0 = clamp(v('full', 0.2), 0.02, 0.9), f = lerp(f0, Math.min(f0, 0.34), both), x = lerp(Math.max(v('from', 0.6), f0 + 0.05), Math.min(Math.max(v('from', 0.6), f0 + 0.05), 0.52), both);   // both: the other side is lifted too, and then each keeps to its own half, so the middle of the picture stays clear
+    const lay = (s, sh, k, both = 0) => { if (!s) return; const o = s < 0 ? WL : WR, v = (key, d) => sh ? (sh[key] == null ? d : sh[key]) : mix(key, d), f0 = Math.max(clamp(v('full', 0.2), 0.02, 0.9), this.fold ? 0.4 : 0), f = lerp(f0, Math.min(f0, 0.34), both), x = lerp(Math.max(v('from', 0.6), f0 + 0.05), Math.min(Math.max(v('from', 0.6), f0 + 0.05), 0.52), both);   // both: the other side is lifted too, and then each keeps to its own half, so the middle of the picture stays clear
       o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = v('wash', 0.45) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; };
     WL[2] = WL[3] = WL[4] = 0; WR[2] = WR[3] = WR[4] = 0;
     if (sa === sb) lay(sa, null, 1); else { const out = 1 - sstep(0.35, 0.88, e), inn = sstep(0.12, 0.65, e); lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }   // the words that leave keep their ground until they have gone, and the ones that come find theirs laid
