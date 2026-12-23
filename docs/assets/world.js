@@ -22,7 +22,7 @@ export const MARKS = {
   reset:     {at: [-7.6, -1.3], face: 0.62, hops: [[0.34, 0.5, 0.26]]},
   alerts:    {at: [1.9, -0.35], face: -2.7, via: [[-4.6, -0.3], [-1.0, -0.3]], watch: true},
   connect:   {at: [4.75, 1.9], face: -0.35, via: [[4.5, 0.3]]},
-  pets:      {at: [4.8, 0.1], face: -0.15},
+  pets:      {at: [4.8, 0.1], face: -0.45},
   walk:      {at: [KEYBOARD.x, KEYBOARD.z], face: 0.25, via: [[3.2, 0.35], [2.0, 0.95]], hops: [[0.57, 0.7, 0.36]]},
   releases:  {at: [2.55, -0.95], face: -0.05, via: [[1.6, 0.1]], hops: [[0.29, 0.44, 0.3]]},
   download:  {at: [BOX.x, BOX.z], face: BOX.turn, via: [[4.6, 0.1], [4.85, 2.3], [6.9, 2.8]], hops: [[0.76, 0.985, 1.55]]},
