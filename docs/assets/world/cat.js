@@ -223,6 +223,10 @@ export class Cat {
       this.whiskers = []; for (const s of [-1, 1]) for (const i of [-0.5, 0.5]){ onHead(s * 0.172, -0.084 + i * 0.03, -0.002, p0, nrm); const w = G(head, p0.x, p0.y, p0.z); w.rotation.set(0, s * 0.42, s * (-0.08 + i * 0.2));
         const g = new THREE.CylinderGeometry(0.0042, 0.0016, 0.118, 8); g.rotateZ(Math.PI / 2); g.translate(s * 0.059, 0, 0); const m = add(w, g, M.whisk); m.castShadow = false; this.whiskers.push({w, s, i}); } }
 
+    // what is too small to change the shape of the shadow casts none (the zip's teeth, the marks on the face): each would be one more thing drawn into the shadow map
+    this.root.updateMatrixWorld(true);
+    this.root.traverse(o => { if (!o.isMesh || !o.castShadow || o.frustumCulled === false) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(p0); if (g.boundingSphere.radius * Math.max(p0.x, p0.y, p0.z) < 0.0276) o.castShadow = false; });
+
     // ── state ──
     this.t = Math.random() * 20; this.state = 'idle'; this.rest = 'idle'; this.facing = 0; this.faceTo = 0; this.hop = 0; this.squash = 0; this.air = 0; this.wave = 0; this.gait = 0; this.phase = 0; this.speed = 0;
     this.think = 0; this.sad = 0; this.glad = 0; this.look = new THREE.Vector3(0, 0.75, 4); this.lookOn = 1; this.hy = 0; this.hp = 0; this.blink = 0; this.nextBlink = 1.5; this.nextTwitch = 3; this.lean = new THREE.Vector2(); this.night = 0;

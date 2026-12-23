@@ -149,7 +149,7 @@ export class Room {
       const pill = this.screenPill = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.1875), new THREE.MeshBasicMaterial({map: pillTex, transparent: true, depthWrite: false, toneMapped: false})); pill.position.set(2.3, -0.8, 0.141); pill.renderOrder = 7; head.add(pill); }
     // the keyboard: cream, with sage keys round the letters, one coral and one mint
     { const kb = this.keyboard = grp(g, KEYBOARD.x, MAT.h, KEYBOARD.z); kb.rotation.x = 0.04; add(kb, slab(KEYBOARD.w, 0.17, KEYBOARD.d, 0.1, 0.04), M.kcase);
-      const cap = slab(0.166, 0.115, 0.166, 0.03, 0.02), P = cap.attributes.position;
+      const cap = slab(0.166, 0.115, 0.166, 0.03, 0.02, 3, 2), P = cap.attributes.position;   // seventy-eight of them: each is cut coarsely, which at their size does not show
       for (let i = 0; i < P.count; i++) if (P.getY(i) > 0.05){ P.setX(i, P.getX(i) * 0.84); P.setZ(i, P.getZ(i) * 0.84); } cap.computeVertexNormals();
       const rows = [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5], [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25], [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75, 1], [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1]];
       const n = rows.reduce((a, r) => a + r.length, 0), keys = this.keys = new THREE.InstancedMesh(cap, M.keycap, n); keys.castShadow = true; keys.receiveShadow = true; this.keyAt = []; let k = 0;

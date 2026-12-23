@@ -100,9 +100,9 @@ export function rrShape(w, d, r){
   s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false); return s;
 }
 // a block lying on the desk: w along x, h up, d along z, every edge softened
-export function slab(w, h, d, r = 0.08, b = 0.03){
+export function slab(w, h, d, r = 0.08, b = 0.03, curve = 10, bevel = 3){   // curve, bevel: how finely the corners and the edges are cut (a small thing that there are many of takes fewer)
   b = Math.min(b, h / 2 - 1e-3, r);
-  const g = new THREE.ExtrudeGeometry(rrShape(w - 2 * b, d - 2 * b, Math.max(r - b, 0.005)), {depth: h - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 10});
+  const g = new THREE.ExtrudeGeometry(rrShape(w - 2 * b, d - 2 * b, Math.max(r - b, 0.005)), {depth: h - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: bevel, curveSegments: curve});
   g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return g;
 }
 // a block standing up: w by h facing +z, t thick, centred
