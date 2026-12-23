@@ -836,7 +836,7 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 }
 .nameplate{margin:0;display:inline-flex;align-items:baseline;gap:8px;background:var(--pill);color:var(--pill-ink);border-radius:11px;padding:7px 13px;font:600 13px/1.2 var(--font-body);white-space:nowrap;box-shadow:0 18px 30px -18px rgba(0,0,0,.55)}
 .nameplate small{color:var(--pill-sub);font-weight:500;font-size:.86em}
-@media (max-width: 820px){.nameplate{gap:6px;border-radius:9px;padding:5px 10px;font-size:12px}}
+@media (max-width: 1160px), (max-height: 560px){.nameplate{gap:6px;border-radius:9px;padding:5px 10px;font-size:12px}}
 @media (min-width: 1700px){.nameplate{gap:clamp(8px, .5vw, 10px);border-radius:clamp(11px, .66vw, 14px);padding:clamp(7px, .44vw, 9px) clamp(13px, .8vw, 17px);font-size:clamp(13px, .78vw, 16px)}}
 #petHit{position:fixed;left:0;top:0;z-index:5;visibility:hidden;background:none;border:0;padding:0;border-radius:28px;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 #petHit:active{cursor:grabbing}
@@ -2531,7 +2531,10 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
         onTone: night => { if (night) root.dataset.tone = "dark"; else delete root.dataset.tone; },
         onFloor: css => { root.classList.toggle("floor-live", !!css); document.body.style.backgroundColor = css; },
         on: {provider: key => { const b = document.querySelector('#provToggles .tog[data-prov="' + key + '"]'); if (b) setProv(b, true); },
-          term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); }}});
+          term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); },
+          // a switch on the desk does what its row in the window does: on, it connects that AI; off, it lets it go
+          link: key => { const row = AI.find(r => r.dataset.ai === key); if (!row || aiBusy) return; const box = row.querySelector("input");
+            if (aiState[key] === 4){ aiState[key] = 0; box.checked = false; paintAI(); } else { box.checked = true; aiBusy = true; aiInstall([key]); } }}});
     }
     if (!stage){ dropStage(); return; }
     if (again){ landOn(again, false); again = null; }

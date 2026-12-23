@@ -57,10 +57,19 @@ export class Props {
     const decal = (tex, w, h, more) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial(Object.assign({map: tex, transparent: true, depthWrite: false}, more)));
     const flat = (m, y) => { m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
     const shade = (w, d, r, soft, a, x, y, z, ry = 0) => { const m = contact(w, d, r, soft, a); m.position.set(x, y + 0.006, z); m.rotation.z = ry; g.add(m); return m; };
+    // the pets' step is cut from the desk's own oak, one board of it; the box is corrugated board, whose flutes show through
+    // its liner as faint bands and whose paper has fibres in it
+    const grain = t => { const c = t.clone(); c.repeat.set(1 / 10.5, 0.1); c.offset.set(0.31, 0.3905); c.needsUpdate = true; return c; };
+    const board = (relief, turn) => { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const t = drawn(256, 256, (g, w, h) => { g.fillStyle = relief ? '#808080' : '#C59F72'; g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x++){ const k = Math.sin(x / w * 16 * TAU); g.fillStyle = relief ? 'rgba(' + (k > 0 ? '255,255,255,' : '0,0,0,') + (Math.abs(k) * 0.16).toFixed(3) + ')' : 'rgba(255,238,208,' + (Math.max(0, k) * 0.05).toFixed(3) + ')'; g.fillRect(x, 0, 1, h); }
+        for (let i = 0; i < 900; i++){ const x = R() * w, y = R() * h, l = 2 + R() * 9, a = R() * TAU, pale = R() < 0.5; g.strokeStyle = relief ? 'rgba(' + (pale ? '255,255,255,' : '0,0,0,') + '0.1)' : pale ? 'rgba(250,232,200,' + (0.05 + R() * 0.12).toFixed(3) + ')' : 'rgba(96,66,34,' + (0.05 + R() * 0.1).toFixed(3) + ')';
+          g.lineWidth = 0.6 + R() * 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }, relief ? {srgb: false, aniso: 4} : {aniso: 8});
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 1.2, 1 / 1.2); if (turn){ t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; } return t; };
     const M = this.mats = {
-      cream: phys({color: 0xF1EBDD, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3}), white: phys({color: 0xF7F3EA, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2}), graphite: std({color: 0x232427, roughness: 0.45, metalness: 0.15}),
-      alu: std({color: 0xD2D3D2, roughness: 0.32, metalness: 1}), brass: std({color: 0xC09A5E, roughness: 0.3, metalness: 1}), oak: std({color: 0xBF9B70, roughness: 0.55}),
-      glass: std({color: 0x060606, roughness: 0.16}), kraft: std({color: 0xC59F72, roughness: 0.92}), kraftIn: std({color: 0xAF8A60, roughness: 0.95}), paper: std({color: 0xFBF8F1, roughness: 0.8}),
+      cream: phys({color: 0xF1EBDD, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3}), white: phys({color: 0xF7F3EA, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.48}), graphite: std({color: 0x232427, roughness: 0.45, metalness: 0.15}),
+      alu: std({color: 0xD2D3D2, roughness: 0.32, metalness: 1}), brass: std({color: 0xC09A5E, roughness: 0.3, metalness: 1}), oak: std({color: 0xEDE6D9, roughness: 0.55, map: grain(room.mats.oak.map), bumpMap: grain(room.mats.oak.bumpMap), bumpScale: 1.1}),
+      glass: std({color: 0x060606, roughness: 0.16}), kraft: std({map: board(false), bumpMap: board(true), bumpScale: 0.45, roughness: 0.92}), kraftTurn: std({map: board(false, true), bumpMap: board(true, true), bumpScale: 0.45, roughness: 0.92}), kraftIn: std({color: 0xE2DDD7, map: board(false), roughness: 0.95}), paper: std({color: 0xFBF8F1, roughness: 0.8}),
       acrylic: phys({color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.7}),
     };
 
@@ -101,6 +110,8 @@ export class Props {
         const curve = new THREE.CatmullRomCurve3([p0, p1, new THREE.Vector3(5.5 - i * 0.14, 0.036, -1.18 - i * 0.13), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
         add(g, new THREE.TubeGeometry(curve, 72, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
+        const press = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); press.position.set(0, 0.26, -0.02); press.renderOrder = -1; s.add(press);   // the lever is thin: this is what the pointer finds
+        press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
         return {key, lever, ring, curve, dot, state: 0, pct: 0, shown: 0, u: i * 0.33}; }); }
 
     // pets: the five as acrylic stand-ups on a step; the one in use stands a little higher
@@ -130,7 +141,7 @@ export class Props {
     // gets near (boxDrop, 0: away, 1: landed and still), so the parts before have the desk's corner to themselves
     { const b = this.box = grp(g, BOX.x, 0, BOX.z, BOX.turn), W = BOX.w, H = BOX.h, D = BOX.d, T = 0.045; add(b, slab(W, T, D, 0.03, 0.01), M.kraftIn);
       for (const s of [-1, 1]){ add(b, slab(T, H, D, 0.015, 0.01), M.kraft, s * (W - T) / 2, 0, 0); add(b, slab(W, H, T, 0.015, 0.01), M.kraft, 0, 0, s * (D - T) / 2);
-        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.9; fx.userData.s = s; (this.boxFlaps = this.boxFlaps || []).push(fx); add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraft, s * W * 0.22, -T * 0.4, 0);
+        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.9; fx.userData.s = s; (this.boxFlaps = this.boxFlaps || []).push(fx); add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraftTurn, s * W * 0.22, -T * 0.4, 0);   // its flutes run on from the wall's, across the fold
         if (s < 0){ const fz = grp(b, 0, H, s * D / 2); fz.rotation.x = s * 0.4; add(fz, slab(W - 0.05, T * 0.8, D * 0.44, 0.02, 0.008), M.kraft, 0, -T * 0.4, s * D * 0.22); } }   // the front flap is folded in, so the label shows
       this.boxTex = drawn(512, 352, () => {}, {aniso: 8}); const label = new THREE.Mesh(roundedPlane(0.86, 0.59, 0.04), std({color: 0xffffff, roughness: 0.6, map: this.boxTex, emissive: 0xF6F2E8, emissiveMap: this.boxTex, emissiveIntensity: 0})); label.position.set(-0.22, 0.36, D / 2 + 0.004); label.receiveShadow = true; b.add(label); this.boxLabel = label;
       this.boxShade = shade(W, D, 0.03, 0.32, 0.55, BOX.x, 0, BOX.z, BOX.turn); this.boxDrop = 0; room.rises.push({disc: [BOX.x, BOX.z, 0.55], h: T}); }
@@ -161,13 +172,14 @@ export class Props {
   // where the app's pill goes when it is not under the cat's feet: in front of the thing the part is about
   // where the cat's line goes when its head is no place for it (seen from above)
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : null; }
-  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.42, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
+  under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.stand().ring.parent.localToWorld(out.set(0, -SHELF.h * 0.24, 0.485)) : null; }   // the pets' nameplate is on the face of their step, under the one in use
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   // where the thing under the pointer is, for the cat to look at
   hoverSpot(out){ const h = this.hover; if (!h) return null;
     if (h.kind === 'provider'){ const k = this.keys.find(x => x.key === h.key); return k ? k.k.getWorldPosition(out) : null; }
     if (h.kind === 'pet'){ const s = this.stands.find(x => x.key === h.key); if (!s) return null; s.up.getWorldPosition(out); out.y += 0.4; return out; }
     if (h.kind === 'term'){ const tm = this.terms[h.i]; return tm ? tm.m.getWorldPosition(out) : null; }
+    if (h.kind === 'link'){ const c = this.links.find(x => x.key === h.key); if (!c) return null; c.lever.getWorldPosition(out); out.y += 0.3; return out; }
     return null; }
   setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
     this.cdTex.userData.redraw((g, w, h) => { g.font = '700 236px ' + FONT.mono; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, w / 2, h / 2 + 12); }); }
@@ -198,28 +210,29 @@ export class Props {
   update(dt, t, w, night){
     this.t = t; const R = this.reduced;
     const hv = this.hover, eas = (v, on) => R ? (on ? 1 : 0) : damp(v || 0, on ? 1 : 0, 12, dt);   // what the pointer is over answers before it is pressed: a key gives a little, a session's window comes forward a little, a pet stands up a little
-    for (const k of this.keys){ k.hov = eas(k.hov, hv && hv.kind === 'provider' && hv.key === k.key); k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05) - k.hov * 0.016; k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar((k.on ? 1.35 + night : 1) * (1 + k.hov * 0.5)); }
+    for (const k of this.keys){ k.hov = eas(k.hov, hv && hv.kind === 'provider' && hv.key === k.key); k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05) - k.hov * 0.03; k.cap.material.emissive.setHex(0xFFF3DC); k.cap.material.emissiveIntensity = k.hov * 0.09; k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar((k.on ? 1.35 + night : 1) * (1 + k.hov * 0.5)); }
     this.cd.material.color.setHex(this.cdZero ? 0x3BE0A6 : 0xFF6B5E).multiplyScalar(lerp(0.1, lerp(0.04, 1.7, clamp(((w.reset || 0) - 0.2) / 0.6, 0, 1)), night));   // red while it counts, green at nought; faint by day, as they are on a real one, and bright only where the page is about it
     const any = this.terms.some(x => x.wantFront);
     // the session asked for comes to the front, a size bigger, and stays on the screen as a window does
-    for (const term of this.terms){ term.hov = eas(term.hov, hv && hv.kind === 'term' && this.terms[hv.i] === term); const f = term.front = damp(term.front, term.wantFront || 0, 7, dt), s = 1 + f * 0.2 + term.hov * 0.03 * (1 - f), hx = MONITOR.w / 2 - TERM_W * s / 2 - 0.14, hy = MONITOR.h / 2 - TERM_H * s / 2 - 0.2, h = term.home;
-      term.m.position.set(lerp(h.x, clamp(h.x, -hx, hx), f), lerp(h.y, clamp(h.y, -hy, hy), f), h.z + f * 0.06); term.m.scale.setScalar(s); term.m.renderOrder = term.wantFront ? 5 : term.order;
+    for (const term of this.terms){ term.hov = eas(term.hov, hv && hv.kind === 'term' && this.terms[hv.i] === term); const f = term.front = damp(term.front, term.wantFront || 0, 7, dt), s = 1 + f * 0.2 + term.hov * 0.05 * (1 - f), hx = MONITOR.w / 2 - TERM_W * s / 2 - 0.14, hy = MONITOR.h / 2 - TERM_H * s / 2 - 0.2, h = term.home;
+      term.m.position.set(lerp(h.x, clamp(h.x, -hx, hx), f), lerp(h.y, clamp(h.y, -hy, hy), f), h.z + f * 0.06 + term.hov * 0.02 * (1 - f)); term.m.scale.setScalar(s); term.m.renderOrder = term.wantFront ? 5 : term.order;
       term.m.material.color.setScalar(damp(term.m.material.color.r, (any && !term.wantFront ? 0.55 : 1) * lerp(0.96, 0.84, night), 8, dt)); }
     for (const c of this.links){ const on = c.state === 4, want = on ? 1 : c.state === 1 ? c.pct / 100 * 0.9 : c.state > 1 ? 0.95 : 0; c.shown = damp(c.shown, want, 8, dt);
-      c.lever.rotation.x = R ? (on ? -0.55 : 0.55) : damp(c.lever.rotation.x, on ? -0.55 : 0.55, 16, dt);
-      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0);   // brightest where the page is about them
+      c.hov = eas(c.hov, hv && hv.kind === 'link' && hv.key === c.key); const lean = (on ? -0.55 : 0.55) * (1 - c.hov * 0.3);   // under the pointer it gives a little toward the other side
+      c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt);
+      const u = c.ring.material.uniforms; u.uFill.value = Math.max(c.shown, c.hov); u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0) * (1 + c.hov * 0.45);   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
       c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
-    for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95, s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
+    for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
     if (this.bitLife > 0){ this.bitLife -= dt; const m = this._m;
       this.bitState.forEach((b, i) => { b.v.y -= 6.4 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < b.floor){ b.p.y = b.floor; b.v.set(0, 0, 0); } b.r += b.w * dt;
         this._q.setFromEuler(this._e.set(b.r, b.r * 0.7, b.r * 1.3)); this._s.setScalar(clamp(this.bitLife / 0.5, 0, 1)); m.compose(b.p, this._q, this._s); this.bits.setMatrixAt(i, m); });
       this.bits.instanceMatrix.needsUpdate = true; if (this.bitLife <= 0) this.bits.visible = false; }
     { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
-    this.usageLimits.material.color.setScalar(lerp(1, 0.85, night)); this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.26, 0.5, w.pets || 0); this.boxLabel.material.emissiveIntensity = night * 0.16;
+    this.usageLimits.material.color.setScalar(lerp(1, 0.85, night)); this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.5)); this.boxLabel.material.emissiveIntensity = night * 0.22;
     // the box: up out of sight, then down onto the desk with a squash as it lands, and its flaps fall open and settle
     { const p = R ? Math.round(this.boxDrop) : this.boxDrop, b = this.box; b.visible = p > 0.002;
-      if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 7.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);
+      if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 4.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);
         b.position.y = y; b.rotation.z = 0.12 * (1 - f); b.scale.set(1 + 0.05 * hit, 1 - 0.1 * hit, 1 + 0.05 * hit);
         const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
         this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
