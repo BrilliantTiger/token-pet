@@ -226,7 +226,7 @@ export class Room {
   pressKeys(pts, dt){
     const kb = this.keyboard, keys = this.keys; let moved = false; kb.updateMatrixWorld(); const inv = _m4.copy(kb.matrixWorld).invert(), loc = pts.map(p => _v.copy(p).applyMatrix4(inv).clone());
     for (let i = 0; i < this.keyAt.length; i++){ const K = this.keyAt[i]; K.to = 0; for (const p of loc) if (Math.abs(p.x - K.x) < K.half + 0.02 && Math.abs(p.z - K.z) < 0.115 && p.y < 0.5) K.to = 1;
-      if (Math.abs(K.to - K.down) > 0.004){ K.down = damp(K.down, K.to, K.to ? 30 : 14, dt); moved = true; const m = new THREE.Matrix4().makeScale(K.sx, 1, 1).setPosition(K.x, 0.12 - K.down * 0.055, K.z); keys.setMatrixAt(i, m); } }
+      if (Math.abs(K.to - K.down) > 0.004){ K.down = damp(K.down, K.to, K.to ? 30 : 14, dt); moved = true; const m = new THREE.Matrix4().makeScale(K.sx, 1, 1).setPosition(K.x, 0.12 - K.down * 0.078, K.z); keys.setMatrixAt(i, m); } }
     if (moved) keys.instanceMatrix.needsUpdate = true; return moved;
   }
   // far: how much the picture is about the far end of the desk, which neither the lamp nor the screen reaches. By night the room's

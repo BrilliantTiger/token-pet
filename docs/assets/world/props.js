@@ -96,7 +96,9 @@ export class Props {
       const gl = new THREE.Mesh(roundedPlane(2.04, 0.78, 0.13), M.glass); gl.position.set(0, 0.5, 0.3005); body.add(gl);
       this.cdTex = drawn(768, 300, () => {}, {mip: false}); this.cd = decal(this.cdTex, 1.9, 0.742, {toneMapped: false}); this.cd.position.set(0, 0.5, 0.303); body.add(this.cd); this.cdText = ''; this.cdZero = false;
       shade(2.3, 0.72, 0.2, 0.3, 0.5, CLOCK.x, 0, CLOCK.z, CLOCK.turn);
-      this.wave = flat(new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 96), new THREE.MeshBasicMaterial({color: 0x3BE0A6, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.03); this.wave.visible = false; g.add(this.wave); }
+      this.wave = flat(new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 96), new THREE.MeshBasicMaterial({color: 0x3BE0A6, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.03); this.wave.visible = false; g.add(this.wave);
+      // (and a broad one for what is said from close by, on something pale: the thin one is a hairline there, and by day it is not seen at all)
+      this.waveB = flat(new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 96), new THREE.MeshBasicMaterial({color: 0x3BE0A6, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.03); this.waveB.visible = false; g.add(this.waveB); }
 
     // alerts: the three sessions, as windows on the monitor's own desktop
     { const head = room.screenHead, spots = [[-1.62, 0.44, 0], [1.4, 0.74, 0.012], [0.28, -0.56, 0.024]];
@@ -192,7 +194,7 @@ export class Props {
   // a press on a thing that is only a thing: the clock is knocked on its head, the printer takes its slip back and prints it again, the box's flaps shake
   tap(kind){ if (this.reduced) return;
     if (kind === 'clock'){ const b = this.clockBody, bar = this.clockBar; this.tweens.add(0.42, e => { const s = Math.sin(Math.min(1, e * 1.6) * Math.PI), s2 = Math.sin(e * Math.PI); bar.position.y = 0.965 - s2 * 0.045; b.position.y = 0.05 - s * 0.045; b.rotation.x = -0.14 - s * 0.05; }, ease.lin, () => { bar.position.y = 0.965; b.position.y = 0.05; b.rotation.x = -0.14; }); }
-    else if (kind === 'printer') this.relPull = true;
+    else if (kind === 'printer') this.relPull = this.relFast = true;
     else if (kind === 'box') this.tweens.add(0.8, e => { this.boxKick = Math.sin(e * Math.PI * 3) * (1 - e); }, ease.lin, () => { this.boxKick = 0; }); }
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
   // what the cat's line must leave to be read: the near top corner of the slip, where it will be when it is all out; and of the
@@ -222,7 +224,7 @@ export class Props {
   termNormal(out){ return out.set(0, 0, 1).transformDirection(this.room.screen.matrixWorld); }
   // (the moment one is connected, a ring goes out from its lever over the top of the box: not the first time, when the page only says how things stand)
   setAI(state){ for (const c of this.links) if (state[c.key]){ const was = c.state; c.state = state[c.key].s; c.pct = state[c.key].pct;
-      if (was !== 4 && c.state === 4 && this.aiSeen) this.pulse(c.ring.getWorldPosition(new THREE.Vector3()), 0x3BE0A6, 0.24, 0.5, 0.33); }
+      if (was !== 4 && c.state === 4 && this.aiSeen){ const day = (this.nightK || 0) < 0.5; c.flash = 1; this.pulse(c.ring.getWorldPosition(new THREE.Vector3()), day ? 0x0A9968 : 0x3BE0A6, 0.24, 0.4, 0.33, {bold: true, dur: 0.8, gain: day ? 1 : 1.5}); } }   // (by day a deeper green: the box is pale, and mint on it is not seen)
     this.aiSeen = true; }
   setVersion(tag, date){ if (tag === this.version && date === this.versionDate) return; this.version = tag; this.versionDate = date;
     // the box's label: what is inside, which version, a bar code
@@ -235,7 +237,7 @@ export class Props {
   // What the printer prints: whose it is, the version, the day, where it came from. In the part about the releases that is the
   // release being read: for another one the slip goes back in first and comes out again as that one (now: at once, as it is).
   slip(tag, date, now){ if (tag === this.slipTag && date === this.slipDate){ this.slipNext = null; return; }
-    if (!now && !this.reduced && this.relOut > 0.2){ this.slipNext = [tag, date]; this.relPull = true; this.attendT = this.t + 1.6; return; }
+    if (!now && !this.reduced && this.relOut > 0.2){ this.slipNext = [tag, date]; this.relPull = this.relFast = true; this.attendT = this.t + 1.6; return; }
     this.slipNext = null; this.slipTag = tag; this.slipDate = date;
     this.relTex.userData.redraw((g, w, h) => { g.fillStyle = '#FDFBF6'; g.fillRect(0, 0, w, h); g.textBaseline = 'alphabetic';
       g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 30px ' + FONT.display; g.fillText('Token Pet', 44, 70); g.textAlign = 'right'; g.fillStyle = '#6B6559'; g.font = '500 20px ' + FONT.mono; g.fillText('RELEASE', w - 44, 68);
@@ -246,13 +248,13 @@ export class Props {
   // chosen: its stand hops once, as each did when the shelf was first come to, and the cat looks at it for a moment
   choose(key){ if (!PETS.includes(key) || key === this.chosen) return; this.chosen = key; const s = this.stands && this.stands.find(x => x.key === key);
     if (s && !this.reduced){ this.tweens.add(0.5, e => { s.hop = Math.sin(e * Math.PI) * 0.2; }, ease.lin, () => { s.hop = 0; }); this.attendT = this.t + 1.6; } }
-  pulse(center, color, r0 = 0.4, span = 5.5, y = 0.03){ if (this.reduced) return; this.wave.position.set(center.x, y, center.z); this.wave.material.color.setHex(color).multiplyScalar(1.5); this.wave.visible = true;
-    this.tweens.add(1.2, e => { this.wave.scale.setScalar(r0 + e * span); this.wave.material.opacity = 0.9 * (1 - e); }, ease.out3, () => { this.wave.visible = false; }); }
+  pulse(center, color, r0 = 0.4, span = 5.5, y = 0.03, o = {}){ if (this.reduced) return; const wv = o.bold ? this.waveB : this.wave; wv.position.set(center.x, y, center.z); wv.material.color.setHex(color).multiplyScalar(o.gain || 1.5); wv.visible = true;
+    this.tweens.add(o.dur || 1.2, e => { wv.scale.setScalar(r0 + e * span); wv.material.opacity = o.bold ? 0.95 * Math.sqrt(1 - e) : 0.9 * (1 - e); }, ease.out3, () => { wv.visible = false; }); }
   alarm(){ this.pulse({x: PUCK.x, z: PUCK.z}, 0xFF6B5E, PUCK.r * 0.96, 1.05, PUCK.h + 0.008); }   // the usage has run away: a red ring goes out from the gauge's rim, no further than the picture has room for
   burst(center, floor = 0){ if (this.reduced) return; this.bitLife = 1.8; this.bits.visible = true;
     for (const b of this.bitState){ const a = Math.random() * TAU, sp = 0.6 + Math.random() * 1.5; b.floor = floor + 0.03; b.p.set(center.x, center.y + 0.7 + Math.random() * 0.4, center.z); b.v.set(Math.cos(a) * sp, 2.6 + Math.random() * 2.6, Math.sin(a) * sp * 0.7); } }
   // w: how near each part of the page is (0..1)
-  update(dt, t, w, night){
+  update(dt, t, w, night){ this.nightK = night;
     this.t = t; const R = this.reduced;
     const hv = this.hover || this.uiHover, eas = (v, on) => R ? (on ? 1 : 0) : damp(v || 0, on ? 1 : 0, 12, dt);   // what the pointer is over answers before it is pressed: a key gives a little, a session's window comes forward a little, a pet stands up a little
     // by the first screen the app is at work: every few seconds it asks each AI in turn, and the key of the one it asks lights
@@ -272,7 +274,7 @@ export class Props {
       const hot = !!hv && hv.kind === 'link' && hv.key === c.key; if (!hot && !busy) c.held = false;
       c.hov = eas(c.hov, hot && !c.held && !busy); const lean = (thrown ? -0.55 : 0.55) * (1 - c.hov * 0.3) - (c.nudge || 0);
       c.lever.rotation.x = R ? lean : damp(c.lever.rotation.x, lean, 16, dt); c.track.material.emissiveIntensity = Math.max(c.hov * lerp(1.2, 0.75, night), (c.warm || 0) * lerp(0.95, 0.55, night));
-      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0);   // brightest where the page is about them
+      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); c.flash = R ? 0 : damp(c.flash || 0, 0, 5, dt); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0) + c.flash * 2;   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
       c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
     for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1 + (s.hop || 0); s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
@@ -291,8 +293,9 @@ export class Props {
         const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q) + 0.34 * kick - 0.26 * (this.boxHov || 0); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
         this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
       else this.boxShade.visible = false; }
-    // the printer feeds at one speed, a line at a time, and takes its paper back when you leave
-    { const want = this.relPull ? 0.12 : (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut; this.relOut = R ? want : was + clamp(want - was, -dt * 1.5, dt * 0.62); if (this.relPull && this.relOut < 0.125){ this.relPull = false; const n = this.slipNext; if (n) this.slip(n[0], n[1], true); }
+    // the printer feeds at one speed, a line at a time, and takes its paper back when you leave (a slip changed while it is out, because
+    // another release is being read or the printer was pressed, is drawn in and fed again briskly: the reader is waiting for that one)
+    { const want = this.relPull ? 0.12 : (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut, fast = this.relFast; this.relOut = R ? want : was + clamp(want - was, -dt * (fast ? 2.5 : 1.5), dt * (fast ? 1.05 : 0.62)); if (fast && !this.relPull && (want < 1 || this.relOut > 0.995)) this.relFast = false; if (this.relPull && this.relOut < 0.125){ this.relPull = false; const n = this.slipNext; if (n) this.slip(n[0], n[1], true); }
       const s = Math.max(0.12, Math.round(this.relOut * 34) / 34); this.relPaper.scale.set(1, s, s * s); this.relTex.repeat.y = s; this.relTex.offset.y = 1 - s;
       this.relHov = eas(this.relHov, hv && hv.kind === 'printer'); this.relLed.material.color.setHex(this.relOut !== was && (t * 9 % 1) < 0.5 ? 0xFFC53D : 0x3BE0A6).multiplyScalar((1 + night * 0.6) * (1 + this.relHov * 0.9)); this.relLed.scale.setScalar(1 + this.relHov * 0.5); }
   }

@@ -21,7 +21,7 @@ export const MARKS = {
   providers: {at: [PAD.x, PAD.z - 1.0], face: 0.15, via: [[1.3, 1.5], [-0.6, 0.62], [-1.25, -0.05]], hops: [[0.1, 0.22, 0.36], [0.61, 0.74, 0.3]]},   // over the keyboard on its way
   usage:     {at: [PUCK.x, PUCK.z], face: 0, via: [[-4.3, 0.45]], hops: [[0.61, 0.76, 0.3]]},
   reset:     {at: [-7.6, -1.3], face: 0.62, hops: [[0.34, 0.5, 0.26]]},
-  alerts:    {at: [1.9, -0.35], face: -2.7, via: [[-4.6, -0.3], [-1.0, -0.3]], hops: [[0.36, 0.46, 0.2]], watch: true},   // a skip onto the mat, on the longest way there is
+  alerts:    {at: [1.9, -0.35], face: -2.7, ask: -0.75, via: [[-4.6, -0.3], [-1.0, -0.3]], hops: [[0.36, 0.46, 0.2]], watch: true},   // a skip onto the mat, on the longest way there is
   connect:   {at: [4.7, 0.35], face: 0.3},   // behind the switches' near end and half turned to them: it looks at them and at the reader in turn without wringing its neck
   pets:      {at: [5.45, -0.3], face: -0.4},
   walk:      {at: [KEYBOARD.x, KEYBOARD.z], face: 0.25, via: [[3.2, 0.35], [2.0, 0.95]], hops: [[0.57, 0.7, 0.36]]},
@@ -44,11 +44,11 @@ export const SHOTS = {
   providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, uw: {wash: 0.8, full: 0.34, from: 0.6}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 26, el: 46, fov: 28, frame: 2.85, wide: 3.25, lift: 0.38, look: [0.22, 0, 0.35], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, lamp: 0.35, t: {az: 27, el: 52, frame: 3.15, wide: 3.35, look: [0.26, 0, 0.66]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62], bubble: 'over'}},
   reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
-  alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
-  connect:   {az: -24, el: 22, fov: 27, frame: 2.5, wide: 3.8, lift: 0.62, look: [0.7, 0, 0.65], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.0, 0, 0.65], wash: 0.86, full: 0.38, from: 0.6}, m: {az: -14, el: 21, frame: 2.6, wide: 3.75, lift: 0.56, look: [1.0, 0, 0.6]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, the cat stands behind the switches' near end, and the shelf with its five stands is behind them both
-  pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, el: 18, frame: 2.8, wide: 4.9, lift: 1.26, look: [2.0, 0, -0.2], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
-  walk:      {az: 14, el: 15, fov: 27, frame: 4.45, wide: 4.8, lift: 1.68, look: [0.9, 0, -1.35], deep: 0.45, k: 0.018, range: 2.4, wash: 0.74, calm: 0.9, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.8}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
-  releases:  {az: -15, el: 18, fov: 26, frame: 2.15, wide: 3.15, lift: 0.84, look: [0.95, 0, -0.6], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
+  alerts:    {az: -16, el: 8, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
+  connect:   {az: -24, el: 22, fov: 27, frame: 2.5, wide: 3.8, lift: 0.62, look: [0.7, 0, 0.65], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.0, 0, 0.65], wash: 0.86, full: 0.38, from: 0.6}, uw: {frame: 2.35, wide: 3.65, look: [0.88, 0, 0.42]}, m: {az: -14, el: 21, frame: 2.6, wide: 3.75, lift: 0.56, look: [1.0, 0, 0.6]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, the cat stands behind the switches' near end, and the shelf with its five stands is behind them both
+  pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.05, range: 0.9, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, el: 18, frame: 2.8, wide: 4.9, lift: 1.26, look: [2.0, 0, -0.2], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
+  walk:      {az: 24, el: 21, fov: 27, frame: 4.05, wide: 4.55, lift: 1.45, look: [0.95, 0, -1.15], deep: 0.45, k: 0.018, range: 2.4, wash: 0.74, calm: 0.9, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.8}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
+  releases:  {az: -15, el: 18, fov: 26, frame: 2.15, wide: 3.15, lift: 0.84, look: [0.95, 0, -0.6], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.45, wide: 3.35, lift: 0.82, look: [1.15, 0, -0.55], bubble: 'none'}},   // (in the strip the slip's head stands clear of the header)
   download:  {az: -14, el: 15, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null, open: null};   // for looking at the world from a console while it is being made
@@ -61,7 +61,7 @@ const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment o
 // by the first screen the pet on the screen does not stand still either: every few seconds it strolls to another place along the
 // screen's lower edge and back, the way the app's pet wanders a desktop (these are the places, in the screen's own measure: both
 // are on the open desktop, since the pet and its pill are dark and the windows are too)
-const STROLL = [2.42, -1.9];
+const STROLL = [2.42, -1.9], AWAY = -2.25;
 const OPEN = {len: 2.8, wash: 0.7, words: 1.0, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
 DEV.open = OPEN;
 // Past the last part the page goes on (questions, a word of thanks, the foot). The picture does not leave with its part: it
@@ -172,7 +172,7 @@ class World {
     // (under the strip a part is read from where its heading lands, near the top of what is left, not from the middle: a short part on a tall screen would have gone by before its picture came)
     { const fh = this.strip ? null : document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; this.faq = this.strip ? null : document.querySelector('.faqhead'); }   // how far the page's last words reach, and where its questions begin
     this.fold = !this.strip && matchMedia('(horizontal-viewport-segments: 2)').matches;   // a screen folded down the middle: the words have one half to themselves, and the wash under them is full across it
-    this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; s.stick = this.strip ? 0 : parseFloat(getComputedStyle(s.stage).top) || 0; }   // where each part's picture is held while its words go by
+    this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; const cs = this.strip ? null : getComputedStyle(s.stage); s.stick = cs ? parseFloat(cs.top) || 0 : 0; s.held = !!cs && cs.position === 'sticky'; }   // where each part's picture is held while its words go by
     this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - ref, half = Math.max(0, r.height / 2 - g);
       return [clamp(mid - half, 0, max), clamp(mid + half, 0, max)]; });
     // how far down the page each part's words end
@@ -202,6 +202,8 @@ class World {
   setPet(key){ if (key === this.petKey) return; this.petKey = key; this.props.choose(key); this.room.setScreenPet(key); this.cat.poke(); if (this.slots && this.slots[this.active] && this.slots[this.active].key === 'pets') this.cat.hello(); this.dirty = true; }
   play(name){ if (name === 'waving') this.cat.hello(); else if (name === 'jumping') this.cat.jump(); }
   jump(){ this.cat.jump(); }
+  // the cat has something to ask the reader (the line with a button on it), or no longer: where its place has a way of standing for that, it turns to them
+  setAsk(on){ this.asking = !!on; this.dirty = true; }
   poke(){ this.cat.poke(); }
   setMood(name){ this.cat.setRest(name); }
   setRings(v){ this.rings.set(v); this.dirty = true; }
@@ -308,7 +310,7 @@ class World {
     this.stood = moving ? 0 : (this.stood || 0) + dt;
     if (moving && air < 0.05) cat.go(clamp(went * 0.42, 0.35, 3.2), speed > 0 ? at.heading : at.heading + Math.PI, went);
     else if (walking && ro.pause <= 0) cat.go(ro.chase ? 1.2 : 0.85, ro.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    else { cat.go(0); if (opening) cat.face(Math.PI - 0.45); else if (!moving && (e < 0.03 || e > 0.97)) cat.face((e < 0.5 ? A : B).mark.face);
+    else { cat.go(0); if (opening) cat.face(Math.PI - 0.45); else if (!moving && (e < 0.03 || e > 0.97)){ const mk = (e < 0.5 ? A : B).mark; cat.face(this.asking && mk.ask != null ? mk.ask : mk.face); }
       else if (R && air < 0.05 && this.stood > 0.45) cat.face(Math.atan2(this.camera.position.x - px, this.camera.position.z - pz)); }   // left standing half way, it turns to the reader and waits
     // keys go down under its feet, and under the pointer where that is over the keyboard
     const kp = this.keyPts || (this.keyPts = []); kp.length = 0;
@@ -321,8 +323,12 @@ class World {
     const U = room.under, up = clamp((py - base) / 1.3, 0, 1); U.position.set(px, base + 0.008, pz); U.rotation.z = cat.facing; U.scale.setScalar(size * (1 - 0.3 * up)); U.material.uniforms.uA.value = 0.5 * (1 - up);
     // the slot the picture should land in on screen, between the two parts' slots; in the strip, the strip itself
     const full = {left: cr.left + this.W * 0.05, top: cr.top + (this.strip ? this.hud + 2 : this.H * 0.12), width: this.W * 0.9, height: Math.max(80, this.strip ? this.H - this.hud - lerp(A.foot || 56, B.foot || 56, e) : this.H * 0.76)};
-    const rect = el => { if (this.strip) return full; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : full; };
-    const fa = rect(A.el), fb = j === i ? fa : rect(B.el), Rc = this.rect, cross = sstep(0.26, 0.74, e);
+    // (a slot rides the page: it lies under the place it is held at while its part is still coming up, and over it once the part's end has
+    // pushed it on, and a picture that rode with it would stand with its feet under the window's foot just as its part is arrived at. The
+    // picture counts from the place the slot is held at, whichever way the page is going: it is the camera that moves, not the page)
+    const rect = s => { if (this.strip) return full; const r = s.el.getBoundingClientRect(); if (!(r.width > 2 && r.height > 2)) return full;
+      return s.held ? {left: r.left, top: s.stick + r.top - s.stage.getBoundingClientRect().top, width: r.width, height: r.height} : r; };
+    const fa = rect(A), fb = j === i ? fa : rect(B), Rc = this.rect, cross = sstep(0.26, 0.74, e);
     // where the two slots are on opposite sides of the page, the crossing happens in the middle of the way
     Rc.cx = lerp(fa.left + fa.width / 2, fb.left + fb.width / 2, cross) - cr.left; Rc.cy = lerp(fa.top + fa.height / 2, fb.top + fb.height / 2, e) - cr.top;
     Rc.w = lerp(fa.width, fb.width, e); Rc.h = lerp(fa.height, fb.height, e);
@@ -331,7 +337,7 @@ class World {
     const late = sstep(0.3, 0.8, Math.abs(this.exact - this.smooth));
     if (late > 0){ Rc.cx = lerp(Rc.cx, clamp(Rc.cx, this.W * 0.22, this.W * 0.78), late); Rc.cy = lerp(Rc.cy, clamp(Rc.cy, this.H * 0.3, this.H * 0.7), late); }
     // (the picture keeps its place while the last part is pushed away under it, and from there goes to its last place)
-    if (push > 0) Rc.cy += push;
+    if (push > 0 && !this.slots[n - 1].held) Rc.cy += push;
     if (tk){ const k = sstep(0, 0.55, tk), part = OUTRO.span / OUTRO.shot.wide, room = this.W - 20 - (this.footR ? this.footR - cr.left + 28 : this.W * 0.62), half = clamp(room / 2, this.W * 0.09, this.W * OUTRO.w * part);   // beside the last words, as large as the room there allows
       Rc.cx = lerp(Rc.cx, this.W - 20 - half, k); Rc.cy = lerp(Rc.cy, this.H * OUTRO.cy, k); Rc.w = lerp(Rc.w, half / part, k); Rc.h = lerp(Rc.h, this.H * OUTRO.h, k); }
     // the camera
@@ -372,7 +378,7 @@ class World {
     cam.updateMatrixWorld();
     // what it looks at: the reader, mostly, and now and then what this part of the page is about (where it is watching the
     // screen, the other way round)
-    const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = (here.mark.watch ? !turn : turn) || this.t < this.props.attendT;
+    const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, calls = this.asking && here.mark.ask != null, there = !calls && ((here.mark.watch ? !turn : turn) || this.t < this.props.attendT);   // (while it has something to ask the reader it has turned round to them, and keeps its eyes on them)
     const spot = opening ? room.screen.getWorldPosition(_v4) : !moving && !walking && there && this.intro > 0.9 ? this.props.spot(here.key, _v4) : null;
     const hs = !moving && !walking && this.intro > 0.9 ? this.props.hoverSpot(_v4) : null;   // and at once at what the pointer is over, if that can be pressed
     const gl = !hs && this.t < this.glanceT ? room.screenPet.getWorldPosition(_lk) : null;
@@ -386,7 +392,8 @@ class World {
     // where the page reads the release notes the camera stands by the screen's near corner, and the pet on the screen would stand right
     // over the cat at the printer, a second cat in one picture: it has strolled to the screen's far side (on a wide page that is behind
     // the words). On the first screen it strolls there and back by itself, every twelve seconds: the screen is the app's, and it is alive
-    { const hm = (w.releases || 0) > (this.strip ? 0.5 : 0.45) ? -1.9 : !this.reduced && (w.hero || 0) > 0.9 && this.intro >= 1 ? STROLL[Math.floor((this.t + 7) / 12) % STROLL.length] : 2.42;
+    // (and in the strip, where the switches are read: the picture is cut just over the screen's foot there, and the pet would hang out from under the header)
+    { const hm = (w.releases || 0) > (this.strip ? 0.5 : 0.45) || this.strip && (w.connect || 0) > 0.45 ? AWAY : !this.reduced && (w.hero || 0) > 0.9 && this.intro >= 1 ? STROLL[Math.floor((this.t + 7) / 12) % STROLL.length] : 2.42;
       if (hm < 0 && room.walk.home !== hm && !this.glanced && (w.hero || 0) > 0.9){ this.glanced = true; this.glanceT = this.t + 1.3; }   // the first time it sets off the cat looks over at it, once: so does the reader
       room.walk.home = hm; room.walk.snap = this.reduced; }
     room.update(this.t, this.night, this.lamp, dt, w.download || 0, mix('low', 0)); this.scene.environmentIntensity = room.envIntensity;
@@ -479,10 +486,16 @@ class World {
         if (sl.hint){ const tight = y + el.offsetHeight + sl.hint.offsetHeight + 14 > innerHeight; if (tight !== sl.tight){ sl.tight = tight; el.classList.toggle('tight', tight); } }   // the line under the pill is dropped where it would run off the screen
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
         if (sl.cap === undefined) sl.cap = el.parentNode ? el.parentNode.querySelector('.example') : null;
-        if (sl.cap){ const c = sl.cap, cy = y + el.offsetHeight + 8, by = !this.strip && cy + c.offsetHeight + 8 < innerHeight;   // an example's caption goes under the pill it is about, where the screen has the room
-          if (by !== !!sl.capBy){ sl.capBy = by; c.classList.toggle('by', by); if (!by) c.style.transform = ''; }
-          if (by) c.style.transform = 'translate3d(' + (x + (pw - c.offsetWidth) / 2).toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0)'; } }
-      else if (this.strip && sl.capBy){ sl.capBy = false; sl.cap.classList.remove('by'); sl.cap.style.transform = ''; } }
+        // an example's caption goes under the pill it is about, where the window has the room; in a low one beside it, on the picture's side, in what room
+        // there is (never under the pill itself, where the fallback place at the foot of the column would have it)
+        if (sl.cap){ const c = sl.cap, ph = el.offsetHeight, cy = y + ph + 8, by = !this.strip && cy + c.offsetHeight + 8 < innerHeight, R = this.rect;
+          const roomR = by || this.strip ? 0 : Math.min(innerWidth - 12, X + R.cx + R.w / 2) - (x + pw + 10), roomL = by || this.strip ? 0 : x - 10 - Math.max(lo, X + R.cx - R.w / 2);
+          const st = by ? 1 : roomR >= 170 ? 2 : roomL >= 170 ? 3 : 0;
+          if (st !== (sl.capBy | 0)){ sl.capBy = st; c.classList.toggle('by', st > 0); c.style.maxWidth = c.style.textAlign = ''; if (!st) c.style.transform = ''; }
+          if (st === 1) c.style.transform = 'translate3d(' + (x + (pw - c.offsetWidth) / 2).toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0)';
+          else if (st){ c.style.maxWidth = Math.floor(st === 2 ? roomR : roomL) + 'px'; c.style.textAlign = st === 2 ? 'left' : 'right';
+            c.style.transform = 'translate3d(' + (st === 2 ? x + pw + 10 : x - 10 - c.offsetWidth).toFixed(1) + 'px,' + (y + ph - c.offsetHeight).toFixed(1) + 'px,0)'; } } }
+      else if (this.strip && sl.capBy){ sl.capBy = 0; sl.cap.classList.remove('by'); sl.cap.style.transform = sl.cap.style.maxWidth = sl.cap.style.textAlign = ''; } }
     const rest = !moving && Math.abs(this.smooth - this.active) < 0.06; if (rest !== this.rest){ this.rest = rest; document.documentElement.classList.toggle('world-rest', rest); }
     // a hand over what can be pressed in the world
     if (this.fine && this.px != null && (this.frames & 3) === 0) this.hoverCheck();
