@@ -43,7 +43,7 @@ export const SHOTS = {
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
   providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, uw: {wash: 0.8, full: 0.34, from: 0.6}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, bubble: 'over', lamp: 0.35, t: {az: 30, frame: 3.55, wide: 3.65, look: [0.35, 0, 0.35]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62]}},
-  reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
+  reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -26, el: 19, fov: 27, frame: 2.4, wide: 3.7, lift: 0.62, look: [0.75, 0, -0.7], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.05, 0, -0.7], wash: 0.86, full: 0.38, from: 0.6}, m: {az: -8, el: 20, frame: 2.5, wide: 3.5, lift: 0.55, look: [0.65, 0, -0.55]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, and the shelf with its five stands behind the picture's own side
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
@@ -58,7 +58,7 @@ const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment o
 // its slot; hello: when the cat, which was watching the screen, has turned round and waves
 // turn: when the cat leaves the screen and turns round. az, el, back: where the camera starts from, of its place at the first part (degrees round the desk and above it, and
 // how much farther off): it comes in round the desk, so what is near goes by what is far, and the room is a room and not a picture being moved across the window
-const OPEN = {len: 2.8, words: 1.0, ground: 1.8, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
+const OPEN = {len: 2.8, words: 0.8, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
 DEV.open = OPEN;
 // Past the last part the page goes on (questions, a word of thanks, the foot). The picture does not leave with its part: it
 // stays, low on the side away from the words, and the camera comes round for a last look at the cat in its box.
@@ -91,7 +91,7 @@ class World {
     // at night the cat's trim is a light of its own, and what it stands by takes a little of it
     this.catGlow = new THREE.PointLight(0x79E3C2, 0, 3.4, 2); this.scene.add(this.catGlow);
     this.scene.background = this.room.bg; this.scene.environment = this.room.env.texture;
-    this.post = new Post(r, this.q);
+    this.post = new Post(r, this.q); document.documentElement.classList.toggle('world-plain', !this.post.lens);   // (no lens: nothing softens what is under a sheet of the page, and the sheets are left less clear)
     this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0, -1, 2]; this._wr = [0.8, 0.4, 0, 0, 0, 0, -1, 2]; this._bd = [2, -1, 2, -1]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
     this.slots = []; this.spans = []; this.exact = 0; this.smooth = 0; this.active = -1; this.dirty = true; this.at = {x: 0, z: 0, heading: 0};
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -104,7 +104,7 @@ class World {
     this.on(window, 'scroll', () => { this.read(); }, {passive: true});
     this.on(window, 'resize', () => { this.resize(); this.measure(); this.read(); }, {passive: true});
     this.on(window, 'pointermove', e => { if (e.pointerType === 'touch') return; const x = e.clientX - this.cx0, y = e.clientY - this.cy0;
-      this.pointer.set(clamp(x / this.W, 0, 1) * 2 - 1, -(clamp(y / this.H, 0, 1) * 2 - 1)); this.px = x; this.py = y; this.ptrT = this.t; this.hoverAt = e.target; this.overWords = !!(e.target && e.target.closest && e.target.closest('.copy')); if (this.reduced && this.fine && this.started && this.hoverCheck()) this.dirty = true; }, {passive: true});
+      this.pointer.set(clamp(x / this.W, 0, 1) * 2 - 1, -(clamp(y / this.H, 0, 1) * 2 - 1)); this.px = x; this.py = y; this.ptrT = this.t; this.hoverAt = e.target; this.overWords = !!(e.target && e.target.closest && e.target.closest('.copy')); this.overPet = !!(e.target && e.target.closest && e.target.closest('#petHit')); if (this.reduced && this.fine && this.started && this.hoverCheck()) this.dirty = true; }, {passive: true});
     this.on(document.documentElement, 'pointerleave', () => { this.px = null; if (this.props && this.props.hover){ this.props.hover = null; this.dirty = true; } document.documentElement.classList.remove('world-press'); });
     this.on(window, 'click', e => this.click(e));
     this.on(document, 'visibilitychange', () => { this.clock.getDelta(); this.dirty = true; this.grace = 40; });
@@ -171,10 +171,13 @@ class World {
     this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; s.stick = this.strip ? 0 : parseFloat(getComputedStyle(s.stage).top) || 0; }   // where each part's picture is held while its words go by
     this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - ref, half = Math.max(0, r.height / 2 - g);
       return [clamp(mid - half, 0, max), clamp(mid + half, 0, max)]; });
+    // how far down the page each part's words end
+    for (const s of this.slots) s.wEnd = this.strip || !s.words ? null : s.words.getBoundingClientRect().bottom + scrollY;
+    this.findSheets();
+    // a part much taller than the window (the list of releases) is held until its last lines have come up to the middle of the window, which is where the last lines of any other part are when it is left: the camera does not set off while they are still being read
+    for (let i = 0; i < this.spans.length - 1; i++){ const s = this.slots[i], p = this.spans[i]; if (s.wEnd != null && s.section.offsetHeight > V * 1.35) p[1] = clamp(Math.max(p[1], Math.min(s.wEnd - V * 0.5, this.spans[i + 1][0] - V * 0.3)), 0, max); }
     if (this.spans.length) this.spans[0][0] = 0;
     for (let i = 1; i < this.spans.length; i++){ const p = this.spans[i - 1], c = this.spans[i]; c[0] = Math.max(c[0], p[1] + 1); c[1] = Math.max(c[1], c[0]); }
-    // how far down the page each part's words end: a long part's last lines are still being read when the next part's walk begins
-    for (const s of this.slots) s.wEnd = this.strip || !s.words ? null : s.words.getBoundingClientRect().bottom + scrollY;
     // the words of each part, line by line and where they lie in it, so that the cat's line can keep off them
     const rg = document.createRange();
     for (const s of this.slots){ s.lines = []; if (this.strip || !s.words) continue; const o = s.section.getBoundingClientRect().top, tw = document.createTreeWalker(s.words, NodeFilter.SHOW_TEXT);
@@ -192,7 +195,7 @@ class World {
   // the page has cut to another part behind its own dip: the world is simply there, with no walk and no blink
   snap(){ this.measure(); this.read(); this.smooth = this.exact; if (this.blinkTw){ this.tweens.cancel(this.blinkTw); this.blinkTw = null; } this.blink = 0; this.dirty = true; }
   // The cat is the guide whichever pet is chosen: the choice is the pet on the screen, as in the app, and its stand-up steps forward.
-  setPet(key){ if (key === this.petKey) return; this.petKey = key; this.props.choose(key); this.room.setScreenPet(key); this.cat.poke(); this.dirty = true; }
+  setPet(key){ if (key === this.petKey) return; this.petKey = key; this.props.choose(key); this.room.setScreenPet(key); this.cat.poke(); if (this.slots && this.slots[this.active] && this.slots[this.active].key === 'pets') this.cat.hello(); this.dirty = true; }
   play(name){ if (name === 'waving') this.cat.hello(); else if (name === 'jumping') this.cat.jump(); }
   jump(){ this.cat.jump(); }
   poke(){ this.cat.poke(); }
@@ -216,7 +219,10 @@ class World {
   setRoam(on){ this.roam.on = !!on; }
   // a download row under the pointer or in focus is the box's too: its flaps lift and its label lights, as when the box itself is pointed at; a row taken shakes them and gets a wave
   offerBox(on){ this.props.boxAsk = !!on; this.dirty = true; }
+  // a control of the page under the pointer or in focus is its thing on the desk as well: that thing answers as it does to the pointer itself, and the cat looks at it
+  preview(kind, key){ this.props.uiHover = kind ? {kind, key, i: key} : null; this.dirty = true; }
   takeBox(){ this.props.tap('box'); this.cat.hello(); this.dirty = true; }
+  boxDown(){ return this.props.boxDrop > 0.98; }   // the box has landed: what is said about it waits for that
   setPetScale(k){ this.petScale = clamp(k, 0.5, 1.8); this.dirty = true; }
   // ── a press on something in the world (a key, a session's window, a pet's stand-up) ──
   pick(x, y){ if (x < 0 || y < 0 || x > this.W || y > this.H) return null; this.ray.setFromCamera(_v2.set(x / this.W * 2 - 1, -(y / this.H * 2 - 1), 0.5), this.camera);
@@ -242,6 +248,7 @@ class World {
     const raw = this.clock.getDelta(), dt = Math.min(raw, 1 / 30); this.raw = raw; const busy = this.tweens.list.length > 0 || Math.abs(this.smooth - this.exact) > 1e-4;
     if (this.reduced && !this.dirty && !busy) return;
     const n = this.slots.length; if (!n) return;
+    this.syncSheets();   // (before anything is written to the page in this frame)
     const cr = this.canvas.getBoundingClientRect(); this.cx0 = cr.left; this.cy0 = cr.top;
     if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); this.dropFloor(); } this.words(); this.first(); return; }   // the strip has scrolled out with the page
     this.away = false; this.dirty = false; this.t += this.reduced ? 0 : dt; this.tweens.update(dt);
@@ -282,9 +289,9 @@ class World {
     const speed = (this.smooth - prev) / Math.max(dt, 1e-3), moving = !this.reduced && e > 0.02 && e < 0.98 && Math.abs(speed) > 0.03;
     const ww = w.walk || 0, walking = ww > 0.86 && this.roam.on && !this.reduced && !moving, ro = this.roam;
     if (walking){ let want = null;   // a pointer that moves over the desk (not over the words) is something to go and see: it walks to where the pointer is, along its own walk, and stops a little way off; left alone it goes back to its stroll
-      if (this.fine && this.px != null && !this.overUi && !this.overWords && this.t - (this.ptrT == null ? -9 : this.ptrT) < 2.6){ this.ray.setFromCamera(this.pointer, this.camera); const o = this.ray.ray.origin, d = this.ray.ray.direction, s = d.y < -0.01 ? (KEYBOARD.top - o.y) / d.y : -1; if (s > 0) want = clamp(o.x + d.x * s - at.x, -4, 4); }
+      if (this.fine && this.px != null && (!this.overUi || this.overPet) && !this.overWords && this.t - (this.ptrT == null ? -9 : this.ptrT) < 2.6){ this.ray.setFromCamera(this.pointer, this.camera); const o = this.ray.ray.origin, d = this.ray.ray.direction, s = d.y < -0.01 ? (KEYBOARD.top - o.y) / d.y : -1; if (s > 0) want = clamp(o.x + d.x * s - at.x, -4, 4); }
       if (want != null){ const goal = clamp(want - Math.sign(want - ro.x) * 0.5, -1.15, 1.15), gap = goal - ro.x, go = Math.abs(gap) > (ro.still ? 0.3 : 0.05); ro.chase = true; ro.want = want;
-        if (go){ ro.still = false; ro.dir = Math.sign(gap); ro.x += ro.dir * Math.min(Math.abs(gap), dt * 1.15); ro.pause = 0; } else { ro.still = true; ro.pause = Math.max(ro.pause, 0.3); } }
+        if (go){ ro.still = false; ro.dir = Math.sign(gap); ro.x += ro.dir * Math.min(Math.abs(gap), dt * 1.15); ro.pause = 0; } else { if (!ro.still && this.t - (ro.hiT == null ? -9 : ro.hiT) > 4.5){ ro.hiT = this.t; this.cat.hello(); } ro.still = true; ro.pause = Math.max(ro.pause, 0.3); } }
       else { if (ro.chase){ ro.chase = ro.still = false; ro.pause = Math.max(ro.pause, 0.6); } if (ro.pause > 0) ro.pause -= dt; else { ro.x += ro.dir * dt * 0.8; if (Math.abs(ro.x) > 1.15){ ro.x = Math.sign(ro.x) * 1.15; ro.dir *= -1; ro.pause = 1.3; } } } }
     else if (!(ww > 0.5)) ro.x = damp(ro.x, 0, 4, dt);
     if (!walking) ro.chase = ro.still = false;
@@ -363,11 +370,12 @@ class World {
     const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = (here.mark.watch ? !turn : turn) || this.t < this.props.attendT;
     const spot = opening ? room.screen.getWorldPosition(_v4) : !moving && !walking && there && this.intro > 0.9 ? this.props.spot(here.key, _v4) : null;
     const hs = !moving && !walking && this.intro > 0.9 ? this.props.hoverSpot(_v4) : null;   // and at once at what the pointer is over, if that can be pressed
-    cat.lookAt(hs || spot || (walking && ro.chase ? _lk.set(at.x + ro.want, py + 0.7, pz + 2.4) : P)); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night; cat.brace = here.key === 'reset' && !moving && this.cdLeft === 1 ? 1 : 0;
+    cat.lookAt(hs || spot || (walking && ro.chase ? _lk.set(at.x + ro.want, py + 0.7, pz + 2.4) : P)); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night; cat.brace = here.key === 'reset' && !moving ? (this.cdLeft === 1 ? 1 : this.cdLeft === 2 ? 0.35 : 0) : 0;
     this.burn = damp(this.burn, this.wantBurn ? 1 : 0, 5, dt); cat.burn = this.burn; if (tk > 0.86 && !this.bye){ this.bye = true; cat.hello(); } else if (tk < 0.5) this.bye = false;   // a wave as the page ends
     cat.update(dt, cam);
     // everything else follows
-    if (!this.stands && this.smooth > this.petsAt - 2.5){ this.stands = true; this.props.loadStands(this.renderer); }   // the pets' drawings are fetched as their part comes near, and are there for whoever lands further down the page
+    // the pets' drawings are fetched once the first picture is up (their shelf is in the picture the page opens on), one after another so that none holds a frame
+    if (!this.stands && (this.smooth > this.petsAt - 2.5 || (!(navigator.connection || {}).saveData && (this.reduced || this.clock.elapsedTime > 0.4)))){ this.stands = true; this.props.loadStands(this.renderer); }
     room.walk.on = ww > 0.86 && this.roam.on && !this.reduced; room.walk.k = lerp(1, this.petScale, sstep(0.5, 0.9, ww));
     // in the strip, where the page reads the release notes, the camera stands by the screen's near corner: the pet on the screen has
     // strolled to its far side (on a wide page that side is behind the words, so there it stays at home)
@@ -392,7 +400,7 @@ class World {
     // The words of a part are gone before the camera sets off for the next, and the next part's are there when it has arrived: between the two the picture is the room alone, and their ground goes and comes with them.
     // (with motion reduced nothing travels, the words stay, and each ground is laid under the other's as before)
     // The words do not leave while their last lines are still in the middle of the window: a part taller than the window (the list of releases) is read to its end first (keep).
-    { const cut = !this.reduced, wEnd = cut ? this.slots[i].wEnd : null, keep = wEnd == null ? 0 : sstep(0.3, 0.56, (wEnd - scrollY) / this.H), out = cut ? Math.max(1 - sstep(0.08, 0.42, e), keep) : 1 - sstep(0.35, 0.88, e), inn = cut ? sstep(0.64, 0.94, e) : sstep(0.12, 0.65, e);
+    { const cut = !this.reduced, wEnd = cut ? this.slots[i].wEnd : null, keep = wEnd == null ? 0 : sstep(0.18, 0.42, (wEnd - scrollY) / this.H), out = cut ? Math.max(1 - sstep(0.08, 0.42, e), keep) : 1 - sstep(0.35, 0.88, e), inn = cut ? sstep(0.64, 0.94, e) : sstep(0.12, 0.65, e);
       if (sa === sb) lay(sa, null, cut && j !== i ? Math.max(out, inn) : 1); else { lay(sa, a, out, sb ? inn : 0); lay(sb, b, inn, sa ? out : 0); }
       this.fadeCopy(i, j, cut && !this.strip && j !== i, out, inn); }
     // in the opening that ground is drawn over the room from its own edge of the window
@@ -405,8 +413,9 @@ class World {
         const r = c.getBoundingClientRect(), t = (r.top - cr.top) / H, b = (r.bottom - cr.top) / H; bd[n] = Math.min(bd[n], 1 - b - lerp(0.12, 0.45, sstep(0.3, 0.6, b))); bd[n + 1] = Math.max(bd[n + 1], 1 - t + lerp(0.45, 0.12, sstep(0.3, 0.6, t))); };
       put(sa, A); if (j !== i) put(sb, B);
       for (let n = 0; n < 4; n += 2){ const o = n ? WR : WL, none = bd[n] > bd[n + 1]; o[6] = none ? -1 : lerp(bd[n], -1, whole); o[7] = none ? 2 : lerp(bd[n + 1], 2, whole); } }
+    this.frostNow();   // what lies under a sheet of the page is softened, as much as that sheet is there
     this.post.render(this.scene, cam, {bloom: this.glow ? lerp(0.3, 0.52, this.night) : 0, knee: lerp(1.15, 0.95, this.night), vignette: lerp(0.1, 0.3, this.night), grain: this.reduced ? 0 : 0.02, time: this.t,
-      fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, washL: WL, washR: WR, foot: this.strip ? 1 : 0});
+      fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, washL: WL, washR: WR, foot: this.strip ? 1 : 0, frost: this.frost, frostW: this.W, frostH: this.H});
     this.govern(dt); this.first();
   }
   // the page's own pieces that follow the world: the button over the cat, its bubble, the app's pill under it, the gauge labels
@@ -471,7 +480,7 @@ class World {
   }
   // what the pointer is over, if it can be pressed: the hand, and the thing itself answers. True when that has changed.
   hoverCheck(){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
-    this.overUi = !!over; const hit = over || this.px == null ? null : this.pick(this.px, this.py), changed = hit !== (this.props.hover || null); document.documentElement.classList.toggle('world-press', !!hit); this.props.hover = hit; return changed; }
+    this.overUi = !!over; this.props.petOver = !!(over && over.id === 'petHit'); const hit = over || this.px == null ? null : this.pick(this.px, this.py), changed = hit !== (this.props.hover || null); document.documentElement.classList.toggle('world-press', !!hit); this.props.hover = hit; return changed; }
   dropFloor(){ if (this.floorCss && this.o.onFloor){ this.floorCss = ''; this.o.onFloor(''); } }   // the page goes back to its own background
   hideOverlay(){ const ov = this.o.overlay || {}; if (ov.hit) ov.hit.style.visibility = 'hidden'; if (ov.bubble) ov.bubble.classList.add('away');
     for (const el of ov.labels || []) if (el) el.classList.remove('on'); for (const s of this.slots) if (s.pill){ s.pill.classList.remove('on'); s.pillOn = false; } }
@@ -491,13 +500,23 @@ class World {
   }
   quality(){ this.resize(); this.glow = this.q.bloom && this.steps <= this.drops; this.dirty = true; }
   // how much of a part's words is there: all of them at rest, none while the camera is between two parts
+  // The sheets of the page that the room is seen through (a window, a panel of controls, a download card). What lies under one is softened as frosted glass would soften it,
+  // so the room stays behind the words on the sheet and does not show through them as a ghost. Each: where it is on the page, how round its corners are, since when it has been shown.
+  findSheets(){ for (const s of this.slots){ const els = this.strip || !s.words ? [] : [...s.words.querySelectorAll('.window, .trio, .controls, .plat')].slice(0, 2);
+      s.sheets = els.length ? els.map(el => ({el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16, seen: null})) : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
+  readSheet(o){ const r = o.el.getBoundingClientRect(), sy = scrollY; o.r[0] = r.left; o.r[1] = r.top + sy; o.r[2] = r.right; o.r[3] = r.bottom + sy; if (!this.reduced && o.el.closest('.rv:not(.in)')) o.seen = null; else if (o.seen == null) o.seen = this.t || 0; }
+  // those in or near the window are read again in every frame: a sheet comes up into its place as its part is first come to
+  syncSheets(){ const sy = scrollY, H = this.H; for (const s of this.slots) if (s.sheets) for (const o of s.sheets) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o); }
+  frostNow(){ const FR = this.frost || (this.frost = [[0, 0, 0, 0, 0, 16], [0, 0, 0, 0, 0, 16]]), sy = scrollY, W = this.W, H = this.H; FR[0][4] = FR[1][4] = 0; if (this.strip) return; let n = 0;
+    for (const s of this.slots){ const amt = s.sheets ? (s.fadeV === undefined ? 1 : s.fadeV) : 0; if (amt <= 0.01) continue;
+      for (const o of s.sheets){ const y0 = o.r[1] - sy, y1 = o.r[3] - sy; if (n > 1 || o.seen == null || y1 < 0 || y0 > H) continue; const f = FR[n++]; f[0] = o.r[0] / W; f[1] = 1 - y1 / H; f[2] = o.r[2] / W; f[3] = 1 - y0 / H; f[4] = amt * (this.reduced ? 1 : sstep(0, 0.7, this.t - o.seen)); f[5] = o.rad; } } }
   fadeCopy(i, j, on, out, inn){ for (let n = 0; n < this.slots.length; n++){ const S = this.slots[n], v = !on ? 1 : n === i ? out : n === j ? inn : 1; if (S.fadeV === v || (S.fadeV === undefined && v === 1)) continue; S.fadeV = v;
       const ch = S.copy === undefined ? S.el.closest('.ch') : null, c = S.copy === undefined ? (S.copy = ch ? ch.querySelector('.copy') : null) : S.copy; if (!c) continue;
       if (v > 0.998){ c.style.removeProperty('--fade'); delete c.dataset.away; } else { c.style.setProperty('--fade', v.toFixed(3)); if (v < 0.3) c.dataset.away = ''; else delete c.dataset.away; } } }
   destroy(){
     if (!this.alive) return; this.alive = false; cancelAnimationFrame(this.raf); arrivals.delete(this.onArrive); this.dropFloor(); for (const f of this.off) f(); if (this.ro) this.ro.disconnect(); if (DEV.world === this) DEV.world = null;
     // nothing the world placed stays where it left it: the page lays these out itself from here
-    const ov = this.o.overlay || {}; document.documentElement.classList.remove('world-press', 'world-rest'); for (const S of this.slots || []) if (S.copy){ S.copy.style.removeProperty('--fade'); delete S.copy.dataset.away; }
+    const ov = this.o.overlay || {}; document.documentElement.classList.remove('world-press', 'world-rest', 'world-plain'); for (const S of this.slots || []) if (S.copy){ S.copy.style.removeProperty('--fade'); delete S.copy.dataset.away; }
     for (const el of [ov.hit, ov.bubble, ...(ov.labels || []), ...this.slots.map(s => s.pill)]) if (el){ el.removeAttribute('style'); el.classList.remove('on', 'away', 'side', 'tight'); }
     this.cat.dispose(); this.rings.dispose(); this.props.dispose(); this.room.dispose(); this.post.dispose();
     this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ for (const k in m){ const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); } });

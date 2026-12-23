@@ -17,12 +17,16 @@ const BLUR = `
 // the lens, first half: the picture at half size, and beside each pixel how far out of focus it is (in half-size pixels; nearer
 // than the focus is negative). Where a pixel covers both something near and something far, the near one decides.
 const LENS_IN = `
-  uniform sampler2D tSrc, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uRange, uK, uMax; varying vec2 vUv;
+  uniform sampler2D tSrc, tDepth; uniform vec2 uTexel, uFrostPx, uFrostK, uFrostR; uniform vec4 uFrostA, uFrostB; uniform float uNear, uFar, uFocus, uRange, uK, uMax; varying vec2 vUv;
+  // frost: a sheet of the page lies over the picture there (r: its corners in the picture; rad: how round they are, in the page's pixels), and what is
+  // under it is as soft as the lens can make it, the way glass would have it
+  float under(vec4 r, float rad){ vec2 p = abs((vUv - (r.xy + r.zw) * 0.5) * uFrostPx) - (r.zw - r.xy) * 0.5 * uFrostPx + rad; return 1.0 - smoothstep(-1.0, 1.0, length(max(p, 0.0)) + min(max(p.x, p.y), 0.0) - rad); }
   float away(vec2 uv){ float d = texture2D(tDepth, uv).x; return uNear * uFar / (uFar - d * (uFar - uNear)); }
   void main(){ vec2 o = uTexel * 0.5, a = vUv - o, b = vUv + o, c1 = vec2(b.x, a.y), d1 = vec2(a.x, b.y);
     vec3 c = min((texture2D(tSrc, a).rgb + texture2D(tSrc, b).rgb + texture2D(tSrc, c1).rgb + texture2D(tSrc, d1).rgb) * 0.25, vec3(6.0));
     float z = min(min(away(a), away(b)), min(away(c1), away(d1))), s = z - uFocus;
-    gl_FragColor = vec4(c, clamp((abs(s) - uRange) / z * uK, 0.0, uMax) * sign(s)); }`;
+    float cc = clamp((abs(s) - uRange) / z * uK, 0.0, uMax) * sign(s), fr = max(under(uFrostA, uFrostR.x) * uFrostK.x, under(uFrostB, uFrostR.y) * uFrostK.y);
+    gl_FragColor = vec4(c, mix(cc, max(abs(cc), uMax * 0.9), fr)); }`;
 // second half: each pixel gathers from a disc round it whatever is blurred enough to reach it. What lies behind something
 // sharper does not spill over it; what lies in front does.
 const LENS = `
@@ -83,7 +87,7 @@ export class Post {
     this.mBright = mat(BRIGHT, {tSrc: {value: null}, uKnee: {value: 0.95}});
     this.mBlur = mat(BLUR, {tSrc: {value: null}, uDir: {value: new THREE.Vector2()}});
     this.taps = q.tier > 1 ? 44 : 26;
-    this.mLensIn = mat(LENS_IN, {tSrc: {value: null}, tDepth: {value: null}, uTexel: {value: new THREE.Vector2()}, uNear: {value: 0.1}, uFar: {value: 100}, uFocus: {value: 5}, uRange: {value: 0.5}, uK: {value: 0}, uMax: {value: 12}});
+    this.mLensIn = mat(LENS_IN, {tSrc: {value: null}, tDepth: {value: null}, uTexel: {value: new THREE.Vector2()}, uNear: {value: 0.1}, uFar: {value: 100}, uFocus: {value: 5}, uRange: {value: 0.5}, uK: {value: 0}, uMax: {value: 12}, uFrostPx: {value: new THREE.Vector2(1, 1)}, uFrostK: {value: new THREE.Vector2()}, uFrostA: {value: new THREE.Vector4()}, uFrostB: {value: new THREE.Vector4()}, uFrostR: {value: new THREE.Vector2(16, 16)}});
     this.mLens = mat('#define TAPS ' + this.taps + '\n' + LENS, {tSrc: {value: null}, uTexel: {value: new THREE.Vector2()}, uStep: {value: 1.5}});
     this.mFinal = mat(FINAL, {tScene: {value: null}, tBloomA: {value: null}, tBloomB: {value: null}, tLens: {value: null}, uLens: {value: 0}, uLensTexel: {value: new THREE.Vector2()}, uBloom: {value: 0.5}, uVig: {value: 0.12},
       uGrain: {value: 0.018}, uTime: {value: 0}, uFade: {value: 0}, uFadeCol: {value: new THREE.Color(0xF1EDE4)}, uWashL: {value: new THREE.Vector3(0.2, 0.6, 0)}, uWashR: {value: new THREE.Vector3(0.8, 0.4, 0)}, uEdge: {value: new THREE.Vector2()}, uCalm: {value: new THREE.Vector2()}, uCorner: {value: new THREE.Vector2()}, uBand: {value: new THREE.Vector4(-1, 2, -1, 2)}, uFoot: {value: 0}});
@@ -110,10 +114,14 @@ export class Post {
       u.tSrc.value = this.b1.texture; u.uDir.value.set(0, 1.6 / this.b1.height); this.pass(this.mBlur, this.b2);
     }
     // the lens: p.dof = {focus: how far away the sharp plane is, range: how deep it is, k: how fast things soften beyond it}
-    const f = this.mFinal.uniforms, dof = this.lens && p.dof && p.dof.k > 0 ? p.dof : null;
+    // p.frost: up to two sheets of the page that lie over the picture, each [left, bottom, right, top (0..1 of the picture), how much, how round its corners are
+    // in the page's pixels]; frostW, frostH: the picture in the page's pixels. What is under a sheet is softened whatever the lens is doing.
+    const f = this.mFinal.uniforms, F = p.frost, frost = !!(F && (F[0][4] > 0 || F[1][4] > 0)), dof = this.lens && p.dof && (p.dof.k > 0 || frost) ? p.dof : null;
     if (dof){ const a = this.mLensIn.uniforms, b = this.mLens.uniforms, max = Math.max(3, this.l1.height * 0.0135), N = this.taps;
       a.tSrc.value = this.scene.texture; a.tDepth.value = this.scene.depthTexture; a.uTexel.value.set(1 / this.w, 1 / this.h); a.uNear.value = camera.near; a.uFar.value = camera.far;
-      a.uFocus.value = dof.focus; a.uRange.value = dof.range == null ? 0.5 : dof.range; a.uK.value = dof.k * this.l1.height; a.uMax.value = max; this.pass(this.mLensIn, this.l1);
+      a.uFocus.value = dof.focus; a.uRange.value = dof.range == null ? 0.5 : dof.range; a.uK.value = dof.k * this.l1.height; a.uMax.value = max;
+      a.uFrostK.value.set(frost ? F[0][4] : 0, frost ? F[1][4] : 0); if (frost){ a.uFrostA.value.fromArray(F[0]); a.uFrostB.value.fromArray(F[1]); a.uFrostR.value.set(F[0][5], F[1][5]); a.uFrostPx.value.set(p.frostW || 1, p.frostH || 1); }
+      this.pass(this.mLensIn, this.l1);
       b.tSrc.value = this.l1.texture; b.uTexel.value.set(1 / this.l1.width, 1 / this.l1.height); b.uStep.value = -N + Math.sqrt(N * N + max * max); this.pass(this.mLens, this.l2);
       f.tLens.value = this.l2.texture; f.uLensTexel.value.set(1 / this.l1.width, 1 / this.l1.height); }
     f.uLens.value = dof ? 1 : 0;
