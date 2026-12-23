@@ -10,6 +10,7 @@ import {arcMaterial} from './rings.js';
 export const PAD = {x: -2.45, z: 1.0, turn: 0.04}, PUCK = {x: -6.6, z: 2.0, r: 1.45, h: 0.16}, CLOCK = {x: -9.45, z: -1.9, turn: 0.75}, SWITCH = {x: 6.4, z: 1.45, turn: -0.14},
   SHELF = {x: 8.05, z: -0.75, turn: -0.12, h: 0.3, h2: 1.05, w: 3.5, d: 1.5, gap: 1.1, s: 1.4}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.35, z: 3.0, w: 1.7, h: 0.8, d: 1.4, turn: -0.32};
 export const PETS = ['cat', 'dog', 'fox', 'scorpion', 'elephant'];
+const ASK_BOX = {kind: 'box'};   // what a download row asks the cat to look at
 const PROVIDERS = [['claude', 'm-claude', '#D97757'], ['codex', 'm-openai', '#18160F'], ['gemini', 'm-gemini', '#3B7DF0']];
 const TERM_W = 2.62, TERM_H = 1.7;
 
@@ -204,7 +205,7 @@ export class Props {
   nameAt(s, out){ return s.ring.parent.localToWorld(s.back ? out.set(0, 0.035 + 0.76 * SHELF.s + 0.27, 0) : out.set(0, -SHELF.h * 0.26, SHELF.d / 4 + 0.012)); }
   standFoot(out){ return this.stand().ring.getWorldPosition(out); }
   // where the thing under the pointer is, for the cat to look at
-  hoverSpot(out){ const h = this.hover; if (!h) return null;
+  hoverSpot(out){ const h = this.hover || this.uiHover || (this.boxAsk ? ASK_BOX : null); if (!h) return null;
     if (h.kind === 'provider'){ const k = this.keys.find(x => x.key === h.key); return k ? k.k.getWorldPosition(out) : null; }
     if (h.kind === 'pet'){ const s = this.stands.find(x => x.key === h.key); if (!s) return null; s.up.getWorldPosition(out); out.y += 0.4; return out; }
     if (h.kind === 'term'){ const tm = this.terms[h.i]; return tm ? tm.m.getWorldPosition(out) : null; }
@@ -239,7 +240,9 @@ export class Props {
       g.fillStyle = '#12B07E'; g.beginPath(); g.arc(56, 284, 9, 0, TAU); g.fill(); g.fillStyle = '#38342C'; g.font = '500 24px ' + FONT.mono; g.fillText(date || 'latest', 80, 293);
       g.fillStyle = 'rgba(24,22,15,.22)'; for (let x = 44; x < w - 44; x += 16) g.fillRect(x, 336, 9, 2);
       g.fillStyle = '#38342C'; g.font = '500 21px ' + FONT.mono; g.fillText('github.com/BrilliantTiger', 44, 388); g.fillText('/token-pet/releases', 44, 418); g.fillStyle = '#6B6559'; g.fillText('macOS  /  Windows', 44, 476); }); }
-  choose(key){ if (PETS.includes(key)) this.chosen = key; }
+  // chosen: its stand hops once, as each did when the shelf was first come to, and the cat looks at it for a moment
+  choose(key){ if (!PETS.includes(key) || key === this.chosen) return; this.chosen = key; const s = this.stands && this.stands.find(x => x.key === key);
+    if (s && !this.reduced){ this.tweens.add(0.5, e => { s.hop = Math.sin(e * Math.PI) * 0.2; }, ease.lin, () => { s.hop = 0; }); this.attendT = this.t + 1.6; } }
   pulse(center, color, r0 = 0.4, span = 5.5, y = 0.03){ if (this.reduced) return; this.wave.position.set(center.x, y, center.z); this.wave.material.color.setHex(color).multiplyScalar(1.5); this.wave.visible = true;
     this.tweens.add(1.2, e => { this.wave.scale.setScalar(r0 + e * span); this.wave.material.opacity = 0.9 * (1 - e); }, ease.out3, () => { this.wave.visible = false; }); }
   alarm(){ this.pulse({x: PUCK.x, z: PUCK.z}, 0xFF6B5E, PUCK.r * 0.96, 1.05, PUCK.h + 0.008); }   // the usage has run away: a red ring goes out from the gauge's rim, no further than the picture has room for
@@ -248,7 +251,7 @@ export class Props {
   // w: how near each part of the page is (0..1)
   update(dt, t, w, night){
     this.t = t; const R = this.reduced;
-    const hv = this.hover, eas = (v, on) => R ? (on ? 1 : 0) : damp(v || 0, on ? 1 : 0, 12, dt);   // what the pointer is over answers before it is pressed: a key gives a little, a session's window comes forward a little, a pet stands up a little
+    const hv = this.hover || this.uiHover, eas = (v, on) => R ? (on ? 1 : 0) : damp(v || 0, on ? 1 : 0, 12, dt);   // what the pointer is over answers before it is pressed: a key gives a little, a session's window comes forward a little, a pet stands up a little
     // by the first screen the app is at work: every few seconds it asks each AI in turn, and the key of the one it asks lights
     if (!R && (w.hero || 0) > 0.9){ this.pollT += dt; if (this.pollT > 6.5){ this.pollT = 0; const asked = this.keys.filter(k => k.on); asked.forEach((k, i) => this.tweens.add(0.05 + i * 0.24, () => {}, ease.lin, () => { k.flash = 1; this.pollKey = k; })); this.tweens.add(0.2 + asked.length * 0.24, () => {}, ease.lin, () => { this.room.pillFlash = 1; }); this.attendT = this.t + 1.1; } } else this.pollT = 3;
     for (const k of this.keys){ k.hov = eas(k.hov, hv && hv.kind === 'provider' && hv.key === k.key); k.flash = R ? 0 : damp(k.flash || 0, 0, 3.6, dt); k.k.position.y = 0.16 - k.down - (k.on ? 0 : 0.05) - k.hov * 0.03 - (k.on ? k.flash * 0.018 : 0); k.cap.material.emissive.setHex(0xFFF3DC); k.cap.material.emissiveIntensity = Math.max(k.hov * 0.09, k.on ? k.flash * 0.1 : 0); k.led.material.color.setHex(k.on ? 0x3BE0A6 : 0x3A3C38).multiplyScalar((k.on ? 1.35 + night : 1) * (1 + k.hov * 0.5 + (k.on ? k.flash * 1.6 : 0))); }
@@ -277,12 +280,12 @@ export class Props {
     { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
     // under the lamp of the next part the puck is out of its light: it is left in the dark, as a white thing is not by itself
     this.usageLimits.material.color.setScalar(lerp(1, 0.85, night) * (1 - 0.6 * (w.reset || 0))); this.puckMat.color.copy(this.mats.white.color).multiplyScalar(1 - 0.62 * (w.reset || 0));
-    this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.15)); this.boxHov = eas(this.boxHov, (hv && hv.kind === 'box') || this.boxAsk); this.boxLabel.material.emissiveIntensity = night * 0.22 + this.boxHov * 0.16;
+    this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.15)); this.boxHov = eas(this.boxHov, (hv && hv.kind === 'box') || this.boxAsk || (this.petOver && (w.download || 0) > 0.6)); this.boxLabel.material.emissiveIntensity = night * 0.22 + this.boxHov * 0.16;
     // the box: up out of sight, then down onto the desk with a squash as it lands, and its flaps fall open and settle
     { const p = R ? Math.round(this.boxDrop) : this.boxDrop, b = this.box; b.visible = p > 0.002;
       if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 4.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);
         const kick = this.boxKick || 0; b.position.y = y; b.rotation.z = 0.12 * (1 - f) + 0.03 * kick; b.scale.set(1 + 0.05 * hit, 1 - 0.1 * hit - 0.05 * Math.max(0, kick), 1 + 0.05 * hit);
-        const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q) + 0.34 * kick - 0.12 * (this.boxHov || 0); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
+        const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q) + 0.34 * kick - 0.26 * (this.boxHov || 0); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
         this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
       else this.boxShade.visible = false; }
     // the printer feeds at one speed, a line at a time, and takes its paper back when you leave

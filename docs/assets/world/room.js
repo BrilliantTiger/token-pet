@@ -234,7 +234,7 @@ export class Room {
   // low: how much of the room's own light by night is taken away, where a lamp is what lights the picture
   update(t, night, lampOn, dt = 0, far = 0, low = 0){
     const L = clamp(lampOn, 0, 1.6) * night, M = this.mats, q = clamp(low, 0, 1) * night;
-    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night) * (1 - 0.75 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
+    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night) * (1 - 0.42 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
     this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night) * (1 - 0.6 * q); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 60; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
     this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 1.85; M.bulb.emissiveIntensity = L * 3.8; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;

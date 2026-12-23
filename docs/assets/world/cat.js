@@ -249,7 +249,7 @@ export class Cat {
         this.hop = 0; this.air = 0; this.jumpTw = tw.add(0.3, k => { this.squash = 0.15 * Math.sin(k * Math.PI) * (1 - k * 0.6); }, ease.lin, () => { this.squash = 0; this.jumpTw = null; }); }); }); }
   // Turned by hand, as a toy on a desk is: it goes round with the drag, and let go it swings back to where it was facing.
   twist(d){ this.held = true; this.twistA += d; this.twistV = 0; }
-  letGo(){ this.held = false; if (this.reduced){ this.twistA = 0; this.twistV = 0; } }
+  letGo(){ this.held = false; this.twistA = wrap(this.twistA); if (this.reduced){ this.twistA = 0; this.twistV = 0; } }   // (turned more than once round, it comes back the short way)
   poke(){ if (this.reduced || this.jumpTw) return; this.tweens.add(0.5, k => { this.squash = 0.08 * Math.sin(k * Math.PI * 2) * (1 - k); }, ease.lin, () => { this.squash = 0; }); }
   // head top, middle, feet in the world: what the page's bubble, hit area and pill follow
   anchor(out, which){ const s = this.root.scale.y; out.copy(this.root.position);
@@ -267,7 +267,7 @@ export class Cat {
     this.think = damp(this.think, this.rest === 'waiting' && !moving ? 1 : 0, 5, dt); this.sad = damp(this.sad, this.rest === 'failed' && !moving ? 1 : 0, 4, dt);
     // what it looks at, in its own frame: the head takes most of the turn, the chest a little, the eyes the rest
     _v.copy(this.look).sub(_v2.copy(this.root.position).setY(this.root.position.y + 0.75 * this.root.scale.y)); const yawTo = Math.atan2(_v.x, _v.z), dist = Math.hypot(_v.x, _v.z);
-    let ry = clamp(wrap(yawTo - this.facing), -1.15, 1.15) * this.lookOn, rp = clamp(-Math.atan2(_v.y, Math.max(0.2, dist)), -0.6, 0.55) * this.lookOn;
+    let ry = clamp(wrap(yawTo - this.facing - this.twistA), -1.15, 1.15) * this.lookOn, rp = clamp(-Math.atan2(_v.y, Math.max(0.2, dist)), -0.6, 0.55) * this.lookOn;
     ry += this.lean.x * 0.32; rp -= this.lean.y * 0.2; ry *= 1 - this.gait * 0.7; rp = rp * (1 - this.gait * 0.6) + this.sad * 0.5 - this.think * 0.16;
     this.hy = R ? ry : damp(this.hy, ry, 7, dt); this.hp = R ? rp : damp(this.hp, rp, 7, dt);
     if (!R){ this.nextBlink -= dt; if (this.nextBlink < 0){ this.nextBlink = 2.2 + Math.random() * 3.6; this.blinkT = 0.16; } if (this.blinkT > 0) this.blinkT -= dt;
