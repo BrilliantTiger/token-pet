@@ -487,15 +487,17 @@ class World {
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
         if (sl.cap === undefined) sl.cap = el.parentNode ? el.parentNode.querySelector('.example') : null;
         // an example's caption goes under the pill it is about, where the window has the room; in a low one beside it, on the picture's side, in what room
-        // there is (never under the pill itself, where the fallback place at the foot of the column would have it)
+        // there is; and with room at neither, its first words alone over the pill's corner (never under the pill itself, where the fallback place at the
+        // foot of the column would have it)
         if (sl.cap){ const c = sl.cap, ph = el.offsetHeight, cy = y + ph + 8, by = !this.strip && cy + c.offsetHeight + 8 < innerHeight, R = this.rect;
           const roomR = by || this.strip ? 0 : Math.min(innerWidth - 12, X + R.cx + R.w / 2) - (x + pw + 10), roomL = by || this.strip ? 0 : x - 10 - Math.max(lo, X + R.cx - R.w / 2);
-          const st = by ? 1 : roomR >= 170 ? 2 : roomL >= 170 ? 3 : 0;
-          if (st !== (sl.capBy | 0)){ sl.capBy = st; c.classList.toggle('by', st > 0); c.style.maxWidth = c.style.textAlign = ''; if (!st) c.style.transform = ''; }
+          const st = this.strip ? 0 : by ? 1 : roomR >= 170 ? 2 : roomL >= 170 ? 3 : 4;
+          if (st !== (sl.capBy | 0)){ sl.capBy = st; c.classList.toggle('by', st > 0); c.classList.toggle('tab', st === 4); c.style.maxWidth = c.style.textAlign = ''; if (!st) c.style.transform = ''; }
           if (st === 1) c.style.transform = 'translate3d(' + (x + (pw - c.offsetWidth) / 2).toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0)';
+          else if (st === 4) c.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (y - c.offsetHeight - 6).toFixed(1) + 'px,0)';
           else if (st){ c.style.maxWidth = Math.floor(st === 2 ? roomR : roomL) + 'px'; c.style.textAlign = st === 2 ? 'left' : 'right';
             c.style.transform = 'translate3d(' + (st === 2 ? x + pw + 10 : x - 10 - c.offsetWidth).toFixed(1) + 'px,' + (y + ph - c.offsetHeight).toFixed(1) + 'px,0)'; } } }
-      else if (this.strip && sl.capBy){ sl.capBy = 0; sl.cap.classList.remove('by'); sl.cap.style.transform = sl.cap.style.maxWidth = sl.cap.style.textAlign = ''; } }
+      else if (this.strip && sl.capBy){ sl.capBy = 0; sl.cap.classList.remove('by', 'tab'); sl.cap.style.transform = sl.cap.style.maxWidth = sl.cap.style.textAlign = ''; } }
     const rest = !moving && Math.abs(this.smooth - this.active) < 0.06; if (rest !== this.rest){ this.rest = rest; document.documentElement.classList.toggle('world-rest', rest); }
     // a hand over what can be pressed in the world
     if (this.fine && this.px != null && (this.frames & 3) === 0) this.hoverCheck();

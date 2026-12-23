@@ -20,7 +20,10 @@ What these hold:
   (``t()`` answers a list with the key itself);
 * every key the markup (``data-i18n``, ``data-i18n-attr``) or the script (``t("...")``, ``L("...")``)
   asks for is in the tables; a key the script completes (``"lines." + chapter``) has at least one
-  that starts so.
+  that starts so;
+* a caption that can stand short (``data-short``: where a window has no room for all of it, only
+  its first words are shown, cut at the `` · `` after them) has that `` · `` in every language.
+  Without it the whole sentence stands on one line over the picture.
 
 Stdlib only.
 """
@@ -129,6 +132,14 @@ class Words(unittest.TestCase):
             self.assertIn(key, keys)
         for start in sorted(begun):
             self.assertTrue(any(key.startswith(start) for key in keys), f'no key starts with "{start}"')
+
+    def test_a_caption_that_can_stand_short_has_its_first_words_apart_in_every_language(self):
+        short = set(re.findall(r'\bdata-i18n="([^"]+)"\s+data-short\b', SCRIPT.sub("", HTML)))
+        self.assertTrue(short, "no data-short captions found: the pattern no longer reads the markup")
+        words = _words(HTML)
+        for key in sorted(short):
+            for lang in LANGS:
+                self.assertGreater(words[lang][key].find(" · "), 0, f"{lang}: {key} has no ' · ' to be cut at")
 
 
 if __name__ == "__main__":
