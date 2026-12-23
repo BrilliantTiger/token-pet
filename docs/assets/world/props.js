@@ -223,7 +223,12 @@ export class Props {
       g.fillStyle = '#18160F'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 52px ' + FONT.display; g.fillText('Token Pet', 146, 82); g.font = '600 26px ' + FONT.mono; g.fillStyle = '#48443A'; g.fillText(tag, 148, 120);
       g.fillStyle = 'rgba(24,22,15,.16)'; g.fillRect(30, 152, w - 60, 2); g.fillStyle = '#48443A'; g.font = '500 22px ' + FONT.mono; g.fillText('macOS  /  Windows', 30, 196);
       g.fillStyle = '#18160F'; let x = 30; for (let i = 0; x < w - 34; i++){ const bw = [3, 6, 2, 9, 4, 2, 7, 3, 5, 2, 8][i % 11]; g.fillRect(x, 226, bw, 96); x += bw + [4, 3, 6, 3, 5, 7, 3, 4][i % 8]; } });
-    // what the printer prints: whose it is, the version, the day, where it came from
+    this.slip(tag, date, true); }
+  // What the printer prints: whose it is, the version, the day, where it came from. In the part about the releases that is the
+  // release being read: for another one the slip goes back in first and comes out again as that one (now: at once, as it is).
+  slip(tag, date, now){ if (tag === this.slipTag && date === this.slipDate){ this.slipNext = null; return; }
+    if (!now && !this.reduced && this.relOut > 0.2){ this.slipNext = [tag, date]; this.relPull = true; this.attendT = this.t + 1.6; return; }
+    this.slipNext = null; this.slipTag = tag; this.slipDate = date;
     this.relTex.userData.redraw((g, w, h) => { g.fillStyle = '#FDFBF6'; g.fillRect(0, 0, w, h); g.textBaseline = 'alphabetic';
       g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 30px ' + FONT.display; g.fillText('Token Pet', 44, 70); g.textAlign = 'right'; g.fillStyle = '#6B6559'; g.font = '500 20px ' + FONT.mono; g.fillText('RELEASE', w - 44, 68);
       g.fillStyle = 'rgba(24,22,15,.18)'; g.fillRect(44, 94, w - 88, 2); g.textAlign = 'left'; g.fillStyle = '#18160F'; g.font = '700 124px ' + FONT.display; g.fillText(tag, 38, 228, w - 80);
@@ -277,7 +282,7 @@ export class Props {
         this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
       else this.boxShade.visible = false; }
     // the printer feeds at one speed, a line at a time, and takes its paper back when you leave
-    { const want = this.relPull ? 0.12 : (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut; this.relOut = R ? want : was + clamp(want - was, -dt * 1.5, dt * 0.62); if (this.relPull && this.relOut < 0.125) this.relPull = false;
+    { const want = this.relPull ? 0.12 : (w.releases || 0) > 0.45 ? 1 : 0.12, was = this.relOut; this.relOut = R ? want : was + clamp(want - was, -dt * 1.5, dt * 0.62); if (this.relPull && this.relOut < 0.125){ this.relPull = false; const n = this.slipNext; if (n) this.slip(n[0], n[1], true); }
       const s = Math.max(0.12, Math.round(this.relOut * 34) / 34); this.relPaper.scale.set(1, s, s * s); this.relTex.repeat.y = s; this.relTex.offset.y = 1 - s;
       this.relHov = eas(this.relHov, hv && hv.kind === 'printer'); this.relLed.material.color.setHex(this.relOut !== was && (t * 9 % 1) < 0.5 ? 0xFFC53D : 0x3BE0A6).multiplyScalar((1 + night * 0.6) * (1 + this.relHov * 0.9)); this.relLed.scale.setScalar(1 + this.relHov * 0.5); }
   }

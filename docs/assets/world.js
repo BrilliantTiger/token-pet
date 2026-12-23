@@ -205,6 +205,7 @@ class World {
     this.termTw = this.tweens.add(0.95, k => { this.term.w = k; }, ease.inOut, () => { this.termTw = this.tweens.add(2.6, () => {}, ease.lin, () => { this.termTw = this.tweens.add(0.85, k => { this.term.w = 1 - k; }, ease.inOut, () => { this.term.i = -1; }); }); }); }
   setAI(s){ this.props.setAI(s); this.dirty = true; }
   setVersion(tag, date){ this.props.setVersion(tag, date); this.dirty = true; }
+  setSlip(tag, date){ this.props.slip(tag, date); this.dirty = true; }   // the release being read: the printer prints that one
   setRoam(on){ this.roam.on = !!on; }
   setPetScale(k){ this.petScale = clamp(k, 0.5, 1.8); this.dirty = true; }
   // ── a press on something in the world (a key, a session's window, a pet's stand-up) ──

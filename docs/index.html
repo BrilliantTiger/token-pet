@@ -2626,7 +2626,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   // everything the page knows that the world draws
   function syncWorld(){
     if (!stage) return;
-    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag, latestDay());
+    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag, latestDay()); watchRels();
     stage.setRoam(roaming); stage.setPetScale(+$("petSize").value / 100); paintReset();
     if (active){ applyRings(); stage.setMood(active.key === "usage" ? usageMood() : "idle"); }
   }
@@ -2995,6 +2995,14 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     relList.querySelectorAll("time[datetime]").forEach(el => { const d = new Date(el.getAttribute("datetime") + "T00:00:00Z"); if (fmt && !isNaN(d)) el.textContent = fmt.format(d); });
     relList.querySelectorAll(".rel-more a").forEach(el => { el.textContent = el.dataset.n === "0" ? t("rel.see") : t("rel.more", {n: el.dataset.n}); });
   }
+  // the printer on the desk prints the release that is being read: the one that lies across the reading line (a little above the
+  // middle of the window; lower where the picture is a strip along the top and the words run under it)
+  let relWatch = null, relLine = "", relT = 0;
+  function watchRels(){ if (!relList) return; const line = matchMedia("(max-width: 820px)").matches ? "-62% 0px -38% 0px" : "-45% 0px -55% 0px";
+    if (relWatch) relWatch.disconnect();
+    if (!relWatch || line !== relLine){ relLine = line; relWatch = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && stage && stage.setSlip){ const tm = e.target.querySelector("time[datetime]"); stage.setSlip(e.target.dataset.tag, tm ? tm.getAttribute("datetime") : ""); } }, {rootMargin: line}); }
+    relList.querySelectorAll(".rel").forEach(li => relWatch.observe(li)); }
+  watchRels(); addEventListener("resize", () => { clearTimeout(relT); relT = setTimeout(watchRels, 300); });
   const REL_PAGE = 8;
   try { fetch("https://api.github.com/repos/BrilliantTiger/token-pet/releases?per_page=" + REL_PAGE, {headers:{Accept:"application/vnd.github+json"}})
     .then(r => r.ok ? r.json() : null).then(list => {
@@ -3010,7 +3018,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       const top = relList.querySelector(".rel"), fresh = rels.filter(r => !top || verCmp(r.tag_name, top.dataset.tag) > 0);
       for (const r of fresh.reverse()){ relList.prepend(relItem(r)); changed = true; }
       [...relList.querySelectorAll(".rel")].slice(Math.max(1, keep)).forEach(li => li.remove());
-      if (changed){ paintReleases(); if (stage) stage.wake(); }
+      if (changed){ paintReleases(); watchRels(); if (stage) stage.wake(); }
     }).catch(() => {}); } catch (e) {}
 
   // ── language: everything drawn by the script, repainted in the chosen language ──
