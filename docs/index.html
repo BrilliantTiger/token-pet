@@ -593,8 +593,9 @@ html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets
 /* the three newest releases are what is new: the older ones are folded away until they are asked for (the script folds them, so with no script they are all there) */
 .rel-list.fold > .rel:nth-child(n+4){display:none}
 .rel-list.fold > .rel:nth-child(3){border-bottom:1px solid var(--line)}
-.rel-older{margin-top:24px;padding:0 0 5px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;cursor:pointer}
+.rel-older{margin-top:22px;color:inherit}
 .rel-older[hidden]{display:none}
+.rel-older .arr{transition:transform .25s var(--ease)}
 .rel-older:hover .arr{transform:translateY(2px)}
 .rel-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .rel-tag{font:650 22px/1 var(--font-mono);letter-spacing:-.04em;text-decoration:none;color:var(--ink)}
@@ -1307,7 +1308,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       <div class="petpill" id="pill-hero"><div class="pill" role="img" aria-label="Example summary pill: Claude Code session 42%, weekly 17%, Fable 12%; session resets in 3h 43m, weekly in 2d 4h." data-i18n-attr="aria-label:hero.pillAria">
             <div class="row"><svg class="mark" aria-hidden="true"><use href="#m-claude"/></svg><span class="lab" data-i18n="pill.session">Session</span> <span class="v num" data-to="42">42%</span><span class="sep"> · </span><span class="lab" data-i18n="pill.weekly">Weekly</span> <span class="v num" data-to="17">17%</span><span class="sep"> · </span><span class="lab">Fable</span> <span class="v num" data-to="12">12%</span></div>
             <div class="row sub"><span class="mark" aria-hidden="true"></span><span data-i18n="pill.resetLine">reset Session 3h 43m<span class="sep"> · </span>Weekly 2d 4h</span></div>
-          </div><p class="hint" data-i18n="stage.hint">Click the pet · Double-click to refresh</p></div>
+          </div><p class="hint" data-i18n="stage.hint">Click the pet · Drag to spin · Double-click to refresh</p></div>
       <p class="sr" data-i18n="hero.stageAria">Token Pet on a display stand, circled by three rings for session, weekly and per-model usage</p>
     </div>
   </div>
@@ -1547,7 +1548,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
         </li>
       </ol>
 <!-- releases:end -->
-      <button type="button" class="textlink rel-older" id="relOlder" aria-controls="relList" aria-expanded="false" hidden><span id="relOlderTx"></span><span class="arr" aria-hidden="true">↓</span></button>
+      <button type="button" class="softbtn rel-older" id="relOlder" aria-controls="relList" aria-expanded="false" hidden><span id="relOlderTx"></span><span class="arr" aria-hidden="true">↓</span></button>
     </div>
     </div>
     <div class="stagecol">
@@ -1684,7 +1685,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "Session",
     "pill.weekly": "Weekly",
     "pill.resetLine": "reset Session 3h 43m<span class=\"sep\"> · </span>Weekly 2d 4h",
-    "stage.hint": "Click the pet · Double-click to refresh",
+    "stage.hint": "Click the pet · Drag to spin · Double-click to refresh",
     "hero.stageAria": "Token Pet on a display stand, circled by three rings for session, weekly and per-model usage",
     "prov.kicker": "One pill, every provider",
     "tag.new": "New",
@@ -1887,7 +1888,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "세션",
     "pill.weekly": "주간",
     "pill.resetLine": "리셋 세션 3시간 43분 후<span class=\"sep\"> · </span>주간 2일 4시간 후",
-    "stage.hint": "펫을 눌러 보세요 · 더블클릭하면 새로고침",
+    "stage.hint": "펫을 눌러 보세요 · 끌면 돌아요 · 더블클릭하면 새로고침",
     "hero.stageAria": "전시대 위에 선 Token Pet과, 세션·주간·모델별 사용량을 나타내는 고리 세 개",
     "prov.kicker": "필 하나에, 쓰는 AI 전부",
     "tag.new": "신규",
@@ -2090,7 +2091,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "セッション",
     "pill.weekly": "週間",
     "pill.resetLine": "リセット セッション 3時間43分後<span class=\"sep\"> · </span>週間 2日4時間後",
-    "stage.hint": "ペットをクリック · ダブルクリックで更新",
+    "stage.hint": "ペットをクリック · ドラッグで回転 · ダブルクリックで更新",
     "hero.stageAria": "台座に立つ Token Pet と、セッション・週間・モデル別の使用量を示す3つのリング",
     "prov.kicker": "ピルひとつに、使っている AI をすべて",
     "tag.new": "新機能",
@@ -2293,7 +2294,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "Sesión",
     "pill.weekly": "Semanal",
     "pill.resetLine": "reinicio Sesión 3 h 43 min<span class=\"sep\"> · </span>Semanal 2 d 4 h",
-    "stage.hint": "Haz clic en la mascota · Doble clic para actualizar",
+    "stage.hint": "Haz clic · Arrastra para girar · Doble clic para actualizar",
     "hero.stageAria": "Token Pet sobre una peana, rodeado por tres anillos con el uso de sesión, semanal y por modelo",
     "prov.kicker": "Una píldora, todos tus proveedores",
     "tag.new": "Nuevo",
@@ -3038,7 +3039,7 @@ previews("#provToggles .tog", "provider", el => el.dataset.prov); previews("#aiW
   const REL_SHOW = 3, relOlder = $("relOlder"); let relOpen = false;
   function foldReleases(){ if (!relList || !relOlder) return; const n = relList.querySelectorAll(".rel").length - REL_SHOW, fold = !relOpen && n > 0;
     relList.classList.toggle("fold", fold); relOlder.hidden = !fold; if (fold) $("relOlderTx").textContent = t("rel.older", {n}); }
-  if (relOlder) relOlder.addEventListener("click", () => { relOpen = true; foldReleases(); const li = relList.querySelectorAll(".rel")[REL_SHOW], a = li && li.querySelector(".rel-tag"); if (a) a.focus({preventScroll: true}); if (stage) stage.wake(); });
+  if (relOlder) relOlder.addEventListener("click", e => { relOpen = true; foldReleases(); const li = relList.querySelectorAll(".rel")[REL_SHOW], a = li && li.querySelector(".rel-tag"); if (a && e.detail === 0) a.focus({preventScroll: true}); if (stage) stage.wake(); });   // a key press goes on into what was opened; a pointer has no focus to carry there
   // the printer on the desk prints the release that is being read: the one that lies across the reading line (a little above the
   // middle of the window; lower where the picture is a strip along the top and the words run under it)
   let relWatch = null, relLine = "", relT = 0;
