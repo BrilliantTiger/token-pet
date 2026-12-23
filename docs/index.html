@@ -632,6 +632,9 @@ html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets
 .chiprow:hover .get{background:var(--ink);color:var(--bg)}
 .chiprow.mine{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
 .chiprow.mine::before{content:attr(data-mine);position:absolute;left:16px;top:-10px;padding:0 9px;height:20px;border-radius:99px;background:var(--ink);color:var(--bg);font:600 11px/20px var(--font-body)}
+.chiprow.nudge{animation:nudge .9s var(--ease)}
+@keyframes nudge{30%{transform:translateY(-3px);box-shadow:0 0 0 1px var(--ink) inset, 0 0 0 4px rgba(23,179,131,.38)}}
+@media (prefers-reduced-motion: reduce){ .chiprow.nudge{animation:none} }
 .plat ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .plat li{position:relative;padding-left:14px}
 .plat li::before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:currentColor}
@@ -2663,6 +2666,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
         onFloor: css => { root.classList.toggle("floor-live", !!css); document.body.style.backgroundColor = css; },
         on: {provider: key => { const b = document.querySelector('#provToggles .tog[data-prov="' + key + '"]'); if (b) setProv(b, true); },
           term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); },
+          // the clock on the desk starts the count again, as a double press on the pet does; the box points at the download it stands for
+          clock: () => { if (active && active.key === "reset") runReset(true); },
+          box: () => { const row = document.querySelector(".chiprow.mine"); if (!row) return; row.classList.remove("nudge"); void row.offsetWidth; row.classList.add("nudge"); },
           // a switch on the desk does what its row in the window does: on, it connects that AI; off, it lets it go
           link: key => { const row = AI.find(r => r.dataset.ai === key); if (!row || aiBusy) return; const box = row.querySelector("input");
             if (aiState[key] === 4){ aiState[key] = 0; box.checked = false; paintAI(); } else { box.checked = true; aiBusy = true; aiInstall([key]); } }}});

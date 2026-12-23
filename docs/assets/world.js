@@ -21,7 +21,7 @@ export const MARKS = {
   providers: {at: [PAD.x, PAD.z - 1.0], face: 0.15, via: [[1.3, 1.5], [-0.6, 0.62], [-1.25, -0.05]], hops: [[0.1, 0.22, 0.36], [0.61, 0.74, 0.3]]},   // over the keyboard on its way
   usage:     {at: [PUCK.x, PUCK.z], face: 0, via: [[-4.3, 0.45]], hops: [[0.61, 0.76, 0.3]]},
   reset:     {at: [-7.6, -1.3], face: 0.62, hops: [[0.34, 0.5, 0.26]]},
-  alerts:    {at: [1.9, -0.35], face: -2.7, via: [[-4.6, -0.3], [-1.0, -0.3]], watch: true},
+  alerts:    {at: [1.9, -0.35], face: -2.7, via: [[-4.6, -0.3], [-1.0, -0.3]], hops: [[0.36, 0.46, 0.2]], watch: true},   // a skip onto the mat, on the longest way there is
   connect:   {at: [4.75, 1.9], face: -0.35, via: [[4.5, 0.3]]},
   pets:      {at: [5.45, -0.3], face: -0.4, via: [[4.7, 0.5]]},
   walk:      {at: [KEYBOARD.x, KEYBOARD.z], face: 0.25, via: [[3.2, 0.35], [2.0, 0.95]], hops: [[0.57, 0.7, 0.36]]},
@@ -47,7 +47,7 @@ export const SHOTS = {
   alerts:    {az: -11, el: 6, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -8, el: 13, fov: 27, frame: 2.15, wide: 3.4, lift: 0.62, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, calm: 0.85, t: {az: 0, wide: 3.75, look: [0.95, 0, -0.55], full: 0.38, from: 0.6}, m: {el: 20, frame: 2.5, wide: 3.5, lift: 0.55}},
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.046, range: 1.15, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, frame: 3.1, wide: 5.3, lift: 1.0, look: [2.05, 0, -0.15], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
-  walk:      {az: 28, el: 32, fov: 30, frame: 3.0, wide: 4.4, lift: 0.4, look: [0, 0, -0.1], k: 0.03, range: 1.1, wash: 0.72, calm: 0.85, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, k: 0.04, range: 0.8}},
+  walk:      {az: 18, el: 32, fov: 30, frame: 3.0, wide: 4.4, lift: 0.4, look: [0, 0, -0.1], k: 0.03, range: 1.1, wash: 0.72, calm: 0.85, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, k: 0.04, range: 0.8}},
   releases:  {az: -15, el: 18, fov: 26, frame: 2.45, wide: 3.55, lift: 0.88, look: [0.85, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
   download:  {az: -22, el: 12, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0, 0, 0.05], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
@@ -63,7 +63,7 @@ const OPEN = {len: 3.2, words: 1.25, ground: 2.15, slide: [0.6, 2.05], hello: 1.
 // out), in the units of the shot's `wide`. The rest are the shot's own keys.
 const OUTRO = {cy: 0.66, w: 0.4, h: 0.6, span: 1.3, shot: {az: -6, el: 10, fov: 28, frame: 2.5, wide: 3.2, lift: 0.8, k: 0.03, range: 0.9, wash: 0.94, full: 0.54, from: 0.68, calm: 0.85}};
 const LIFT = {wash: 1, full: 1, from: 1, calm: 1};   // what of it the picture already takes while the questions are read, before the part has let go
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _T = new THREE.Vector3(), _P = new THREE.Vector3(), _page = new THREE.Color(), _floor = new THREE.Color();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _T = new THREE.Vector3(), _P = new THREE.Vector3(), _page = new THREE.Color(), _floor = new THREE.Color(), _kp = new THREE.Vector3();
 
 // the way from one mark to the next, as corners; along() gives the point a share of the way along it and the heading there
 function route(a, b){ const pts = [a.at, ...(b.via || []), b.at], len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -94,7 +94,7 @@ class World {
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.cx0 = 0; this.cy0 = 0;
     this.intro = this.reduced ? 1 : 0; this.introL = this.intro; this.opened = false; this.wordsOut = !!o.open; this.fade = this.reduced ? 0 : 1; this.started = false;
-    this.term = {i: -1, w: 0}; this.roam = {on: true, x: 0, dir: 1, pause: 0.6}; this.petScale = 1; this.burn = 0; this.wantBurn = false; this.petKey = 'cat';
+    this.term = {i: -1, w: 0}; this.roam = {on: true, x: 0, dir: 1, pause: 0.2}; this.petScale = 1; this.burn = 0; this.wantBurn = false; this.petKey = 'cat';
     this.ray = new THREE.Raycaster(); this.dpr = 1; this.slow = 0; this.quick = 0; this.frames = 0; this.steps = 0; this.backAfter = 300; this.grace = 0; this.glow = this.q.bloom; this.blink = 0;
     this.W = 1; this.H = 1; this.strip = false; this.hud = 60; this.resize();
     this.on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); this.off.push(() => t.removeEventListener(ev, fn, opt)); }; this.off = [];
@@ -209,14 +209,21 @@ class World {
   setPetScale(k){ this.petScale = clamp(k, 0.5, 1.8); this.dirty = true; }
   // ── a press on something in the world (a key, a session's window, a pet's stand-up) ──
   pick(x, y){ if (x < 0 || y < 0 || x > this.W || y > this.H) return null; this.ray.setFromCamera(_v2.set(x / this.W * 2 - 1, -(y / this.H * 2 - 1), 0.5), this.camera);
-    const h = this.ray.intersectObjects(this.props.pickable, false)[0], p = h && h.object.visible && h.object.parent ? h.object.userData.pick : null;
-    return p && p.kind === 'link' && (!((this.wts.connect || 0) > 0.5) || this.props.linkBusy) ? null : p; }   // the switches answer only in the part that is about them, and not while one of them is being set up
+    // The switches answer only in the part that is about them, and not while one of them is being set up. The clock, the printer and
+    // the box answer only in theirs too, and anywhere else a press goes through them to what is behind.
+    const w = this.wts, P = this.props;
+    for (const h of this.ray.intersectObjects(P.pickable, false)){ const o = h.object, p = o.visible && o.parent ? o.userData.pick : null; if (!p) return null;
+      const k = p.kind, mine = k === 'clock' ? (w.reset || 0) > 0.6 : k === 'printer' ? (w.releases || 0) > 0.6 : k === 'box' ? (w.download || 0) > 0.6 && P.boxDrop > 0.98 : null;
+      if (mine === null) return k === 'link' && (!((w.connect || 0) > 0.5) || P.linkBusy) ? null : p;
+      if (mine) return p; }
+    return null; }
   click(e){ if (!this.started || e.defaultPrevented || (e.target.closest && e.target.closest('a,button,input,select,textarea,label,summary,[role="button"],[data-ui]'))) return;
     const p = this.pick(e.clientX - this.cx0, e.clientY - this.cy0); if (!p) return; const on = this.o.on || {};
     if (p.kind === 'provider'){ if (on.provider) on.provider(p.key); }
     else if (p.kind === 'term'){ if (on.term) on.term(p.i); }
     else if (p.kind === 'pet'){ if (on.pet) on.pet(p.key); }
-    else if (p.kind === 'link'){ this.props.hold(p.key); if (on.link) on.link(p.key); } }
+    else if (p.kind === 'link'){ this.props.hold(p.key); if (on.link) on.link(p.key); }
+    else if (p.kind === 'clock' || p.kind === 'printer' || p.kind === 'box'){ this.props.tap(p.kind); if (p.kind === 'box') this.cat.jump(0.36); if (on[p.kind]) on[p.kind](); } }
   // ── one frame ──
   loop(){
     if (!this.alive) return; this.raf = requestAnimationFrame(this.loop);
@@ -270,13 +277,18 @@ class World {
     const went = Math.hypot(px - pos.x, pz - pos.z) / Math.max(dt, 1e-3), size = SIZE * lerp(1, this.petScale, sstep(0.5, 0.9, ww));
     pos.set(px, py, pz); cat.root.scale.setScalar(size); cat.airExt = air;
     const opening = this.intro < 0.34 && this.exact < 0.3;
+    this.stood = moving ? 0 : (this.stood || 0) + dt;
     if (moving && air < 0.05) cat.go(clamp(went * 0.42, 0.35, 3.2), speed > 0 ? at.heading : at.heading + Math.PI, went);
     else if (walking && ro.pause <= 0) cat.go(0.85, ro.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    else { cat.go(0); if (opening) cat.face(Math.PI - 0.45); else if (!moving && (e < 0.03 || e > 0.97)) cat.face((e < 0.5 ? A : B).mark.face); }
-    // keys go down under its feet
+    else { cat.go(0); if (opening) cat.face(Math.PI - 0.45); else if (!moving && (e < 0.03 || e > 0.97)) cat.face((e < 0.5 ? A : B).mark.face);
+      else if (R && air < 0.05 && this.stood > 0.45) cat.face(Math.atan2(this.camera.position.x - px, this.camera.position.z - pz)); }   // left standing half way, it turns to the reader and waits
+    // keys go down under its feet, and under the pointer where that is over the keyboard
+    const kp = this.keyPts || (this.keyPts = []); kp.length = 0;
     if (air < 0.05 && Math.abs(px - KEYBOARD.x) < KEYBOARD.w / 2 + 0.25 && Math.abs(pz - KEYBOARD.z) < KEYBOARD.d / 2 + 0.25){ const sx = Math.cos(cat.facing) * 0.085 * size, sz = -Math.sin(cat.facing) * 0.085 * size, one = Math.sin(cat.phase) > 0 ? 1 : -1;
-      room.pressKeys(cat.gait > 0.3 ? [_v.set(px + sx * one, py, pz + sz * one)] : [_v.set(px + sx, py, pz + sz), _v2.set(px - sx, py, pz - sz)], dt); this.keysBusy = true; }
-    else if (this.keysBusy) this.keysBusy = room.pressKeys([], dt);
+      if (cat.gait > 0.3) kp.push(_v.set(px + sx * one, py, pz + sz * one)); else kp.push(_v.set(px + sx, py, pz + sz), _v2.set(px - sx, py, pz - sz)); }
+    if (!this.reduced && this.fine && this.px != null && !this.overUi){ this.ray.setFromCamera(this.pointer, this.camera); const o = this.ray.ray.origin, d = this.ray.ray.direction, s = d.y < -0.01 ? (KEYBOARD.top - o.y) / d.y : -1;
+      if (s > 0){ _kp.copy(d).multiplyScalar(s).add(o); if (Math.abs(_kp.x - KEYBOARD.x) < KEYBOARD.w / 2 && Math.abs(_kp.z - KEYBOARD.z) < KEYBOARD.d / 2) kp.push(_kp); } }
+    if (kp.length){ room.pressKeys(kp, dt); this.keysBusy = true; } else if (this.keysBusy) this.keysBusy = room.pressKeys([], dt);
     // the dark under its feet stays on the ground when it jumps
     const U = room.under, up = clamp((py - base) / 1.3, 0, 1); U.position.set(px, base + 0.008, pz); U.rotation.z = cat.facing; U.scale.setScalar(size * (1 - 0.3 * up)); U.material.uniforms.uA.value = 0.5 * (1 - up);
     // the slot the picture should land in on screen, between the two parts' slots; in the strip, the strip itself
@@ -437,7 +449,7 @@ class World {
   }
   // what the pointer is over, if it can be pressed: the hand, and the thing itself answers. True when that has changed.
   hoverCheck(){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
-    const hit = over || this.px == null ? null : this.pick(this.px, this.py), changed = hit !== (this.props.hover || null); document.documentElement.classList.toggle('world-press', !!hit); this.props.hover = hit; return changed; }
+    this.overUi = !!over; const hit = over || this.px == null ? null : this.pick(this.px, this.py), changed = hit !== (this.props.hover || null); document.documentElement.classList.toggle('world-press', !!hit); this.props.hover = hit; return changed; }
   dropFloor(){ if (this.floorCss && this.o.onFloor){ this.floorCss = ''; this.o.onFloor(''); } }   // the page goes back to its own background
   hideOverlay(){ const ov = this.o.overlay || {}; if (ov.hit) ov.hit.style.visibility = 'hidden'; if (ov.bubble) ov.bubble.classList.add('away');
     for (const el of ov.labels || []) if (el) el.classList.remove('on'); for (const s of this.slots) if (s.pill){ s.pill.classList.remove('on'); s.pillOn = false; } }

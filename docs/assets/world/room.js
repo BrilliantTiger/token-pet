@@ -103,7 +103,7 @@ export function drawDesktop(g, w, h, bare = true, dark = false){
 }
 
 const _m4 = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3();
-const C = {skyD: new THREE.Color(0xEEF3FF), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xDCC09A), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE6C2), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09), rimD: new THREE.Color(0xFFE2C4), rimN: new THREE.Color(0x8FA8FF)};
+const C = {skyD: new THREE.Color(0xEEF3FF), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xDCC09A), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE6C2), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09), rimD: new THREE.Color(0xFFE2C4), rimN: new THREE.Color(0x8FA8FF), sunE: new THREE.Color(0xFF9550), skyE: new THREE.Color(0xFFC7A1)};
 
 export class Room {
   constructor(renderer, q, {base = 'assets/sprites/', bare = true, meta = null} = {}){
@@ -239,6 +239,8 @@ export class Room {
     this.lamp.intensity = L * 60; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
     this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 1.85; M.bulb.emissiveIntensity = L * 3.8; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
     this.envIntensity = lerp(0.6, 0.13, night) * (1 - 0.5 * q); this.bg.copy(C.bgD).lerp(C.bgN, night);
+    // between day and night there is an evening: for that while the light comes in warm (from day's cream straight to night's blue it would pass through grey)
+    const dusk = 4 * night * (1 - night); if (dusk > 0.001){ this.sun.color.lerp(C.sunE, dusk * 0.85); this.sun.intensity *= 1 + dusk * 0.35; this.hemi.color.lerp(C.skyE, dusk * 0.8); this.hemi.groundColor.lerp(C.sunE, dusk * 0.3); this.rim.color.lerp(C.sunE, dusk * 0.6); }
     this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
     // does, and it may be sent to stand somewhere else along that edge (home), which it walks to as well
