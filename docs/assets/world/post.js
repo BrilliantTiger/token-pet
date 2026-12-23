@@ -1,5 +1,6 @@
-// The picture after the scene is drawn: soft glow for lit things, a neutral tone curve that leaves the pets' own colours
-// alone, a little vignette and grain. One multisampled target, two small blur targets.
+// The picture after the scene is drawn: what is far from the point of focus goes soft, as through a lens held close; lit
+// things glow; a neutral tone curve leaves the page's own colours alone; a little vignette and grain. One multisampled
+// target that keeps its depth, and small targets at half and quarter size for the lens and the glow.
 import * as THREE from 'three';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -13,17 +14,40 @@ const BLUR = `
     c += (texture2D(tSrc, vUv + uDir * 1.384615).rgb + texture2D(tSrc, vUv - uDir * 1.384615).rgb) * 0.316216;
     c += (texture2D(tSrc, vUv + uDir * 3.230769).rgb + texture2D(tSrc, vUv - uDir * 3.230769).rgb) * 0.070270;
     gl_FragColor = vec4(c, 1.0); }`;
+// the lens, first half: the picture at half size, and beside each pixel how far out of focus it is (in half-size pixels; nearer
+// than the focus is negative). Where a pixel covers both something near and something far, the near one decides.
+const LENS_IN = `
+  uniform sampler2D tSrc, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uRange, uK, uMax; varying vec2 vUv;
+  float away(vec2 uv){ float d = texture2D(tDepth, uv).x; return uNear * uFar / (uFar - d * (uFar - uNear)); }
+  void main(){ vec2 o = uTexel * 0.5, a = vUv - o, b = vUv + o, c1 = vec2(b.x, a.y), d1 = vec2(a.x, b.y);
+    vec3 c = min((texture2D(tSrc, a).rgb + texture2D(tSrc, b).rgb + texture2D(tSrc, c1).rgb + texture2D(tSrc, d1).rgb) * 0.25, vec3(6.0));
+    float z = min(min(away(a), away(b)), min(away(c1), away(d1))), s = z - uFocus;
+    gl_FragColor = vec4(c, clamp((abs(s) - uRange) / z * uK, 0.0, uMax) * sign(s)); }`;
+// second half: each pixel gathers from a disc round it whatever is blurred enough to reach it. What lies behind something
+// sharper does not spill over it; what lies in front does.
+const LENS = `
+  uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uStep; varying vec2 vUv;
+  float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+  void main(){ vec4 c0 = texture2D(tSrc, vUv); float s0 = abs(c0.a), tot = 1.0, radius = uStep, a0 = ign(gl_FragCoord.xy) * 6.2831853, sz = s0; vec3 acc = c0.rgb;
+    for (int i = 0; i < TAPS; i++){ float ang = a0 + float(i) * 2.39996323; vec4 s = texture2D(tSrc, vUv + vec2(cos(ang), sin(ang)) * uTexel * radius); float r = abs(s.a);
+      if (s.a > c0.a) r = min(r, s0 * 2.0);
+      float m = smoothstep(radius - 0.5, radius + 0.5, r); acc += mix(acc / tot, s.rgb, m); sz += mix(sz / tot, r, m); tot += 1.0; radius += uStep / radius; }
+    gl_FragColor = vec4(acc / tot, sz / tot); }`;
 const FINAL = `
-  uniform sampler2D tScene, tBloomA, tBloomB; uniform float uBloom, uVig, uGrain, uTime, uFade; uniform vec3 uFadeCol; varying vec2 vUv;
+  uniform sampler2D tScene, tBloomA, tBloomB, tLens; uniform float uBloom, uVig, uGrain, uTime, uFade, uLens, uFoot; uniform vec3 uFadeCol, uWash; uniform vec2 uLensTexel; varying vec2 vUv;
   // Khronos PBR Neutral: colours below the shoulder pass through untouched
   vec3 neutral(vec3 c){ const float s = 0.8 - 0.04, d = 0.15; float p = max(c.r, max(c.g, c.b)); if (p < s) return c;
     float e = 1.0 - s, n = 1.0 - e * e / (p + e - s); c *= n / p; float g = 1.0 - 1.0 / (d * (p - n) + 1.0); return mix(c, vec3(n), g); }
   float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main(){
     vec3 c = texture2D(tScene, vUv).rgb;
+    if (uLens > 0.0){ vec2 o = uLensTexel * 0.5; vec4 d = (texture2D(tLens, vUv - o) + texture2D(tLens, vUv + o) + texture2D(tLens, vUv + vec2(o.x, -o.y)) + texture2D(tLens, vUv + vec2(-o.x, o.y))) * 0.25;
+      c = mix(c, d.rgb, smoothstep(0.3, 1.5, d.a) * uLens); }
     c += (texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.9) * uBloom;
     c = neutral(c);
     vec2 q = vUv - 0.5; c *= 1.0 - uVig * smoothstep(0.35, 0.95, length(q * vec2(1.0, 0.85)));
+    float ws = clamp((vUv.x - uWash.y) / (uWash.x - uWash.y), 0.0, 1.0); c = mix(c, uFadeCol, uWash.z * ws * ws * (3.0 - 2.0 * ws));
+    float ft = clamp(1.0 - vUv.y / 0.17, 0.0, 1.0); c = mix(c, uFadeCol, uFoot * ft * ft * (3.0 - 2.0 * ft));
     c = mix(c, uFadeCol, uFade);
     c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
     c += (hash(vUv * vec2(1920.0, 1080.0) + fract(uTime) * 61.0) - 0.5) * uGrain;
@@ -37,7 +61,9 @@ export class Post {
     this.type = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const mk = (samples, depth) => new THREE.WebGLRenderTarget(4, 4, {type: this.type, samples, depthBuffer: depth, stencilBuffer: false,
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.LinearSRGBColorSpace});
-    this.scene = mk(q.msaa, true); this.a1 = mk(0, false); this.a2 = mk(0, false); this.b1 = mk(0, false); this.b2 = mk(0, false);
+    this.scene = mk(q.msaa, true); this.lens = !!q.dof;
+    if (this.lens){ this.scene.depthTexture = new THREE.DepthTexture(4, 4); this.l1 = mk(0, false); this.l2 = mk(0, false); }
+    this.a1 = mk(0, false); this.a2 = mk(0, false); this.b1 = mk(0, false); this.b2 = mk(0, false);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.tri = new THREE.Mesh(new THREE.BufferGeometry(), null); this.tri.frustumCulled = false;
     this.tri.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -45,14 +71,17 @@ export class Post {
     const mat = (frag, uniforms) => new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false});
     this.mBright = mat(BRIGHT, {tSrc: {value: null}, uKnee: {value: 0.95}});
     this.mBlur = mat(BLUR, {tSrc: {value: null}, uDir: {value: new THREE.Vector2()}});
-    this.mFinal = mat(FINAL, {tScene: {value: null}, tBloomA: {value: null}, tBloomB: {value: null}, uBloom: {value: 0.5}, uVig: {value: 0.12},
-      uGrain: {value: 0.018}, uTime: {value: 0}, uFade: {value: 0}, uFadeCol: {value: new THREE.Color(0xF1EDE4)}});
+    this.taps = q.tier > 1 ? 44 : 26;
+    this.mLensIn = mat(LENS_IN, {tSrc: {value: null}, tDepth: {value: null}, uTexel: {value: new THREE.Vector2()}, uNear: {value: 0.1}, uFar: {value: 100}, uFocus: {value: 5}, uRange: {value: 0.5}, uK: {value: 0}, uMax: {value: 12}});
+    this.mLens = mat('#define TAPS ' + this.taps + '\n' + LENS, {tSrc: {value: null}, uTexel: {value: new THREE.Vector2()}, uStep: {value: 1.5}});
+    this.mFinal = mat(FINAL, {tScene: {value: null}, tBloomA: {value: null}, tBloomB: {value: null}, tLens: {value: null}, uLens: {value: 0}, uLensTexel: {value: new THREE.Vector2()}, uBloom: {value: 0.5}, uVig: {value: 0.12},
+      uGrain: {value: 0.018}, uTime: {value: 0}, uFade: {value: 0}, uFadeCol: {value: new THREE.Color(0xF1EDE4)}, uWash: {value: new THREE.Vector3(0.2, 0.6, 0)}, uFoot: {value: 0}});
     this.w = 4; this.h = 4;
   }
   setSize(w, h){
     this.w = w; this.h = h; this.scene.setSize(w, h);
     const hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1), qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
-    this.a1.setSize(hw, hh); this.a2.setSize(hw, hh); this.b1.setSize(qw, qh); this.b2.setSize(qw, qh);
+    this.a1.setSize(hw, hh); this.a2.setSize(hw, hh); this.b1.setSize(qw, qh); this.b2.setSize(qw, qh); if (this.lens){ this.l1.setSize(hw, hh); this.l2.setSize(hw, hh); }
   }
   pass(material, target){ this.tri.material = material; this.r.setRenderTarget(target); this.r.render(this.tri, this.cam); }
   render(scene, camera, p){
@@ -69,11 +98,21 @@ export class Post {
       u.tSrc.value = this.b2.texture; u.uDir.value.set(1.6 / this.b1.width, 0); this.pass(this.mBlur, this.b1);
       u.tSrc.value = this.b1.texture; u.uDir.value.set(0, 1.6 / this.b1.height); this.pass(this.mBlur, this.b2);
     }
-    const f = this.mFinal.uniforms;
+    // the lens: p.dof = {focus: how far away the sharp plane is, range: how deep it is, k: how fast things soften beyond it}
+    const f = this.mFinal.uniforms, dof = this.lens && p.dof && p.dof.k > 0 ? p.dof : null;
+    if (dof){ const a = this.mLensIn.uniforms, b = this.mLens.uniforms, max = Math.max(3, this.l1.height * 0.0135), N = this.taps;
+      a.tSrc.value = this.scene.texture; a.tDepth.value = this.scene.depthTexture; a.uTexel.value.set(1 / this.w, 1 / this.h); a.uNear.value = camera.near; a.uFar.value = camera.far;
+      a.uFocus.value = dof.focus; a.uRange.value = dof.range == null ? 0.5 : dof.range; a.uK.value = dof.k * this.l1.height; a.uMax.value = max; this.pass(this.mLensIn, this.l1);
+      b.tSrc.value = this.l1.texture; b.uTexel.value.set(1 / this.l1.width, 1 / this.l1.height); b.uStep.value = -N + Math.sqrt(N * N + max * max); this.pass(this.mLens, this.l2);
+      f.tLens.value = this.l2.texture; f.uLensTexel.value.set(1 / this.l1.width, 1 / this.l1.height); }
+    f.uLens.value = dof ? 1 : 0;
     f.tScene.value = this.scene.texture; f.tBloomA.value = this.a1.texture; f.tBloomB.value = this.b2.texture;
     f.uBloom.value = bloom ? p.bloom : 0; f.uVig.value = p.vignette; f.uGrain.value = p.grain; f.uTime.value = p.time; f.uFade.value = p.fade || 0;
     if (p.fadeColor) f.uFadeCol.value.copy(p.fadeColor);
+    // wash: [where across the picture it is full, where it has gone, how much]; foot: the lower edge runs out into the page
+    if (p.wash) f.uWash.value.set(p.wash[0], p.wash[1], p.wash[2]); else f.uWash.value.z = 0; f.uFoot.value = p.foot || 0;
     this.pass(this.mFinal, null);
   }
-  dispose(){ for (const t of [this.scene, this.a1, this.a2, this.b1, this.b2]) t.dispose(); for (const m of [this.mBright, this.mBlur, this.mFinal]) m.dispose(); this.tri.geometry.dispose(); }
+  dispose(){ for (const t of [this.scene, this.a1, this.a2, this.b1, this.b2, this.l1, this.l2]) if (t) t.dispose(); if (this.scene.depthTexture) this.scene.depthTexture.dispose();
+    for (const m of [this.mBright, this.mBlur, this.mLensIn, this.mLens, this.mFinal]) m.dispose(); this.tri.geometry.dispose(); }
 }

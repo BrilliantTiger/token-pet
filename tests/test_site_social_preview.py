@@ -3,9 +3,10 @@
 The first sharing image, ``docs/assets/social-preview-20260913.png``, has "Claude Pet",
 "Claude usage" and the old address drawn into its pixels, so no text change could fix it (TOK-11).
 Its replacement, ``social-preview-token-pet.png``, kept that artwork under new words.  The site
-was then redrawn around a 3D desk, and the image is now a picture of that first screen:
-``social-preview-desk.jpg`` (TOK-133, built by ``make_social_preview.mjs``).  The file name changes
-each time: sharing caches (X, Slack, Facebook …) keep an image per URL, so a new image under an
+was then redrawn around a 3D desk, and the image became a picture of that first screen:
+``social-preview-desk.jpg`` (TOK-133, built by ``make_social_preview.mjs``).  When the desk became a
+whole room with a monitor and a cat that walks it, the picture was taken again:
+``social-preview-room.jpg``.  The file name changes each time: sharing caches (X, Slack, Facebook …) keep an image per URL, so a new image under an
 old URL would keep showing the old picture.
 
 What these hold:
@@ -29,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SITE = "https://token-pet.brillianttiger.io/"
-OLD_FILES = ("social-preview-20260913.png", "social-preview-token-pet.png")
+OLD_FILES = ("social-preview-20260913.png", "social-preview-token-pet.png", "social-preview-desk.jpg")
 
 
 def _html():

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
+// Something that was fetched has arrived (a drawing, a sprite sheet). A world that stands still (reduced motion) draws itself again.
+export const arrivals = new Set(), arrived = () => { for (const f of arrivals) f(); };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -89,14 +91,44 @@ export function roundedPlane(w, h, r, seg = 6){
   return geo;
 }
 
+// ── soft blocks ──
+export function rrShape(w, d, r){
+  const s = new THREE.Shape(), x = -w / 2, y = -d / 2; r = Math.min(r, w / 2 - 1e-3, d / 2 - 1e-3);
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + d - r); s.absarc(x + w - r, y + d - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + d); s.absarc(x + r, y + d - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false); return s;
+}
+// a block lying on the desk: w along x, h up, d along z, every edge softened
+export function slab(w, h, d, r = 0.08, b = 0.03){
+  b = Math.min(b, h / 2 - 1e-3, r);
+  const g = new THREE.ExtrudeGeometry(rrShape(w - 2 * b, d - 2 * b, Math.max(r - b, 0.005)), {depth: h - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 10});
+  g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return g;
+}
+// a block standing up: w by h facing +z, t thick, centred
+export function panel(w, h, t, r = 0.1, b = 0.02){
+  const g = new THREE.ExtrudeGeometry(rrShape(w - 2 * b, h - 2 * b, Math.max(r - b, 0.005)), {depth: t - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 10});
+  g.translate(0, 0, -(t - 2 * b) / 2); return g;
+}
+export const lit = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+// The dark that gathers where something stands on the desk: darkest under its footprint (w by d, corners r), gone "soft" further out.
+const CONTACT_V = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const CONTACT_F = 'uniform vec2 uHalf; uniform float uR, uSoft, uA; varying vec2 vP;' +
+  'void main(){ vec2 q = abs(vP) - uHalf + uR; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uR; float k = 1.0 - smoothstep(-uSoft * 0.3, uSoft, d); gl_FragColor = vec4(0.045, 0.032, 0.02, k * k * uA); }';
+export function contact(w, d, r = 0.1, soft = 0.4, a = 0.55){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w + soft * 2, d + soft * 2), new THREE.ShaderMaterial({uniforms: {uHalf: {value: new THREE.Vector2(w / 2, d / 2)}, uR: {value: Math.min(r, w / 2, d / 2)}, uSoft: {value: soft}, uA: {value: a}},
+    vertexShader: CONTACT_V, fragmentShader: CONTACT_F, transparent: true, depthWrite: false}));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.008; m.renderOrder = 1; return m;
+}
+
 // What this device gets. The governor in world.js steps down from here when frames run long.
 export function qualityFor(){
   const coarse = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 700;
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
   const low = mem <= 4 || cores <= 4;
   // pixels: how many the picture may have, whatever the window's size (a large window is drawn less sharp, never slower)
-  if (coarse || small) return {tier: low ? 0 : 1, dpr: low ? 1.25 : 1.6, pixels: low ? 1.2e6 : 2.2e6, msaa: low ? 2 : 4, shadow: low ? 1024 : 1536, bloom: !low, dust: low ? 30 : 60};
-  return {tier: low ? 1 : 2, dpr: low ? 1.5 : 2, pixels: low ? 2.6e6 : 5.2e6, msaa: 4, shadow: 2048, bloom: true, dust: low ? 60 : 110};
+  if (coarse || small) return {tier: low ? 0 : 1, dpr: low ? 1.25 : 1.6, pixels: low ? 1.2e6 : 2.2e6, msaa: low ? 2 : 4, shadow: low ? 1024 : 1536, bloom: !low, dof: !low, dust: low ? 30 : 60};
+  return {tier: low ? 1 : 2, dpr: low ? 1.5 : 2, pixels: low ? 2.6e6 : 5.2e6, msaa: 4, shadow: 2048, bloom: true, dof: true, dust: low ? 60 : 110};
 }
 
 export function disposeTree(root){

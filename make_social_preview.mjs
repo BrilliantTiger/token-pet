@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Builds docs/assets/social-preview-desk.jpg, the site's 1200 x 630 sharing image (TOK-133).
+// Builds docs/assets/social-preview-room.jpg, the site's 1200 x 630 sharing image (TOK-133).
 //
 // The image is the site's own first screen: the real 3D desk, drawn by a browser, with the name, the headline and the
 // providers set beside it in the site's own typefaces. Nothing in it is drawn by hand, so it can follow the page:
 //
-//     node make_social_preview.mjs            # writes docs/assets/social-preview-desk.jpg
+//     node make_social_preview.mjs            # writes docs/assets/social-preview-room.jpg
 //
 // It serves docs/ on a local port, opens the page in headless Chrome at 1200 x 630 (drawn at twice that and scaled
 // down), lays the first screen out as a card with the style sheet below, and saves what the browser shows.
@@ -23,7 +23,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DOCS = join(ROOT, 'docs');
-const OUT = join(DOCS, 'assets', 'social-preview-desk.jpg');
+const OUT = join(DOCS, 'assets', 'social-preview-room.jpg');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const W = 1200, H = 630;
 const TAGLINE = 'Free & open source \u00b7 macOS & Windows';
@@ -39,7 +39,7 @@ main > .ch:not(.hero), footer { visibility:hidden !important }
   background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; gap:14px !important;
   font:700 30px/1 var(--font-display) !important; letter-spacing:-.02em !important; color:#18160F !important }
 .hud .brand i { width:40px !important; height:40px !important }
-.stagecol { position:fixed !important; left:602px; top:32px; width:700px; height:640px; margin:0 !important }
+.stagecol { position:fixed !important; left:690px; top:36px; width:470px; height:470px; margin:0 !important }
 #slot-hero { position:absolute !important; inset:0 !important; width:auto !important; height:auto !important }
 #pill-hero .pill { font-size:19px !important; line-height:29px !important; padding:15px 24px !important; border-radius:20px !important }
 #pill-hero .pill .row { height:29px !important; gap:10px !important }

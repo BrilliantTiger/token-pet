@@ -62,16 +62,16 @@
     <meta property="og:url" content="https://token-pet.brillianttiger.io/">
     <meta property="og:title" content="Token Pet — Claude Code, Codex &amp; Gemini usage monitor for macOS &amp; Windows">
     <meta property="og:description" content="A free, open-source desktop pet for macOS and Windows. See your Claude Code, Codex and Gemini usage in one small pill, and get a nudge when a session needs you.">
-    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg">
+    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-room.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Token Pet: a small cat on a desk mat beside a laptop, with a pill of example usage values. For Claude Code, Codex and Gemini.">
+    <meta property="og:image:alt" content="Token Pet: a small cat on a desk beside a monitor with three coding sessions, and a pill of example usage values. For Claude Code, Codex and Gemini.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Token Pet — Claude Code, Codex &amp; Gemini usage monitor for macOS &amp; Windows">
     <meta name="twitter:description" content="A free, open-source desktop pet for macOS and Windows. See your Claude Code, Codex and Gemini usage in one small pill, and get a nudge when a session needs you.">
-    <meta name="twitter:image" content="https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg">
-    <meta name="twitter:image:alt" content="Token Pet: a small cat on a desk mat beside a laptop, with a pill of example usage values. For Claude Code, Codex and Gemini.">
+    <meta name="twitter:image" content="https://token-pet.brillianttiger.io/assets/social-preview-room.jpg">
+    <meta name="twitter:image:alt" content="Token Pet: a small cat on a desk beside a monitor with three coding sessions, and a pill of example usage values. For Claude Code, Codex and Gemini.">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <!-- The page is a 3D world (assets/world.js). three.js comes from jsDelivr at a fixed version, and the browser checks
@@ -144,7 +144,7 @@
         "Token Pet desktop pet"
       ],
       "applicationSubCategory": "Developer tool; usage monitor; desktop pet",
-      "image": "https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg",
+      "image": "https://token-pet.brillianttiger.io/assets/social-preview-room.jpg",
       "screenshot": "https://token-pet.brillianttiger.io/assets/preview.png",
       "license": "https://opensource.org/licenses/MIT",
       "datePublished": "2026-10-06",
@@ -217,8 +217,8 @@
       "mainEntity": {
         "@id": "https://token-pet.brillianttiger.io/#app"
       },
-      "primaryImageOfPage": "https://token-pet.brillianttiger.io/assets/social-preview-desk.jpg",
-      "dateModified": "2026-12-22",
+      "primaryImageOfPage": "https://token-pet.brillianttiger.io/assets/social-preview-room.jpg",
+      "dateModified": "2026-12-23",
       "inLanguage": "en",
       "speakable": {
         "@type": "SpeakableSpecification",
@@ -748,14 +748,16 @@ main:focus{outline:none}
 .world .slot .still{visibility:hidden}
 /* the captions under the pet: at the foot of the column, and on a tall screen no further below the pet than a caption should be */
 .stagecol .example,.stagecol .hint{position:absolute;left:0;right:0;bottom:calc(max(6px, 50% - 300px) + var(--dock, 0px));margin:0;text-align:center;font:400 12.5px/1.4 var(--font-body);color:var(--muted)}
-/* the hint is about the world (drag it, double-click it): it shows there, once the world has come to rest at a stop */
+/* the hint is about the world (press the pet, double-click it): it shows there, once the world has come to rest at a stop */
 .stagecol .hint{display:none}
 .world .stagecol .hint{display:block;opacity:0;transition:opacity .35s}
 .world.world-rest .stagecol .hint{opacity:1}
 @media (min-width: 821px){
   /* over the world a caption is a small paper label, so it reads whatever the floor is doing behind it */
-  .world .stagecol .example{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(100%, 52ch);padding:5px 12px;border-radius:10px;background:color-mix(in srgb, var(--bg) 84%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink2);opacity:0;transition:opacity .35s}
+  .world .stagecol .example,.world .stagecol .hint{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(100%, 52ch);padding:5px 12px;border-radius:10px;background:color-mix(in srgb, var(--bg) 84%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink2);opacity:0;transition:opacity .35s}
   .world.world-rest .stagecol .example{opacity:1}   /* like the hint, a caption belongs to a stop the world has arrived at */
+  /* the opening words stop short of the monitor that stands beside them */
+  .world .hero .lede{max-width:24em}
 }
 @media (min-width: 1021px){
   /* where the pet stands on the left, its slot starts clear of the ladder of parts, so no mat runs under the ticks */
@@ -770,6 +772,10 @@ main:focus{outline:none}
 .petpill{position:absolute;left:50%;bottom:54px;z-index:2;transform:translateX(-50%)}
 .world .petpill{position:fixed;left:0;top:0;bottom:auto;z-index:6;transform:none;visibility:hidden;opacity:0;transition:opacity .35s, visibility 0s linear .35s;pointer-events:none}
 .world .petpill.on{visibility:visible;opacity:1;transition:opacity .35s}
+/* the hint hangs under the app's pill in the opening shot; it is not shown where there is no pointer to double-click with */
+.world .stagecol .petpill .hint{left:50%;right:auto;top:calc(100% + 8px);bottom:auto;transform:translateX(-50%);width:max-content;max-width:none;white-space:nowrap}
+@media (max-width: 820px), (hover: none){.world .stagecol .petpill .hint{display:none}}
+.world .stagecol .petpill.tight .hint{visibility:hidden}
 .nameplate{margin:0;display:inline-flex;align-items:baseline;gap:9px;background:var(--pill);color:var(--pill-ink);border-radius:14px;padding:10px 15px;font:600 14px/1.2 var(--font-body);white-space:nowrap;box-shadow:0 18px 30px -18px rgba(0,0,0,.55)}
 .nameplate small{color:var(--pill-sub);font-weight:500;font-size:.86em}
 #petHit{position:fixed;left:0;top:0;z-index:5;visibility:hidden;background:none;border:0;padding:0;border-radius:28px;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -1072,8 +1078,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       <div class="petpill" id="pill-hero"><div class="pill" role="img" aria-label="Example summary pill: Claude Code session 42%, weekly 17%, Fable 12%; session resets in 3h 43m, weekly in 2d 4h." data-i18n-attr="aria-label:hero.pillAria">
             <div class="row"><svg class="mark" aria-hidden="true"><use href="#m-claude"/></svg><span class="lab" data-i18n="pill.session">Session</span> <span class="v num" data-to="42">42%</span><span class="sep"> · </span><span class="lab" data-i18n="pill.weekly">Weekly</span> <span class="v num" data-to="17">17%</span><span class="sep"> · </span><span class="lab">Fable</span> <span class="v num" data-to="12">12%</span></div>
             <div class="row sub"><span class="mark" aria-hidden="true"></span><span data-i18n="pill.resetLine">reset Session 3h 43m<span class="sep"> · </span>Weekly 2d 4h</span></div>
-          </div></div>
-      <p class="sr" data-i18n="hero.stageAria">Token Pet on a display stand, circled by three rings for session, weekly and per-model usage</p><p class="hint" data-i18n="stage.hint">Drag to spin · Double-click to refresh</p>
+          </div><p class="hint" data-i18n="stage.hint">Click the pet · Double-click to refresh</p></div>
+      <p class="sr" data-i18n="hero.stageAria">Token Pet on a display stand, circled by three rings for session, weekly and per-model usage</p>
     </div>
   </div>
 </section>
@@ -1209,7 +1215,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     <div class="copy rv">
       <p class="rule"><span class="idx">06</span><span data-i18n="pets.kicker">Today’s friend</span></p>
       <h2 id="h-pets" data-i18n="pets.h">Who’s joining<br>your next session?</h2>
-      <p data-i18n="pets.p">The cat is built in; the dog, fox, scorpion and elephant come bundled. Switch from the app’s right-click menu, or bring your own character with a compatible pet.json and sprite-sheet folder. Pick one here and it walks the rest of the page with you.</p>
+      <p data-i18n="pets.p">The cat is built in; the dog, fox, scorpion and elephant come bundled. Switch from the app’s right-click menu, or bring your own character with a compatible pet.json and sprite-sheet folder. Pick one here and the pet on the monitor changes right away.</p>
       <div class="gallery ctl" id="gallery">
         <button type="button" class="card" data-pet="cat" aria-pressed="true"><span class="spr"></span><span data-i18n="pet.cat">Cat</span><small data-i18n="note.builtin">Built in</small></button>
         <button type="button" class="card" data-pet="dog" aria-pressed="false"><span class="spr"></span><span data-i18n="pet.dog">Dog</span><small data-i18n="note.bundled">Bundled</small></button>
@@ -1221,7 +1227,6 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     <div class="stagecol">
       <div class="slot" id="slot-pets" aria-hidden="true"><span class="still"></span></div>
       <div class="petpill" id="pill-pets"><p class="nameplate" aria-hidden="true"><b id="petName">Cat</b><small id="petNote">Built in</small></p></div>
-      <p class="hint" data-i18n="stage.hint">Drag to spin · Double-click to refresh</p>
     </div>
   </div>
 </section>
@@ -1445,8 +1450,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "Session",
     "pill.weekly": "Weekly",
     "pill.resetLine": "reset Session 3h 43m<span class=\"sep\"> · </span>Weekly 2d 4h",
+    "stage.hint": "Click the pet · Double-click to refresh",
     "hero.stageAria": "Token Pet on a display stand, circled by three rings for session, weekly and per-model usage",
-    "stage.hint": "Drag to spin · Double-click to refresh",
     "prov.kicker": "One pill, every provider",
     "tag.new": "New",
     "prov.h": "Claude Code.<br>Codex.<br>Gemini, too.",
@@ -1498,7 +1503,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.note": "Example screen · Nothing is installed from this page",
     "pets.kicker": "Today’s friend",
     "pets.h": "Who’s joining<br>your next session?",
-    "pets.p": "The cat is built in; the dog, fox, scorpion and elephant come bundled. Switch from the app’s right-click menu, or bring your own character with a compatible pet.json and sprite-sheet folder. Pick one here and it walks the rest of the page with you.",
+    "pets.p": "The cat is built in; the dog, fox, scorpion and elephant come bundled. Switch from the app’s right-click menu, or bring your own character with a compatible pet.json and sprite-sheet folder. Pick one here and the pet on the monitor changes right away.",
     "pet.cat": "Cat",
     "note.builtin": "Built in",
     "pet.dog": "Dog",
@@ -1580,7 +1585,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "hero.detect": "This computer: {label} · ",
     "reset.in": "reset in {n}s",
     "reset.done": "Just reset",
-    "pet.aria": "{name} — click to say hi, drag to spin.",
+    "pet.aria": "{name} — click to say hi.",
     "dl.detect": "Detected on this computer: {label} — the matching file is marked “This computer”.",
     "det.macUnknown": "macOS (couldn’t check the chip; the Universal DMG runs on both chips)",
     "det.winArm": "Windows · ARM (only an x64 build exists)",
@@ -1588,7 +1593,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "lines.providers": ["One of them is fine, or all three.", "Each AI gets its own line in the pill, told apart by its logo."],
     "lines.usage": ["<em>Green numbers</em> come straight from the server.", "Push Session past 85%. I’ll be <u>startled</u>!"],
     "lines.reset": ["When a limit resets, I hop to let you know.", "Double-click me to refresh right away."],
-    "lines.pets": ["Pick a friend.", "We’ll walk the rest of the page with you!"],
+    "lines.pets": ["Pick a friend.", "Whoever you pick shows up on the screen."],
     "lines.walk": ["In the app I walk across your windows and the desktop.", "Switch Roam off and I’ll stay where I am."],
     "lines.download": ["It’s free on both macOS and Windows.", "The latest version is <em>{ver}</em>. Take me home from here!"],
     "greets": ["Hi!", "You called?", "Right here!", "You’ve got this today."],
@@ -1606,7 +1611,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s1": "Downloading {pct}%",
     "conn.s2": "Verifying",
     "conn.s3": "Sign in in your browser",
-    "say.picked": "{name} here! I’ll come along.",
+    "say.picked": "{name} it is. The pet on the screen just changed.",
     "rel.latest": "Latest",
     "rel.more": "+{n} more on GitHub",
     "lines.alerts": ["When a session is waiting for you, I’ll say so."],
@@ -1645,8 +1650,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "세션",
     "pill.weekly": "주간",
     "pill.resetLine": "리셋 세션 3시간 43분 후<span class=\"sep\"> · </span>주간 2일 4시간 후",
+    "stage.hint": "펫을 눌러 보세요 · 더블클릭하면 새로고침",
     "hero.stageAria": "전시대 위에 선 Token Pet과, 세션·주간·모델별 사용량을 나타내는 고리 세 개",
-    "stage.hint": "끌면 돌아가요 · 더블클릭하면 새로고침",
     "prov.kicker": "필 하나에, 쓰는 AI 전부",
     "tag.new": "신규",
     "prov.h": "Claude Code도,<br>Codex도,<br>Gemini도.",
@@ -1698,7 +1703,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.note": "예시 화면 · 이 페이지에서는 아무것도 설치하지 않아요",
     "pets.kicker": "오늘의 친구",
     "pets.h": "오늘은 누구와<br>함께할까요?",
-    "pets.p": "고양이는 기본 내장이고 강아지·여우·전갈·코끼리도 함께 들어 있어요. 앱에서 우클릭 메뉴로 친구를 바꿀 수 있고, 호환되는 pet.json과 스프라이트 시트 폴더를 넣으면 나만의 캐릭터도 데려올 수 있어요. 여기서 고른 친구가 페이지 끝까지 함께 걸어요.",
+    "pets.p": "고양이는 기본 내장이고 강아지·여우·전갈·코끼리도 함께 들어 있어요. 앱에서 우클릭 메뉴로 친구를 바꿀 수 있고, 호환되는 pet.json과 스프라이트 시트 폴더를 넣으면 나만의 캐릭터도 데려올 수 있어요. 여기서 고르면 모니터 속 펫이 바로 바뀌어요.",
     "pet.cat": "고양이",
     "note.builtin": "기본 내장",
     "pet.dog": "강아지",
@@ -1780,7 +1785,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "hero.detect": "이 컴퓨터: {label} · ",
     "reset.in": "리셋까지 {n}초",
     "reset.done": "방금 리셋됐어요",
-    "pet.aria": "{name} — 누르면 인사해요. 끌면 돌아가요.",
+    "pet.aria": "{name} — 누르면 인사해요.",
     "dl.detect": "감지된 이 컴퓨터: {label} — 맞는 파일에 '이 컴퓨터' 표시를 해 뒀어요.",
     "det.macUnknown": "macOS (칩은 확인하지 못했어요. Universal DMG는 두 칩 모두에서 실행돼요)",
     "det.winArm": "Windows · ARM (x64 빌드만 있어요)",
@@ -1788,7 +1793,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "lines.providers": ["하나만 써도, 셋 다 써도 돼.", "AI마다 필에 한 줄씩, 로고로 구분해서 보여 줘."],
     "lines.usage": ["<em>초록 숫자</em>는 서버가 알려 준 값 그대로야.", "세션을 85% 넘게 올려 봐. 나 <u>놀랄걸</u>!"],
     "lines.reset": ["한도가 리셋되면 폴짝 뛰어서 알려 줄게.", "나를 더블클릭하면 바로 새로고침해."],
-    "lines.pets": ["친구를 골라 봐.", "페이지 끝까지 같이 걸어 줄 거야!"],
+    "lines.pets": ["친구를 골라 봐.", "고르면 화면 속 펫이 바로 바뀌어."],
     "lines.walk": ["앱에서는 창 위랑 바탕화면을 걸어 다녀.", "산책하기를 끄면 그 자리에 가만히 있을게."],
     "lines.download": ["macOS랑 Windows 둘 다 무료야.", "최신 버전은 <em>{ver}</em>. 여기서 데려가!"],
     "greets": ["안녕!", "불렀어?", "여기 있어!", "오늘도 힘내."],
@@ -1806,7 +1811,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s1": "받는 중 {pct}%",
     "conn.s2": "확인 중",
     "conn.s3": "브라우저에서 로그인하세요",
-    "say.picked": "나 {name}! 같이 갈게.",
+    "say.picked": "{name}, 좋아! 모니터 속 펫이 바뀌었어.",
     "rel.latest": "최신",
     "rel.more": "GitHub에서 {n}개 더 보기",
     "lines.alerts": ["세션이 너를 기다리면 내가 말해 줄게."],
@@ -1845,8 +1850,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "セッション",
     "pill.weekly": "週間",
     "pill.resetLine": "リセット セッション 3時間43分後<span class=\"sep\"> · </span>週間 2日4時間後",
+    "stage.hint": "ペットをクリック · ダブルクリックで更新",
     "hero.stageAria": "台座に立つ Token Pet と、セッション・週間・モデル別の使用量を示す3つのリング",
-    "stage.hint": "ドラッグで回転 · ダブルクリックで更新",
     "prov.kicker": "ピルひとつに、使っている AI をすべて",
     "tag.new": "新機能",
     "prov.h": "Claude Code も、<br>Codex も、<br>Gemini も。",
@@ -1898,7 +1903,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.note": "表示例 · このページから何かがインストールされることはありません",
     "pets.kicker": "今日の相棒",
     "pets.h": "今日は誰と<br>一緒に過ごす？",
-    "pets.p": "ネコは標準搭載で、イヌ・キツネ・サソリ・ゾウも同梱されています。アプリの右クリックメニューで相棒を切り替えられ、対応する pet.json とスプライトシートのフォルダを入れれば、自分だけのキャラクターも連れてこられます。ここで選んだ相棒が、ページの最後まで一緒に歩きます。",
+    "pets.p": "ネコは標準搭載で、イヌ・キツネ・サソリ・ゾウも同梱されています。アプリの右クリックメニューで相棒を切り替えられ、対応する pet.json とスプライトシートのフォルダを入れれば、自分だけのキャラクターも連れてこられます。ここで選ぶと、モニターの中のペットがすぐに替わります。",
     "pet.cat": "ネコ",
     "note.builtin": "標準搭載",
     "pet.dog": "イヌ",
@@ -1980,7 +1985,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "hero.detect": "このパソコン：{label} · ",
     "reset.in": "リセットまで{n}秒",
     "reset.done": "リセットされました",
-    "pet.aria": "{name} — 押すとあいさつします。ドラッグで回せます。",
+    "pet.aria": "{name} — 押すとあいさつします。",
     "dl.detect": "検出したこのパソコン：{label} — 合うファイルに「このパソコン」の印を付けました。",
     "det.macUnknown": "macOS（チップは確認できませんでした。Universal DMG はどちらのチップでも動作します）",
     "det.winArm": "Windows · ARM（x64 ビルドのみです）",
@@ -1988,7 +1993,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "lines.providers": ["ひとつだけでも、3つ全部でも大丈夫。", "AIごとにピルの1行。ロゴで見分けられるよ。"],
     "lines.usage": ["<em>緑の数字</em>はサーバーが教えてくれた値そのままです。", "セッションを 85% より上げてみて。<u>びっくり</u>しちゃいますよ！"],
     "lines.reset": ["上限がリセットされたら、ぴょんと跳ねて知らせますね。", "わたしをダブルクリックすると、すぐに更新します。"],
-    "lines.pets": ["相棒を選んでみて。", "ページの最後まで一緒に歩きますよ！"],
+    "lines.pets": ["相棒を選んでみて。", "選ぶと、画面のペットがすぐ替わるよ。"],
     "lines.walk": ["アプリではウィンドウの上やデスクトップを歩き回るよ。", "「おさんぽする」をオフにすると、その場でじっとしているね。"],
     "lines.download": ["macOS も Windows も無料です。", "最新バージョンは <em>{ver}</em>。ここから連れていってくださいね！"],
     "greets": ["こんにちは！", "呼びました？", "ここにいますよ！", "今日もがんばって。"],
@@ -2006,7 +2011,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s1": "ダウンロード中 {pct}%",
     "conn.s2": "確認中",
     "conn.s3": "ブラウザでログインしてください",
-    "say.picked": "{name}です！ご一緒しますね。",
+    "say.picked": "{name}だね！画面のペットが替わったよ。",
     "rel.latest": "最新",
     "rel.more": "GitHub でほか {n} 件を見る",
     "lines.alerts": ["セッションがあなたを待っていたら、お知らせしますね。"],
@@ -2045,8 +2050,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "pill.session": "Sesión",
     "pill.weekly": "Semanal",
     "pill.resetLine": "reinicio Sesión 3 h 43 min<span class=\"sep\"> · </span>Semanal 2 d 4 h",
+    "stage.hint": "Haz clic en la mascota · Doble clic para actualizar",
     "hero.stageAria": "Token Pet sobre una peana, rodeado por tres anillos con el uso de sesión, semanal y por modelo",
-    "stage.hint": "Arrastra para girar · Doble clic para actualizar",
     "prov.kicker": "Una píldora, todos tus proveedores",
     "tag.new": "Nuevo",
     "prov.h": "Claude Code.<br>Codex.<br>Y también Gemini.",
@@ -2098,7 +2103,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.note": "Pantalla de ejemplo · Desde esta página no se instala nada",
     "pets.kicker": "El amigo de hoy",
     "pets.h": "¿Quién te acompaña<br>en tu próxima sesión?",
-    "pets.p": "El gato viene integrado, y el perro, el zorro, el escorpión y el elefante vienen incluidos. Cambia de amigo desde el menú contextual de la app, o trae tu propio personaje con una carpeta compatible con pet.json y una hoja de sprites. Elige uno aquí y te acompañará hasta el final de la página.",
+    "pets.p": "El gato viene integrado, y el perro, el zorro, el escorpión y el elefante vienen incluidos. Cambia de amigo desde el menú contextual de la app, o trae tu propio personaje con una carpeta compatible con pet.json y una hoja de sprites. Elige uno aquí y la mascota del monitor cambia al instante.",
     "pet.cat": "Gato",
     "note.builtin": "Integrado",
     "pet.dog": "Perro",
@@ -2180,7 +2185,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "hero.detect": "Este equipo: {label} · ",
     "reset.in": "reinicio en {n} s",
     "reset.done": "Se acaba de reiniciar",
-    "pet.aria": "{name}: pulsa para saludar. Arrástralo para girarlo.",
+    "pet.aria": "{name}: pulsa para saludar.",
     "dl.detect": "Equipo detectado: {label}. El archivo adecuado está marcado con “Este equipo”.",
     "det.macUnknown": "macOS (no se pudo comprobar el chip; el DMG universal funciona en los dos)",
     "det.winArm": "Windows · ARM (solo hay compilación x64)",
@@ -2188,7 +2193,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "lines.providers": ["Con una basta, o con las tres.", "Cada IA tiene su línea en la píldora y se distingue por su logo."],
     "lines.usage": ["Los <em>números verdes</em> vienen directos del servidor.", "Sube Sesión por encima del 85%. ¡Me vas a <u>asustar</u>!"],
     "lines.reset": ["Cuando un límite se reinicie, daré un saltito para avisarte.", "Haz doble clic en mí para actualizar al momento."],
-    "lines.pets": ["Elige un amigo.", "¡Te acompañaremos hasta el final de la página!"],
+    "lines.pets": ["Elige un amigo.", "El que elijas aparece en la pantalla."],
     "lines.walk": ["En la app camino por tus ventanas y por el escritorio.", "Si desactivas «Pasear», me quedo donde estoy."],
     "lines.download": ["Es gratis en macOS y en Windows.", "La última versión es la <em>{ver}</em>. ¡Llévame desde aquí!"],
     "greets": ["¡Hola!", "¿Me llamabas?", "¡Aquí estoy!", "¡Ánimo hoy!"],
@@ -2206,7 +2211,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s1": "Descargando {pct}%",
     "conn.s2": "Verificando",
     "conn.s3": "Inicia sesión en el navegador",
-    "say.picked": "¡Soy {name}! Voy contigo.",
+    "say.picked": "¡{name}! La mascota de la pantalla ya cambió.",
     "rel.latest": "Última",
     "rel.more": "+{n} más en GitHub",
     "lines.alerts": ["Si una sesión te está esperando, yo te aviso."],
@@ -2279,6 +2284,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   // how the large sheets are laid out; assets/sprites/sprites.json, written with them, replaces this copy once it is read
   let HI = {cols: 8, rows: ["idle", "waving", "jumping", "failed", "waiting", "running"]};
   let pet = "cat", latestTag = ($("ver").textContent || "").trim() || "v1.4.1";
+  // the day the newest release in the list came out, for the printer on the desk
+  const latestDay = () => { const tm = document.querySelector("#relList time[datetime]"); return tm ? tm.getAttribute("datetime") : ""; };
   // a pet drawn as a background image; hi = the large sheet, placed in percent so it scales with its box
   // the small pets (the gallery, the three little demos) live far down the page: their sheets are fetched when that part comes near
   let sheetsOn = false; const smallSprites = [];
@@ -2392,7 +2399,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   // everything the page knows that the world draws
   function syncWorld(){
     if (!stage) return;
-    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag);
+    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag, latestDay());
     stage.setRoam(roaming); stage.setPetScale(+$("petSize").value / 100); paintReset();
     if (active){ applyRings(); stage.setMood(active.key === "usage" ? usageMood() : "idle"); }
   }
@@ -2700,7 +2707,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   const setVer = tag => { latestTag = tag; $("ver").textContent = tag; $("ver2").textContent = tag;
     document.querySelectorAll(".verx").forEach(el => { el.textContent = tag; });
     $("relnotes").href = $("verChip").href = "https://github.com/BrilliantTiger/token-pet/releases/tag/" + tag;
-    if (stage) stage.setVersion(tag); };
+    if (stage) stage.setVersion(tag, latestDay()); };
   // ── release notes: reading a release body (the same rules as ci/site_sync.py, and tested against it) ──
   // The body repeats the whole changelog; the part for this release is the bullets under the line "**vX.Y.Z**".
   function releaseNotes(body, tag){
