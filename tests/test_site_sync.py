@@ -22,6 +22,9 @@ What these hold:
   home date equals ``dateModified``; a wrong answer from the API leaves the files alone;
 * the page's own script — which reads the newest release in the browser until the sync commit
   lands — takes the same notes from the same body as the Python does (run under node);
+* the older releases are folded by the page's script and by nothing else: the list in the file is
+  whole, the button that unfolds it starts hidden and sits outside the block the sync rewrites,
+  and the style sheet and the script agree on how many stay open;
 * the workflow runs the site tests on the rewritten page before it pushes, pushes only the two
   files, and takes nothing from the event into a shell line.
 
@@ -314,6 +317,33 @@ class ThePageAsCommitted(unittest.TestCase):
         self.assertEqual(_node(page, "SoftwareApplication")["releaseNotes"], url)
         self.assertIn('<ol class="rel-list" id="relList">', block)
         self.assertGreaterEqual(block.count("<li>"), len(tags), "each release shows at least one note")
+
+    def test_older_releases_fold_only_when_the_page_script_asks(self):
+        """A crawler and a reader whose browser runs no script are given the whole list: the fold is
+        a class the page's script puts on the list, and the button that undoes it starts hidden."""
+        page = _page()
+        block = _block(page)
+        self.assertNotIn("relOlder", block)
+        self.assertNotRegex(block, r'class="[^"]*\bfold\b')
+        button = re.search(r'<button[^>]*id="relOlder"[^>]*>', page)
+        self.assertTrue(button, "the button that shows the older releases")
+        self.assertRegex(button.group(0), r"\shidden[\s>]")
+        self.assertIn('aria-controls="relList"', button.group(0))
+        self.assertGreater(button.start(), page.index("<!-- releases:end -->"), "outside what the sync rewrites")
+        css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", page, re.S))
+        hiding = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+                  if re.search(r"\.rel(?![\w-])", sel) and re.search(r"display\s*:\s*none", body)]
+        self.assertTrue(hiding, "the rule that folds the list")
+        for sel in hiding:
+            self.assertIn(".rel-list.fold", sel, "a release is hidden only under the class the script sets")
+        shown = int(re.search(r"\bREL_SHOW = (\d+)\b", page).group(1))
+        self.assertGreaterEqual(shown, 1)
+        self.assertIn(".rel-list.fold > .rel:nth-child(n+%d){display:none}" % (shown + 1), page)
+        self.assertIn(".rel-list.fold > .rel:nth-child(%d){" % shown, page)
+        labels = re.findall(r'"rel\.older":\s*"([^"]*)"', page)
+        self.assertEqual(len(labels), 4, "one label for each language")
+        for label in labels:
+            self.assertIn("{n}", label)
 
     def test_the_list_holds_nothing_but_what_the_script_writes(self):
         block = _block(_page())
