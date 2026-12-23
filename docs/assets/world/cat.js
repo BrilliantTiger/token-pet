@@ -292,7 +292,7 @@ export class Cat {
     this.whiskers.forEach(w => { w.w.rotation.z = w.s * (-0.08 + w.i * 0.2) + (R ? 0 : Math.sin(t * 2.1 + w.i) * 0.02) - w.s * sad * 0.25; });
     this.tag.rotation.z = (R ? 0 : Math.sin(t * 1.4) * 0.04) + sw * 0.3 * g; this.tag.rotation.x = Math.cos(ph) * 0.2 * g - air * 0.5;
     this.tail.update(t, R ? 0 : 1 + g * 1.4 + wave * 1.2, g * 0.6 + air * 1.1 + wave * 0.5 - sad * 0.5);
-    const glow = 0.12 + this.night * 0.9; this.mats.mint.emissiveIntensity = glow; this.mats.eye.emissiveIntensity = glow * 1.3;
+    const glow = 0.12 + this.night * 0.9; this.mats.mint.emissiveIntensity = 0.12 + this.night * 0.68; this.mats.eye.emissiveIntensity = glow * 1.3;
     this.mats.mint.color.setHex(COL.mint).lerp(_burn, this.burn || 0); this.mats.mint.emissive.copy(this.mats.mint.color);   // spending fast: its trim runs hot
   }
   dispose(){ this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const k in this.mats) this.mats[k].dispose(); this.grain.dispose(); }

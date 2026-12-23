@@ -227,11 +227,12 @@ export class Room {
     this.hemi.intensity = lerp(1.7, 0.3, night); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 72; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
     this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
-    this.envIntensity = lerp(0.6, 0.07, night); this.bg.copy(C.bgD).lerp(C.bgN, night);
-    // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's does
-    const W = this.walk, home = 2.42; let run = false;
+    this.envIntensity = lerp(0.6, 0.13, night); this.bg.copy(C.bgD).lerp(C.bgN, night);
+    // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
+    // does, and it may be sent to stand somewhere else along that edge (home), which it walks to as well
+    const W = this.walk, home = W.home == null ? 2.42 : W.home; let run = false;
     if (W.on){ if (W.pause > 0) W.pause -= dt; else { W.x += W.dir * dt * 0.8; run = true; if (Math.abs(W.x) > 2.5){ W.x = clamp(W.x, -2.5, 2.5); W.dir *= -1; W.pause = 0.9; } } }
-    else if (Math.abs(W.x - home) > 0.02){ W.dir = Math.sign(home - W.x); W.x += W.dir * Math.min(dt * 1.1, Math.abs(home - W.x)); run = true; }
+    else if (Math.abs(W.x - home) > 0.02){ if (W.snap) W.x = home; else { W.dir = Math.sign(home - W.x); W.x += W.dir * Math.min(dt * 1.1, Math.abs(home - W.x)); run = true; } }
     const n = run ? 8 : this.idleFrames; this.spriteT += dt; if (this.spriteT > (run ? 0.09 : 0.16)){ this.spriteT = 0; this.frame = (this.frame + 1) % n; } if (this.frame >= n) this.frame = 0;
     this.sheet.offset.set(this.frame / 8, run ? 0 : 5 / 6); const sp = this.screenPet; sp.position.x = W.x; sp.position.y = -1.2 + (W.k - 1) * 0.29; sp.scale.set((run ? W.dir : 1) * W.k, W.k, 1);
     this.screenPill.position.x = W.x - 0.12; this.screenPill.visible = !run;

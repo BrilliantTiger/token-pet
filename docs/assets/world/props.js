@@ -7,7 +7,7 @@ import {MAT, MONITOR} from './room.js';
 import {arcMaterial} from './rings.js';
 
 export const PAD = {x: -2.45, z: 1.0, turn: 0.04}, PUCK = {x: -6.6, z: 2.0, r: 1.45, h: 0.16}, CLOCK = {x: -9.45, z: -1.9, turn: 0.75}, SWITCH = {x: 6.4, z: 1.45, turn: -0.14},
-  SHELF = {x: 8.05, z: -0.9, turn: -0.12, h: 0.56}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.2, z: 2.75, w: 1.7, h: 0.8, d: 1.4, turn: -0.3};
+  SHELF = {x: 8.05, z: -0.9, turn: -0.12, h: 0.56}, CARD = {x: 4.1, z: -1.9, turn: -0.06}, BOX = {x: 9.35, z: 3.0, w: 1.7, h: 0.8, d: 1.4, turn: -0.32};
 export const PETS = ['cat', 'dog', 'fox', 'scorpion', 'elephant'];
 const PROVIDERS = [['claude', 'm-claude', '#D97757'], ['codex', 'm-openai', '#18160F'], ['gemini', 'm-gemini', '#3B7DF0']];
 const TERM_W = 2.62, TERM_H = 1.7;
@@ -196,7 +196,7 @@ export class Props {
       term.m.material.color.setScalar(damp(term.m.material.color.r, (any && !term.wantFront ? 0.55 : 1) * lerp(0.96, 0.84, night), 8, dt)); }
     for (const c of this.links){ const on = c.state === 4, want = on ? 1 : c.state === 1 ? c.pct / 100 * 0.9 : c.state > 1 ? 0.95 : 0; c.shown = damp(c.shown, want, 8, dt);
       c.lever.rotation.x = R ? (on ? -0.55 : 0.55) : damp(c.lever.rotation.x, on ? -0.55 : 0.55, 16, dt);
-      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.85, 1, w.connect || 0);   // brightest where the page is about them
+      const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0);   // brightest where the page is about them
       // once it is connected, something keeps arriving down the cable
       c.dot.visible = on && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * 0.42) % 1.6; const k = Math.min(1, c.u); c.curve.getPointAt(1 - k, c.dot.position); c.dot.position.y += 0.03; c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
     for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.up.position.y = 0.035 + s.lift * 0.1; s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = s.lift * 0.95; s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
