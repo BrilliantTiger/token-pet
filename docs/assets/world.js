@@ -33,6 +33,8 @@ export const MARKS = {
 // lies; wash: how much the side the words are on is lifted toward the page; rings: how the gauges are arranged; labels: the
 // gauges carry their names; night, lamp: the light; m: what differs when the world is the strip.
 // edge: how much further that side runs out into the page by the picture's own edge.
+// full, from: how far across the picture, counted from the words' side, the wash stays whole and where it is gone (0.2 and 0.6 if not given).
+// calm: by night, how much of what glows behind the words (the screen's dock, its pill) is taken down with it.
 export const SHOTS = {
   hero:      {az: -15, el: 9.5, fov: 29, frame: 5.0, wide: 6.2, lift: 2.0, look: [-1.42, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.6, edge: 0, t: {look: [-1.85, 0, -2.75], wide: 6.5, edge: 0.85},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
@@ -41,9 +43,9 @@ export const SHOTS = {
   reset:     {az: 26, el: 12, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
   alerts:    {az: -11, el: 6, fov: 25, frame: 4.5, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.58, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
   connect:   {az: -8, el: 20, fov: 27, frame: 2.5, wide: 3.4, lift: 0.55, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, t: {az: 2, wide: 3.0, look: [0.35, 0, -0.55]}, m: {frame: 2.5, wide: 3.5}},
-  pets:      {az: -22, el: 20, fov: 24, frame: 2.35, wide: 5.1, lift: 0.92, look: [2.25, 0, -1.05], k: 0.046, range: 1.3, wash: 0.74, t: {az: -27, look: [1.95, 0, -1.05], wide: 6.0}, m: {az: -14, frame: 2.4, wide: 5.8, lift: 0.86, look: [2.05, 0, -1.0]}},
+  pets:      {az: -22, el: 20, fov: 24, frame: 2.35, wide: 5.1, lift: 0.92, look: [2.25, 0, -1.05], k: 0.046, range: 1.3, wash: 0.74, full: 0.2, from: 0.6, calm: 0.85, t: {az: -27, look: [1.95, 0, -1.05], wide: 6.0, wash: 0.9, full: 0.4, from: 0.68}, m: {az: -14, frame: 2.4, wide: 5.8, lift: 0.86, look: [2.05, 0, -1.0]}},
   walk:      {az: 14, el: 16, fov: 31, frame: 2.3, wide: 3.9, lift: 0.6, look: [0, 0, -0.1], k: 0.04, range: 0.8, wash: 0.72, m: {frame: 2.4, wide: 3.6}},
-  releases:  {az: -6, el: 13, fov: 26, frame: 2.65, wide: 3.55, lift: 0.88, look: [0.9, 0, -0.55], k: 0.036, range: 0.95, wash: 0.84, m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55]}},
+  releases:  {az: -6, el: 13, fov: 26, frame: 2.65, wide: 3.55, lift: 0.88, look: [0.9, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.36, from: 0.62, calm: 0.85, m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55]}},
   download:  {az: -22, el: 17, fov: 28, frame: 2.6, wide: 3.2, lift: 0.75, look: [0, 0, 0.05], k: 0.032, range: 0.8, wash: 0.64, m: {frame: 2.5}},
 };
 export const DEV = {world: null};   // for looking at the world from a console while it is being made
@@ -280,8 +282,9 @@ class World {
     // everything else follows
     if (!this.stands && Math.abs(this.smooth - this.petsAt) < 2.5){ this.stands = true; this.props.loadStands(this.renderer); }   // the pets' drawings are fetched as their part comes near
     room.walk.on = ww > 0.86 && this.roam.on && !this.reduced; room.walk.k = lerp(1, this.petScale, sstep(0.5, 0.9, ww));
-    // where the page reads the release notes the camera stands by the screen's near corner: the pet on the screen has strolled to its far side
-    room.walk.home = (w.releases || 0) > 0.5 ? -1.9 : 2.42; room.walk.snap = this.reduced;
+    // in the strip, where the page reads the release notes, the camera stands by the screen's near corner: the pet on the screen has
+    // strolled to its far side (on a wide page that side is behind the words, so there it stays at home)
+    room.walk.home = this.strip && (w.releases || 0) > 0.5 ? -1.9 : 2.42; room.walk.snap = this.reduced;
     room.update(this.t, this.night, this.lamp, dt); this.scene.environmentIntensity = room.envIntensity;
     const shot = e < 0.5 ? a : b;
     this.rings.group.position.set(px, base, pz); this.rings.setMode(shot.rings || 'off'); this.rings.update(dt, this.t, this.night, Math.atan2(cam.position.x - px, cam.position.z - pz), this.reduced);
@@ -294,9 +297,9 @@ class World {
     let focus = lerp(dCat, dScr, mix('deep', 0)); focus = lerp(dScr, focus, sstep(0.25, 0.9, this.intro));
     if (this.term.w > 0 && this.term.i >= 0) focus = lerp(focus, this.props.termWorld(this.term.i, _v3).sub(P).dot(_v5), this.term.w);
     // the side of the picture the words are read on is lifted toward the page's colour, so the type keeps its contrast over the room
-    const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sd = lerp(side(fa), side(fb), cross), wash = Math.abs(sd) * mix('wash', 0.45) * lerp(1, 0.85, this.night), w0 = 0.2;   // less by night, when the page is dark already and the wood should keep its warmth
+    const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sd = lerp(side(fa), side(fb), cross), wash = Math.abs(sd) * mix('wash', 0.45) * lerp(1, 0.85, this.night), wf = mix('full', 0.2), wx = mix('from', 0.6);   // less by night, when the page is dark already and the wood should keep its warmth
     this.post.render(this.scene, cam, {bloom: this.glow ? lerp(0.3, 0.52, this.night) : 0, knee: lerp(1.15, 0.95, this.night), vignette: lerp(0.1, 0.3, this.night), grain: this.reduced ? 0 : 0.02, time: this.t,
-      fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, wash: sd < 0 ? [w0, 0.6, wash] : [1 - w0, 0.4, wash], edge: Math.abs(sd) * mix('edge', 0), foot: this.strip ? 1 : 0});
+      fade: Math.max(this.fade, this.blink), fadeColor: page, dof: {focus: Math.max(0.5, focus), range: mix('range', 0.8), k: mix('k', 0.03)}, wash: sd < 0 ? [wf, wx, wash] : [1 - wf, 1 - wx, wash], edge: Math.abs(sd) * mix('edge', 0), calm: Math.abs(sd) * mix('calm', 0) * this.night, foot: this.strip ? 1 : 0});
     this.govern(dt); this.first();
   }
   // the page's own pieces that follow the world: the button over the cat, its bubble, the app's pill under it, the gauge labels

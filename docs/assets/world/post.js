@@ -34,7 +34,7 @@ const LENS = `
       float m = smoothstep(radius - 0.5, radius + 0.5, r); acc += mix(acc / tot, s.rgb, m); sz += mix(sz / tot, r, m); tot += 1.0; radius += uStep / radius; }
     gl_FragColor = vec4(acc / tot, sz / tot); }`;
 const FINAL = `
-  uniform sampler2D tScene, tBloomA, tBloomB, tLens; uniform float uBloom, uVig, uGrain, uTime, uFade, uLens, uFoot, uEdge; uniform vec3 uFadeCol, uWash; uniform vec2 uLensTexel; varying vec2 vUv;
+  uniform sampler2D tScene, tBloomA, tBloomB, tLens; uniform float uBloom, uVig, uGrain, uTime, uFade, uLens, uFoot, uEdge, uCalm; uniform vec3 uFadeCol, uWash; uniform vec2 uLensTexel; varying vec2 vUv;
   // Khronos PBR Neutral: colours below the shoulder pass through untouched
   vec3 neutral(vec3 c){ const float s = 0.8 - 0.04, d = 0.15; float p = max(c.r, max(c.g, c.b)); if (p < s) return c;
     float e = 1.0 - s, n = 1.0 - e * e / (p + e - s); c *= n / p; float g = 1.0 - 1.0 / (d * (p - n) + 1.0); return mix(c, vec3(n), g); }
@@ -46,8 +46,9 @@ const FINAL = `
     c += (texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.9) * uBloom;
     c = neutral(c);
     vec2 q = vUv - 0.5; c *= 1.0 - uVig * smoothstep(0.35, 0.95, length(q * vec2(1.0, 0.85)));
-    float ws = clamp((vUv.x - uWash.y) / (uWash.x - uWash.y), 0.0, 1.0), wa = uWash.z * ws * ws * (3.0 - 2.0 * ws);
+    float ws = clamp((vUv.x - uWash.y) / (uWash.x - uWash.y), 0.0, 1.0), wr = ws * ws * (3.0 - 2.0 * ws), wa = uWash.z * wr;
     float we = clamp((vUv.x - uWash.x) / (step(0.5, uWash.x) - uWash.x), 0.0, 1.0); wa += (1.0 - wa) * uEdge * we * we * (3.0 - 2.0 * we);
+    float lp = sqrt(dot(uFadeCol, vec3(0.2126, 0.7152, 0.0722))), lc = sqrt(dot(c, vec3(0.2126, 0.7152, 0.0722))); wa += (1.0 - wa) * uCalm * wr * smoothstep(0.1, 0.45, lc - lp);
     c = mix(c, uFadeCol, wa);
     float ft = clamp(1.0 - vUv.y / 0.17, 0.0, 1.0); c = mix(c, uFadeCol, uFoot * ft * ft * (3.0 - 2.0 * ft));
     c = mix(c, uFadeCol, uFade);
@@ -77,7 +78,7 @@ export class Post {
     this.mLensIn = mat(LENS_IN, {tSrc: {value: null}, tDepth: {value: null}, uTexel: {value: new THREE.Vector2()}, uNear: {value: 0.1}, uFar: {value: 100}, uFocus: {value: 5}, uRange: {value: 0.5}, uK: {value: 0}, uMax: {value: 12}});
     this.mLens = mat('#define TAPS ' + this.taps + '\n' + LENS, {tSrc: {value: null}, uTexel: {value: new THREE.Vector2()}, uStep: {value: 1.5}});
     this.mFinal = mat(FINAL, {tScene: {value: null}, tBloomA: {value: null}, tBloomB: {value: null}, tLens: {value: null}, uLens: {value: 0}, uLensTexel: {value: new THREE.Vector2()}, uBloom: {value: 0.5}, uVig: {value: 0.12},
-      uGrain: {value: 0.018}, uTime: {value: 0}, uFade: {value: 0}, uFadeCol: {value: new THREE.Color(0xF1EDE4)}, uWash: {value: new THREE.Vector3(0.2, 0.6, 0)}, uEdge: {value: 0}, uFoot: {value: 0}});
+      uGrain: {value: 0.018}, uTime: {value: 0}, uFade: {value: 0}, uFadeCol: {value: new THREE.Color(0xF1EDE4)}, uWash: {value: new THREE.Vector3(0.2, 0.6, 0)}, uEdge: {value: 0}, uCalm: {value: 0}, uFoot: {value: 0}});
     this.w = 4; this.h = 4;
   }
   setSize(w, h){
@@ -112,8 +113,9 @@ export class Post {
     f.uBloom.value = bloom ? p.bloom : 0; f.uVig.value = p.vignette; f.uGrain.value = p.grain; f.uTime.value = p.time; f.uFade.value = p.fade || 0;
     if (p.fadeColor) f.uFadeCol.value.copy(p.fadeColor);
     // wash: [where across the picture it is full, where it has gone, how much]; edge: how much more of the page there is by the
-    // time the picture's own edge is reached on that side; foot: the lower edge runs out into the page
-    if (p.wash) f.uWash.value.set(p.wash[0], p.wash[1], p.wash[2]); else f.uWash.value.z = 0; f.uEdge.value = p.wash ? p.edge || 0 : 0; f.uFoot.value = p.foot || 0;
+    // time the picture's own edge is reached on that side; calm: how much of what is brighter than the page (a lit screen by
+    // night) is taken down under the wash; foot: the lower edge runs out into the page
+    if (p.wash) f.uWash.value.set(p.wash[0], p.wash[1], p.wash[2]); else f.uWash.value.z = 0; f.uEdge.value = p.wash ? p.edge || 0 : 0; f.uCalm.value = p.wash ? p.calm || 0 : 0; f.uFoot.value = p.foot || 0;
     this.pass(this.mFinal, null);
   }
   dispose(){ for (const t of [this.scene, this.a1, this.a2, this.b1, this.b2, this.l1, this.l2]) if (t) t.dispose(); if (this.scene.depthTexture) this.scene.depthTexture.dispose();
