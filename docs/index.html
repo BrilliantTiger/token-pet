@@ -642,6 +642,12 @@ html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets
 .chiprow.nudge{animation:nudge .9s var(--ease)}
 @keyframes nudge{30%{transform:translateY(-3px);box-shadow:0 0 0 1px var(--ink) inset, 0 0 0 4px rgba(23,179,131,.38)}}
 @media (prefers-reduced-motion: reduce){ .chiprow.nudge{animation:none} }
+/* the release the printer's slip is of, when the printer is pressed: its number steps out once */
+.rel.nudge .rel-meta{animation:relNudge .9s var(--ease)}
+@keyframes relNudge{30%{transform:translateX(7px)}}
+.rel.nudge .rel-tag{animation:relTag .9s var(--ease)}
+@keyframes relTag{30%{color:var(--accent)}}
+@media (prefers-reduced-motion: reduce){ .rel.nudge .rel-meta,.rel.nudge .rel-tag{animation:none} }
 .plat ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .plat li{position:relative;padding-left:14px}
 .plat li::before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:currentColor}
@@ -1849,6 +1855,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s2": "Verifying",
     "conn.s3": "Sign in in your browser",
     "say.picked": "{name} it is. The pet on the screen just changed.",
+    "say.touch": "Tap me. Swipe sideways and I spin.",
     "rel.latest": "Latest",
     "rel.more": "+{n} more on GitHub",
     "lines.alerts": ["When a session is waiting for you, I’ll say so."],
@@ -2052,6 +2059,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s2": "확인 중",
     "conn.s3": "브라우저에서 로그인하세요",
     "say.picked": "{name}, 좋아! 모니터 속 펫이 바뀌었어.",
+    "say.touch": "나를 톡 눌러 봐. 옆으로 밀면 돌아.",
     "rel.latest": "최신",
     "rel.more": "GitHub에서 {n}개 더 보기",
     "lines.alerts": ["세션이 너를 기다리면 내가 말해 줄게."],
@@ -2255,6 +2263,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s2": "確認中",
     "conn.s3": "ブラウザでログインしてください",
     "say.picked": "{name}だね！画面のペットが替わったよ。",
+    "say.touch": "タップしてみて。横にスワイプすると回るよ。",
     "rel.latest": "最新",
     "rel.more": "GitHub でほか {n} 件を見る",
     "lines.alerts": ["セッションがあなたを待っていたら、お知らせしますね。"],
@@ -2458,6 +2467,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "conn.s2": "Verificando",
     "conn.s3": "Inicia sesión en el navegador",
     "say.picked": "¡{name}! La mascota de la pantalla ya cambió.",
+    "say.touch": "Tócame. Desliza de lado y giro.",
     "rel.latest": "Última",
     "rel.more": "+{n} más en GitHub",
     "lines.alerts": ["Si una sesión te está esperando, yo te aviso."],
@@ -2626,7 +2636,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       if (!active || active.key !== key || bubbleAct || spoke[key]) return;
       if (key === "hero" && helloDue){ helloWaits = speak; return; }   // in the opening the pet's first line waits until the room's pet has turned round and waves
       if (key === "download" && stage && !REDUCED && !stage.boxDown()){ setTimeout(speak, 240); return; }   // the last line is about the box: it waits until the box is there
-      spoke[key] = true; rigPlay("waving"); say(() => L("lines." + key, {ver: latestTag}));
+      spoke[key] = true; rigPlay("waving"); say(() => { const ls = L("lines." + key, {ver: latestTag}); return key === "hero" && stage && matchMedia("(hover: none)").matches ? ls.concat(t("say.touch")) : ls; });   // a finger has no pointer to find the pet with: it says so itself
     };
     if (key !== "alerts" && !spoke[key] && I18N.en["lines." + key]) setTimeout(speak, key === "hero" ? 1500 : 750);   // at the alerts the bubble is the demo's own
     else if (key === "download") setTimeout(() => { if (active && active.key === key) rigPlay("waving"); }, 600);
@@ -2700,7 +2710,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
           term: i => { if (terms[i]) pressTerm(terms[i]); }, pet: key => { setPet(key); GA.send("pet_select", {pet: key, placement: "world"}); },
           // the clock on the desk starts the count again, as a double press on the pet does; the box points at the download it stands for
           clock: () => { if (active && active.key === "reset") runReset(true); },
-          box: () => { const row = document.querySelector(".chiprow.mine"); if (!row) return; row.classList.remove("nudge"); void row.offsetWidth; row.classList.add("nudge"); },
+          box: () => { const row = document.querySelector(".chiprow.mine"); if (row) pointAt(row); },
+          // and the printer at the release whose slip is out of it
+          printer: () => { if (relOut && relOut.isConnected && relOut.offsetParent) pointAt(relOut); },
           // a switch on the desk does what its row in the window does: on, it connects that AI; off, it lets it go
           link: key => { const row = AI.find(r => r.dataset.ai === key); if (!row || aiBusy) return; const box = row.querySelector("input");
             if (aiState[key] === 4){ aiState[key] = 0; box.checked = false; paintAI(); } else { box.checked = true; aiBusy = true; aiInstall([key]); } }}});
@@ -2711,6 +2723,13 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     stage.setSlots(SLOTS.map(s => ({key: s.key, el: s.el, pill: s.pill})));
     syncWorld();
   }
+
+  // What a thing on the desk points at in the words (the box at this computer's download, the printer at the release on its slip):
+  // it is brought into the window if it is out of it, clear of the header (in the strip, of the picture), and it stirs once.
+  function pointAt(el){ const r = el.getBoundingClientRect(), s3 = $("stage3d"), top = (matchMedia("(max-width: 820px)").matches && s3 ? s3.getBoundingClientRect().bottom : 64) + 12, bot = innerHeight - 12;
+    const d = r.height <= bot - top ? (r.top < top ? r.top - top : r.bottom > bot ? r.bottom - bot : 0) : (r.bottom < top + 40 || r.top > bot - 40 ? r.top - top : 0);
+    if (d) scrollBy({top: d, behavior: REDUCED ? "instant" : "smooth"});
+    el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge"); }
 
   // a press says hi, a double press jumps and "refreshes", a sideways drag spins the stand (the stage does that part)
   { let down = null, lastTap = 0;
@@ -3042,10 +3061,19 @@ previews("#provToggles .tog", "provider", el => el.dataset.prov); previews("#aiW
   if (relOlder) relOlder.addEventListener("click", e => { relOpen = true; foldReleases(); const li = relList.querySelectorAll(".rel")[REL_SHOW], a = li && li.querySelector(".rel-tag"); if (a && e.detail === 0) a.focus({preventScroll: true}); if (stage) stage.wake(); });   // a key press goes on into what was opened; a pointer has no focus to carry there
   // the printer on the desk prints the release that is being read: the one that lies across the reading line (a little above the
   // middle of the window; lower where the picture is a strip along the top and the words run under it)
-  let relWatch = null, relLine = "", relT = 0;
+  // A release the pointer is moved onto, or one whose link has the keyboard's focus, is printed at once: that one is being read. The
+  // reading line has it back when the page is scrolled on or the pointer leaves the list. (relAt: the one across the line;
+  // relOver: the one pointed at; relOut: the one whose slip is out.)
+  let relWatch = null, relLine = "", relT = 0, relAt = null, relOver = null, relKey = false, relOut = null;
+  const slipOf = li => { if (!li || !stage || !stage.setSlip) return; relOut = li; const tm = li.querySelector("time[datetime]"); stage.setSlip(li.dataset.tag, tm ? tm.getAttribute("datetime") : ""); };
+  const relPoint = (li, key) => { if (li === relOver) return; relOver = li; relKey = !!li && key; slipOf(li || relAt); };
+  if (relList){ relList.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !relKey) relPoint(e.target.closest(".rel"), false); }, {passive: true});
+    relList.addEventListener("pointerleave", () => { if (!relKey) relPoint(null, false); });
+    relList.addEventListener("focusin", e => relPoint(e.target.closest(".rel"), true)); relList.addEventListener("focusout", e => { if (!relList.contains(e.relatedTarget)){ relKey = false; relPoint(null, false); } });
+    addEventListener("scroll", () => { if (relOver && !relKey) relPoint(null, false); }, {passive: true}); }
   function watchRels(){ if (!relList) return; const line = matchMedia("(max-width: 820px)").matches ? "-62% 0px -38% 0px" : "-45% 0px -55% 0px";
     if (relWatch) relWatch.disconnect();
-    if (!relWatch || line !== relLine){ relLine = line; relWatch = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && stage && stage.setSlip){ const tm = e.target.querySelector("time[datetime]"); stage.setSlip(e.target.dataset.tag, tm ? tm.getAttribute("datetime") : ""); } }, {rootMargin: line}); }
+    if (!relWatch || line !== relLine){ relLine = line; relWatch = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting){ relAt = e.target; if (!relOver) slipOf(relAt); } }, {rootMargin: line}); }
     relList.querySelectorAll(".rel").forEach(li => relWatch.observe(li)); }
   watchRels(); addEventListener("resize", () => { clearTimeout(relT); relT = setTimeout(watchRels, 300); });
   const REL_PAGE = 8;
