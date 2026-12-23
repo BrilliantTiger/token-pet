@@ -60,8 +60,9 @@ export class Props {
     // the pets' step is cut from the desk's own oak, one board of it; the box is corrugated board, whose flutes show through
     // its liner as faint bands and whose paper has fibres in it
     const grain = t => { const c = t.clone(); c.repeat.set(1 / 10.5, 0.1); c.offset.set(0.31, 0.3905); c.needsUpdate = true; return c; };
-    const board = (relief, turn) => { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      const t = drawn(256, 256, (g, w, h) => { g.fillStyle = relief ? '#808080' : '#C59F72'; g.fillRect(0, 0, w, h);
+    const board = (relief, turn) => {
+      const t = drawn(256, 256, (g, w, h) => { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;   // the same fibres each time it is drawn
+        g.fillStyle = relief ? '#808080' : '#C59F72'; g.fillRect(0, 0, w, h);
         for (let x = 0; x < w; x++){ const k = Math.sin(x / w * 16 * TAU); g.fillStyle = relief ? 'rgba(' + (k > 0 ? '255,255,255,' : '0,0,0,') + (Math.abs(k) * 0.16).toFixed(3) + ')' : 'rgba(255,238,208,' + (Math.max(0, k) * 0.05).toFixed(3) + ')'; g.fillRect(x, 0, 1, h); }
         for (let i = 0; i < 900; i++){ const x = R() * w, y = R() * h, l = 2 + R() * 9, a = R() * TAU, pale = R() < 0.5; g.strokeStyle = relief ? 'rgba(' + (pale ? '255,255,255,' : '0,0,0,') + '0.1)' : pale ? 'rgba(250,232,200,' + (0.05 + R() * 0.12).toFixed(3) + ')' : 'rgba(96,66,34,' + (0.05 + R() * 0.1).toFixed(3) + ')';
           g.lineWidth = 0.6 + R() * 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }, relief ? {srgb: false, aniso: 4} : {aniso: 8});
