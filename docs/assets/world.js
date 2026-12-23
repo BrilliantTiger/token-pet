@@ -42,11 +42,11 @@ export const SHOTS = {
   usage:     {az: 20, el: 69, fov: 32, frame: 3.15, wide: 3.4, lift: 0.2, look: [0.35, 0, 0.58], k: 0.02, range: 1.4, wash: 0.65, rings: 'dial', labels: true, bubble: 'over', lamp: 0.5, t: {az: 26, look: [0.5, 0, 0.82], wide: 3.1}, m: {az: 14, el: 68, frame: 3.9, wide: 4.1, look: [0.2, 0, -0.35]}},
   reset:     {az: 26, el: 12, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, look: [-0.85, 0, -0.35], night: 1, lamp: 1, k: 0.036, range: 0.9, wash: 0.62, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
   alerts:    {az: -11, el: 6, fov: 25, frame: 4.5, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.58, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2}, m: {frame: 4.4, wide: 6.6, lift: 2.6}},
-  connect:   {az: -8, el: 20, fov: 27, frame: 2.5, wide: 3.4, lift: 0.55, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, t: {az: 2, wide: 3.0, look: [0.35, 0, -0.55], full: 0.38, from: 0.62}, m: {frame: 2.5, wide: 3.5}},
+  connect:   {az: -8, el: 13, fov: 27, frame: 2.15, wide: 3.4, lift: 0.62, look: [0.65, 0, -0.55], k: 0.038, range: 0.9, wash: 0.9, full: 0.2, from: 0.6, t: {az: 2, wide: 3.0, look: [0.35, 0, -0.55], full: 0.38, from: 0.62}, m: {el: 20, frame: 2.5, wide: 3.5, lift: 0.55}},
   pets:      {az: -22, el: 20, fov: 24, frame: 2.35, wide: 5.1, lift: 0.92, look: [2.25, 0, -1.05], k: 0.046, range: 1.3, wash: 0.84, full: 0.32, from: 0.62, calm: 0.85, t: {az: -27, look: [1.95, 0, -1.05], wide: 6.0, wash: 0.9, full: 0.4, from: 0.68}, m: {az: -14, frame: 2.4, wide: 5.8, lift: 0.86, look: [2.05, 0, -1.0]}},
-  walk:      {az: 14, el: 16, fov: 31, frame: 2.3, wide: 3.9, lift: 0.6, look: [0, 0, -0.1], k: 0.04, range: 0.8, wash: 0.72, m: {frame: 2.4, wide: 3.6}},
+  walk:      {az: 28, el: 32, fov: 30, frame: 3.0, wide: 4.4, lift: 0.4, look: [0, 0, -0.1], k: 0.03, range: 1.1, wash: 0.72, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, k: 0.04, range: 0.8}},
   releases:  {az: -6, el: 13, fov: 26, frame: 2.65, wide: 3.55, lift: 0.88, look: [0.9, 0, -0.55], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.64, calm: 0.85, m: {az: -30, el: 30, frame: 2.25, wide: 3.15, lift: 0.64, look: [1.15, 0, -0.55], bubble: 'none'}},
-  download:  {az: -22, el: 17, fov: 28, frame: 2.6, wide: 3.2, lift: 0.75, look: [0, 0, 0.05], k: 0.032, range: 0.8, wash: 0.64, full: 0.2, from: 0.6, calm: 0, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {frame: 2.5}},
+  download:  {az: -22, el: 12, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0, 0, 0.05], k: 0.032, range: 0.8, wash: 0.64, full: 0.2, from: 0.6, calm: 0, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
@@ -88,7 +88,8 @@ class World {
     this.on(window, 'scroll', () => { this.read(); }, {passive: true});
     this.on(window, 'resize', () => { this.resize(); this.measure(); this.read(); }, {passive: true});
     this.on(window, 'pointermove', e => { if (e.pointerType === 'touch') return; const x = e.clientX - this.cx0, y = e.clientY - this.cy0;
-      this.pointer.set(clamp(x / this.W, 0, 1) * 2 - 1, -(clamp(y / this.H, 0, 1) * 2 - 1)); this.px = x; this.py = y; this.hoverAt = e.target; }, {passive: true});
+      this.pointer.set(clamp(x / this.W, 0, 1) * 2 - 1, -(clamp(y / this.H, 0, 1) * 2 - 1)); this.px = x; this.py = y; this.hoverAt = e.target; if (this.reduced && this.fine && this.started && this.hoverCheck()) this.dirty = true; }, {passive: true});
+    this.on(document.documentElement, 'pointerleave', () => { this.px = null; if (this.props && this.props.hover){ this.props.hover = null; this.dirty = true; } document.documentElement.classList.remove('world-press'); });
     this.on(window, 'click', e => this.click(e));
     this.on(document, 'visibilitychange', () => { this.clock.getDelta(); this.dirty = true; this.grace = 40; });
     this.on(canvas, 'webglcontextlost', e => { e.preventDefault(); this.fail(); });
@@ -277,7 +278,8 @@ class World {
     // screen, the other way round)
     const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = here.mark.watch ? !turn : turn;
     const spot = opening ? room.screen.getWorldPosition(_v4) : !moving && !walking && there && this.intro > 0.9 ? this.props.spot(here.key, _v4) : null;
-    cat.lookAt(spot || P); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night;
+    const hs = !moving && !walking && this.intro > 0.9 ? this.props.hoverSpot(_v4) : null;   // and at once at what the pointer is over, if that can be pressed
+    cat.lookAt(hs || spot || P); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night;
     this.burn = damp(this.burn, this.wantBurn ? 1 : 0, 5, dt); cat.burn = this.burn; cat.update(dt, cam);
     // everything else follows
     if (!this.stands && Math.abs(this.smooth - this.petsAt) < 2.5){ this.stands = true; this.props.loadStands(this.renderer); }   // the pets' drawings are fetched as their part comes near
@@ -359,9 +361,11 @@ class World {
       else if (this.strip && sl.capBy){ sl.capBy = false; sl.cap.classList.remove('by'); sl.cap.style.transform = ''; } }
     const rest = !moving && Math.abs(this.smooth - this.active) < 0.06; if (rest !== this.rest){ this.rest = rest; document.documentElement.classList.toggle('world-rest', rest); }
     // a hand over what can be pressed in the world
-    if (this.fine && this.px != null && (this.frames & 3) === 0){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
-      document.documentElement.classList.toggle('world-press', !over && !!this.pick(this.px, this.py)); }
+    if (this.fine && this.px != null && (this.frames & 3) === 0) this.hoverCheck();
   }
+  // what the pointer is over, if it can be pressed: the hand, and the thing itself answers. True when that has changed.
+  hoverCheck(){ const over = this.hoverAt && this.hoverAt.closest && this.hoverAt.closest('a,button,input,select,label,summary,[role="button"],[data-ui]');
+    const hit = over || this.px == null ? null : this.pick(this.px, this.py), changed = hit !== (this.props.hover || null); document.documentElement.classList.toggle('world-press', !!hit); this.props.hover = hit; return changed; }
   dropFloor(){ if (this.floorCss && this.o.onFloor){ this.floorCss = ''; this.o.onFloor(''); } }   // the page goes back to its own background
   hideOverlay(){ const ov = this.o.overlay || {}; if (ov.hit) ov.hit.style.visibility = 'hidden'; if (ov.bubble) ov.bubble.classList.add('away');
     for (const el of ov.labels || []) if (el) el.classList.remove('on'); for (const s of this.slots) if (s.pill){ s.pill.classList.remove('on'); s.pillOn = false; } }

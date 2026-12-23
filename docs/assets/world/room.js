@@ -70,6 +70,7 @@ function environment(renderer){
   const box = (x, y, z, sx, sy, sz, r, g, b) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(r, g, b), side: THREE.DoubleSide})); m.position.set(x, y, z); m.scale.set(sx, sy, sz); s.add(m); all.push(m.material); };
   box(0, 0, 0, 60, 60, 60, 0.34, 0.32, 0.29); box(-28, 6, 6, 0.4, 20, 22, 6.4, 6.7, 7.2); box(0, 28, 0, 56, 0.4, 56, 1.25, 1.2, 1.1);
   box(0, -14, 0, 56, 0.4, 56, 0.62, 0.47, 0.33); box(28, 2, -4, 0.4, 16, 24, 0.9, 0.78, 0.66); box(0, 6, -28, 40, 20, 0.4, 0.8, 0.76, 0.7);
+  box(25, 11, -17, 0.4, 13, 5, 7.6, 6.6, 5.4);   // a narrow bright strip behind and to the right: what is polished (metal, glaze, acrylic) catches it as a line
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.04); pm.dispose(); geo.dispose(); for (const m of all) m.dispose(); return rt;
 }
 // The desktop on the screen: an editor, a terminal, a dock. The pet and its pill are laid over it by whoever runs the screen.
@@ -100,7 +101,7 @@ export function drawDesktop(g, w, h, bare = true, dark = false){
 }
 
 const _m4 = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3();
-const C = {skyD: new THREE.Color(0xEEF3FF), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xDCC09A), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE6C2), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09)};
+const C = {skyD: new THREE.Color(0xEEF3FF), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xDCC09A), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE6C2), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09), rimD: new THREE.Color(0xFFE2C4), rimN: new THREE.Color(0x8FA8FF)};
 
 export class Room {
   constructor(renderer, q, {base = 'assets/sprites/', bare = true, meta = null} = {}){
@@ -112,17 +113,19 @@ export class Room {
     const shade = (w, d, r, soft, a, x, y, z) => { const m = contact(w, d, r, soft, a); m.position.set(x, y + 0.006, z); g.add(m); return m; };
     const wood = oak(q), plaster = speckle(5200, 2.4, false), fibre = speckle(4200, 1.6, true); plaster.repeat.set(44, 17); fibre.repeat.set(16, 6.5);
     const screenTex = this.screenTex = drawn(1536, 892, (gx, w, h) => drawDesktop(gx, w, h, bare), {aniso: 8}), screenDark = this.screenDark = drawn(1536, 892, (gx, w, h) => drawDesktop(gx, w, h, bare, true), {aniso: 8});
+    // three kinds of surface, so that the light has something to tell apart: what is dull (paper, felt, kraft, plaster), what is
+    // moulded and satin (the cream plastics, under a thin coat), and what shines (metal, glaze, glass, acrylic)
     const M = this.mats = {
       oak: std({map: wood.map, bumpMap: wood.bump, bumpScale: 1.4, roughness: 0.5}), leg: std({color: 0x6E5238, roughness: 0.7}), back: std({color: 0x4E3B29, roughness: 0.8}), floor: std({color: 0x7A5C42, roughness: 0.85}),
       wall: std({color: 0xF4EFE5, roughness: 0.96, bumpMap: plaster, bumpScale: 0.6}),
       felt: phys({color: 0x3F5E4E, roughness: 1, bumpMap: fibre, bumpScale: 1.6, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x9DBBA8)}),
       alu: std({color: 0xD2D3D2, roughness: 0.32, metalness: 1}), graphite: std({color: 0x1F2023, roughness: 0.46, metalness: 0.15}),
       screen: new THREE.MeshBasicMaterial({map: screenTex, toneMapped: false}),
-      cream: std({color: 0xEDE6D6, roughness: 0.6}), mouse: std({color: 0xDDD5C5, roughness: 0.42}), kcase: std({color: 0xE4DCCA, roughness: 0.55}), keycap: std({color: 0xffffff, roughness: 0.68}),
+      cream: phys({color: 0xEDE6D6, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.32}), mouse: phys({color: 0xDDD5C5, roughness: 0.4, clearcoat: 0.45, clearcoatRoughness: 0.22}), kcase: phys({color: 0xE4DCCA, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3}), keycap: std({color: 0xffffff, roughness: 0.68}),
       brass: std({color: 0xC09A5E, roughness: 0.28, metalness: 1}), enamel: phys({color: 0x1D4A3A, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2}),
       lampIn: std({color: 0xF4EEE2, roughness: 0.7, side: THREE.BackSide, emissive: 0xFFC98A, emissiveIntensity: 0}), bulb: std({color: 0xFFF3DD, roughness: 0.4, emissive: 0xFFD9A8, emissiveIntensity: 0}),
       coral: phys({color: 0xE2674A, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12}), coffee: std({color: 0x24160C, roughness: 0.18}),
-      pot: std({color: 0xF0E9DB, roughness: 0.46}), soil: std({color: 0x2A211A, roughness: 1}), leaf: std({vertexColors: true, roughness: 0.5, side: THREE.DoubleSide}),
+      pot: phys({color: 0xF0E9DB, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.14}), soil: std({color: 0x2A211A, roughness: 1}), leaf: std({vertexColors: true, roughness: 0.5, side: THREE.DoubleSide}),
       paper: std({color: 0xF6F1E6, roughness: 0.92}), bookA: std({color: 0x1F5C46, roughness: 0.8}), bookB: std({color: 0xD9CBB0, roughness: 0.85}), bookC: std({color: 0x2B2C2F, roughness: 0.8}),
     };
     // the desk, what holds it up, the wall behind and the floor far below
@@ -182,7 +185,7 @@ export class Room {
       const blade = new THREE.BufferGeometry(); blade.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); blade.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); blade.setIndex(idx); blade.computeVertexNormals();
       const R = rng(41), blades = new THREE.InstancedMesh(blade, M.leaf, 13), o = new THREE.Object3D(); blades.castShadow = true; blades.receiveShadow = true;
       for (let i = 0; i < 13; i++){ const a = i / 13 * TAU + R() * 0.5, rr = 0.1 + R() * 0.38; o.position.set(Math.cos(a) * rr, 1.02, Math.sin(a) * rr); o.rotation.set(0, 0, 0); o.rotateY(-a + Math.PI / 2 + (R() - 0.5)); o.rotateX(0.04 + R() * 0.2); o.scale.setScalar(0.62 + R() * 0.62); o.updateMatrix(); blades.setMatrixAt(i, o.matrix); }
-      pl.add(blades); shade(1.3, 1.3, 0.65, 0.5, 0.55, 8.6, 0.9, -2.45); }
+      pl.add(blades); this.blades = blades; shade(1.3, 1.3, 0.65, 0.5, 0.55, 8.6, 0.9, -2.45); }
     // three books under the plant, squared up by someone tidy
     { const bk = grp(g, 8.7, 0, -2.55); bk.rotation.y = 0.1; let y = 0;
       [[2.6, 0.34, 1.85, M.bookA, 0], [2.35, 0.26, 1.7, M.bookB, -0.07], [2.1, 0.3, 1.5, M.bookC, 0.09]].forEach(([w, h, d, m, turn]) => { const b = grp(bk, 0, y, 0); b.rotation.y = turn;
@@ -200,6 +203,9 @@ export class Room {
     lamp.castShadow = q.tier > 0; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = 0.4; lamp.shadow.camera.far = 14; lamp.shadow.bias = -0.001; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.autoUpdate = false;
     g.updateMatrixWorld(true); this.lampHead.getWorldPosition(lamp.position); lamp.position.y -= 0.05;
     const glow = this.glow = new THREE.PointLight(0xCFE0FF, 0.5, 11, 2); glow.position.set(MONITOR.x, MONITOR.y, MONITOR.z + 1.3); g.add(glow);
+    // a low light from behind and to the right, as from a second window: it draws the far edge of whatever stands on the desk, the
+    // black cat most of all. It casts no shadow and hardly reaches what lies flat.
+    const rim = this.rim = new THREE.DirectionalLight(0xFFE2C4, 1); rim.position.set(13, 5.2, -9.5); rim.target.position.set(1.5, 0.6, 0.6); g.add(rim, rim.target);
     this.frame = 0; this.spriteT = 0;
   }
   // what the cat stands on at a point of the desk: the mat, the keys, anything a part of the page has put down
@@ -226,8 +232,9 @@ export class Room {
     this.sun.intensity = lerp(3.9, 1.1, night); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
     this.hemi.intensity = lerp(1.7, 0.3, night); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 72; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
-    this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
+    this.rim.intensity = lerp(1.05, 0.5, night); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
     this.envIntensity = lerp(0.6, 0.13, night); this.bg.copy(C.bgD).lerp(C.bgN, night);
+    this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
     // does, and it may be sent to stand somewhere else along that edge (home), which it walks to as well
     const W = this.walk, home = W.home == null ? 2.42 : W.home; let run = false;
