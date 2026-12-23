@@ -117,7 +117,7 @@ export class Props {
         const lane = (px, pz) => new THREE.Vector3(px, 0.036, pz);
         const curve = new THREE.CatmullRomCurve3([p0, p1, lane(5.9 + i * 0.34, 0.16 + i * 0.07), lane(5.88 + i * 0.1, -0.02), lane(5.84 + i * 0.085, -0.5), lane(5.8 + i * 0.085, -1.02 - i * 0.07), lane(5.3 - i * 0.05, -1.3 - i * 0.12), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), new THREE.Vector3(2.3, 0.036, -2.2 - i * 0.1), new THREE.Vector3(1.45, 0.2, -2.95)], false, 'catmullrom', 0.5);
         add(g, new THREE.TubeGeometry(curve, 120, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         const press = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); press.position.set(0, 0.26, -0.02); press.renderOrder = -1; s.add(press);   // the lever is thin: this is what the pointer finds
         press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
         return {key, lever, ring, track, curve, dot, state: 0, pct: 0, shown: 0, hov: 0, held: false, u: i * 0.33}; }); this.linkBusy = false; }
@@ -131,7 +131,7 @@ export class Props {
       const glowG = new THREE.PlaneGeometry(0.6, 0.68), glowM = this.standGlow = new THREE.MeshBasicMaterial({map: drawn(96, 128, (gx, w, h) => { roundRect(gx, 3, 3, w - 6, h - 6, 13); gx.clip(); const lg = gx.createLinearGradient(0, h, 0, 0); lg.addColorStop(0, 'rgba(196,255,232,.95)'); lg.addColorStop(0.4, 'rgba(196,255,232,.32)'); lg.addColorStop(0.85, 'rgba(196,255,232,.05)'); lg.addColorStop(1, 'rgba(196,255,232,0)'); gx.fillStyle = lg; gx.fillRect(0, 0, w, h); }), transparent: true, opacity: 0, depthWrite: false, toneMapped: false});
       this.stands = PETS.map((key, i) => { const back = i % 2 === 0, s = grp(sh, (i - 2) * SHELF.gap / 2, back ? SHELF.h2 : SHELF.h, back ? -D / 4 : D / 4); add(s, foot, M.acrylic, 0, 0.018, 0).castShadow = false; const up = grp(s, 0, 0.035, 0), pl = add(up, plate, M.acrylic, 0, 0.38, 0); pl.castShadow = false; up.scale.setScalar(SHELF.s);
         const art = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.65), std({roughness: 0.45, alphaTest: 0.42, alphaToCoverage: true})); art.position.set(0, 0.385, 0.027); art.castShadow = true; art.visible = false; up.add(art); const lit2 = new THREE.Mesh(glowG, glowM); lit2.position.set(0, 0.375, 0.0258); up.add(lit2);
-        const ring = flat(new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({color: 0x17B383, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.004); s.add(ring);
+        const ring = flat(new THREE.Mesh(new THREE.RingGeometry(0.285, 0.345, 48), new THREE.MeshBasicMaterial({color: 0x17B383, transparent: true, opacity: 0, depthWrite: false, toneMapped: false})), 0.004); s.add(ring);
         pl.userData.pick = {kind: 'pet', key}; this.pickable.push(pl); return {key, up, art, ring, lift: 0, back}; }); this.chosen = 'cat'; }
 
     // releases: a little printer. It keeps a stub of paper until you come to it, and then feeds out the newest version, since
@@ -220,7 +220,10 @@ export class Props {
   setTerms(list){ list.forEach((d, i) => { const t = this.terms[i]; if (!t) return; if (!this.reduced && ((d.wait && !t.data.wait) || (d.done && !t.data.done))) t.ping = 1; t.data = d; t.tex.userData.redraw((g, w, h) => drawTerm(g, w, h, d)); t.wantFront = d.front ? 1 : 0; }); }
   termWorld(i, out){ return this.terms[i].m.getWorldPosition(out); }
   termNormal(out){ return out.set(0, 0, 1).transformDirection(this.room.screen.matrixWorld); }
-  setAI(state){ for (const c of this.links) if (state[c.key]){ c.state = state[c.key].s; c.pct = state[c.key].pct; } }
+  // (the moment one is connected, a ring goes out from its lever over the top of the box: not the first time, when the page only says how things stand)
+  setAI(state){ for (const c of this.links) if (state[c.key]){ const was = c.state; c.state = state[c.key].s; c.pct = state[c.key].pct;
+      if (was !== 4 && c.state === 4 && this.aiSeen) this.pulse(c.ring.getWorldPosition(new THREE.Vector3()), 0x3BE0A6, 0.24, 0.5, 0.33); }
+    this.aiSeen = true; }
   setVersion(tag, date){ if (tag === this.version && date === this.versionDate) return; this.version = tag; this.versionDate = date;
     // the box's label: what is inside, which version, a bar code
     this.boxTex.userData.redraw((g, w, h) => { g.fillStyle = '#FBF8F1'; g.fillRect(0, 0, w, h); g.fillStyle = '#0A8A5F'; roundRect(g, 30, 30, 92, 92, 20); g.fill();
