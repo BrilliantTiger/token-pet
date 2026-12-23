@@ -213,7 +213,8 @@ export class Props {
     if (h.kind === 'box') return this.boxLabel.localToWorld(out.set(0, 0.55, 1.7));   // out in front of its label, so the one sitting in it looks over the edge and not straight down
     if (h.kind === 'printer'){ this.relPaper.getWorldPosition(out); out.y += 0.45; return out; }
     return null; }
-  setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
+  // (left: the seconds still to go. In the last two the cat keeps its eyes on the clock, as it does on anything that is about to happen)
+  setCountdown(text, zero, left){ if (left === 2 || left === 1) this.attendT = this.t + 1.2; if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
     this.cdTex.userData.redraw((g, w, h) => { g.font = '700 236px ' + FONT.mono; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, w / 2, h / 2 + 12); }); }
   setTerms(list){ list.forEach((d, i) => { const t = this.terms[i]; if (!t) return; if (!this.reduced && ((d.wait && !t.data.wait) || (d.done && !t.data.done))) t.ping = 1; t.data = d; t.tex.userData.redraw((g, w, h) => drawTerm(g, w, h, d)); t.wantFront = d.front ? 1 : 0; }); }
   termWorld(i, out){ return this.terms[i].m.getWorldPosition(out); }

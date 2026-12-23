@@ -203,7 +203,7 @@ class World {
   setProviders(s){ this.props.setProviders(s); this.dirty = true; }
   pressKey(k){ this.props.pressKey(k); this.dirty = true; }
   arrive(key){ this.props.arrive(key); }   // what each thing does is the desk's (props.js); the gauges fill as they are reached (below)
-  setCountdown(text, zero){ this.props.setCountdown(text, zero); this.dirty = true; }
+  setCountdown(text, zero, left){ this.cdLeft = left; this.props.setCountdown(text, zero, left); this.dirty = true; }
   resetNow(){ const p = this.cat.root.position; this.cat.jump(0.8); this.props.pulse(p, 0x3BE0A6); this.props.burst(p, this.room.ground(p.x, p.z));
     if (!this.reduced){ if (this.lampTw) this.tweens.cancel(this.lampTw); this.lampTw = this.tweens.add(0.5, k => { this.lampUp = k; }, ease.out3, () => { this.lampTw = this.tweens.add(2.4, () => {}, ease.lin, () => { this.lampTw = this.tweens.add(1.4, k => { this.lampUp = 1 - k; }, ease.inOut); }); }); } }
   setTerms(list){ this.props.setTerms(list); this.dirty = true; }
@@ -362,7 +362,7 @@ class World {
     const here = e < 0.5 ? A : B, turn = (this.t % 8) > 5.5, there = (here.mark.watch ? !turn : turn) || this.t < this.props.attendT;
     const spot = opening ? room.screen.getWorldPosition(_v4) : !moving && !walking && there && this.intro > 0.9 ? this.props.spot(here.key, _v4) : null;
     const hs = !moving && !walking && this.intro > 0.9 ? this.props.hoverSpot(_v4) : null;   // and at once at what the pointer is over, if that can be pressed
-    cat.lookAt(hs || spot || (walking && ro.chase ? _lk.set(at.x + ro.want, py + 0.7, pz + 2.4) : P)); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night;
+    cat.lookAt(hs || spot || (walking && ro.chase ? _lk.set(at.x + ro.want, py + 0.7, pz + 2.4) : P)); cat.lean.set(this.fine ? this.par.x : 0, this.fine ? this.par.y : 0); cat.night = this.night; cat.brace = here.key === 'reset' && !moving && this.cdLeft === 1 ? 1 : 0;
     this.burn = damp(this.burn, this.wantBurn ? 1 : 0, 5, dt); cat.burn = this.burn; if (tk > 0.86 && !this.bye){ this.bye = true; cat.hello(); } else if (tk < 0.5) this.bye = false;   // a wave as the page ends
     cat.update(dt, cam);
     // everything else follows

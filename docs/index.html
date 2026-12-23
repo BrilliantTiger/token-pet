@@ -2765,7 +2765,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   const cd = $("cd"), rVal = $("rVal"), rLab = $("rLab"), rSub = $("rSub"); let rt = 0, resetT = 0;
   function paintReset(){ // true at the moment of the reset
     const left = 5 - rt, text = left > 0 ? "0:0" + left : "0:00";
-    cd.textContent = text; cd.classList.toggle("zero", left <= 0); if (stage) stage.setCountdown(text, left <= 0);
+    cd.textContent = text; cd.classList.toggle("zero", left <= 0); if (stage) stage.setCountdown(text, left <= 0, left);
     if (left > 0){ rVal.textContent = "96%"; rLab.classList.add("bad"); rSub.textContent = t("reset.in", {n: left}); resetV = 0.96; return false; }
     rVal.textContent = "0%"; rLab.classList.remove("bad"); rSub.textContent = t("reset.done"); resetV = 0.004;
     return left === 0;

@@ -228,7 +228,7 @@ export class Cat {
     this.root.traverse(o => { if (!o.isMesh || !o.castShadow || o.frustumCulled === false) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(p0); if (g.boundingSphere.radius * Math.max(p0.x, p0.y, p0.z) < 0.0276) o.castShadow = false; });
 
     // ── state ──
-    this.t = Math.random() * 20; this.state = 'idle'; this.rest = 'idle'; this.facing = 0; this.faceTo = 0; this.twistA = 0; this.twistV = 0; this.held = false; this.hop = 0; this.squash = 0; this.air = 0; this.wave = 0; this.gait = 0; this.phase = 0; this.speed = 0; this.pace = 0; this.dash = 0;
+    this.t = Math.random() * 20; this.state = 'idle'; this.rest = 'idle'; this.facing = 0; this.faceTo = 0; this.twistA = 0; this.twistV = 0; this.held = false; this.brace = 0; this.braceV = 0; this.hop = 0; this.squash = 0; this.air = 0; this.wave = 0; this.gait = 0; this.phase = 0; this.speed = 0; this.pace = 0; this.dash = 0;
     this.think = 0; this.sad = 0; this.glad = 0; this.look = new THREE.Vector3(0, 0.75, 4); this.lookOn = 1; this.hy = 0; this.hp = 0; this.blink = 0; this.nextBlink = 1.5; this.nextTwitch = 3; this.lean = new THREE.Vector2(); this.night = 0;
     this.visible = true; this.pose(0);
   }
@@ -262,6 +262,8 @@ export class Cat {
     if (!this.held && (this.twistA !== 0 || this.twistV !== 0)){ this.twistV += (-70 * this.twistA - 9.5 * this.twistV) * dt; this.twistA += this.twistV * dt; if (R || (Math.abs(this.twistA) < 0.002 && Math.abs(this.twistV) < 0.02)){ this.twistA = 0; this.twistV = 0; } }
     this.root.rotation.y = this.facing + this.twistA;
     const moving = this.speed > 0.01 && !R; this.gait = R ? 0 : damp(this.gait, moving ? 1 : 0, moving ? 9 : 7, dt); this.dash = R ? 0 : damp(this.dash, moving ? clamp((this.pace - 4.5) / 5, 0, 1) : 0, 6, dt); if (this.gait > 0.002) this.phase += dt * (5.2 + this.speed * 3.4 + this.dash * 3);
+    // brace: about to jump, and knowing it (the last second of a countdown): down a little on its legs, arms back
+    this.braceV = R ? 0 : damp(this.braceV, this.brace, this.brace ? 5 : 10, dt);
     this.think = damp(this.think, this.rest === 'waiting' && !moving ? 1 : 0, 5, dt); this.sad = damp(this.sad, this.rest === 'failed' && !moving ? 1 : 0, 4, dt);
     // what it looks at, in its own frame: the head takes most of the turn, the chest a little, the eyes the rest
     _v.copy(this.look).sub(_v2.copy(this.root.position).setY(this.root.position.y + 0.75 * this.root.scale.y)); const yawTo = Math.atan2(_v.x, _v.z), dist = Math.hypot(_v.x, _v.z);
@@ -277,10 +279,10 @@ export class Cat {
     const t = this.t, g = this.gait, ph = this.phase, sw = Math.sin(ph), air = Math.max(this.air, this.airExt || 0), wave = this.wave, th = this.think, sad = this.sad, R = this.reduced;
     const breath = R ? 0 : Math.sin(t * 1.9), shift = R ? 0 : Math.sin(t * 0.62);
     // da: running. Longer in the stride, lower in the chest, more spring in the step
-    const sq = this.squash, da = this.dash, bob = Math.abs(Math.cos(ph)) * (0.022 + 0.055 * da) * g;
+    const br = this.braceV, sq = this.squash + br * 0.1, da = this.dash, bob = Math.abs(Math.cos(ph)) * (0.022 + 0.055 * da) * g;
     this.body.position.y = this.hop + bob; this.body.scale.set(1 + sq * 0.55, 1 - sq, 1 + sq * 0.55);
     this.hips.position.x = shift * 0.006 * (1 - g); this.hips.rotation.z = shift * 0.018 * (1 - g) + sw * 0.05 * g; this.hips.rotation.y = sw * 0.14 * g;
-    const T = this.torso; T.rotation.x = g * (0.14 + 0.2 * da) + sad * 0.12 - air * 0.1 + this.hp * 0.12; T.rotation.y = this.hy * 0.18 - sw * 0.2 * g; T.rotation.z = -shift * 0.014 * (1 - g);
+    const T = this.torso; T.rotation.x = g * (0.14 + 0.2 * da) + sad * 0.12 - air * 0.1 + this.hp * 0.12 + br * 0.1; T.rotation.y = this.hy * 0.18 - sw * 0.2 * g; T.rotation.z = -shift * 0.014 * (1 - g);
     T.scale.set(1 + breath * 0.008, 1 + breath * 0.012, 1 + breath * 0.014);
     const N = this.neck; N.rotation.y = this.hy * 0.8; N.rotation.x = this.hp * 0.85 - g * (0.08 + 0.15 * da); N.rotation.z = -this.hy * 0.1 + th * 0.16 + shift * 0.012 + wave * -0.1; N.position.y = 0.575 - 0.27 + breath * 0.003;
     // arms. raise: out to the side; swing: forward; bend: the elbow; twist: the paw turned to the camera
@@ -290,6 +292,7 @@ export class Cat {
       // thinking: the right paw comes up to the chin, the left holds its elbow
       if (th > 0.001){ if (!lead){ raise = lerp(raise, 0.2, th); swing = lerp(swing, 1.12, th); bend = lerp(bend, 2.25, th); inw = lerp(inw, 0.55, th); } else { raise = lerp(raise, 0.12, th); swing = lerp(swing, 0.5, th); bend = lerp(bend, 1.5, th); inw = lerp(inw, 1.0, th); } }
       raise = lerp(raise, 0.16, sad); bend = lerp(bend, 0.12, sad); inw = lerp(inw, 0.05, sad);
+      if (br > 0.001){ swing = lerp(swing, -0.42, br * 0.7); bend = lerp(bend, 0.85, br * 0.7); }
       a.sh.rotation.set(-swing, 0, s * raise); a.el.rotation.set(-bend, 0, -s * inw); a.hand.rotation.y = lerp(0, Math.PI, turn) * 1; });
     this.legs.forEach(l => { const s = l.s; l.hip.rotation.x = -s * sw * (0.62 + 0.26 * da) * g - air * 0.45; l.hip.rotation.z = s * (0.085 + air * 0.2); l.hip.position.y = Math.max(0, s * Math.cos(ph)) * (0.02 + 0.03 * da) * g; });
     this.ears.forEach(e => { e.e.rotation.set(e.rest.x - sad * 0.25 + air * 0.12, e.rest.y, e.rest.z - e.s * (e.tw * 0.26 + sad * 0.42) + (R ? 0 : Math.sin(t * 0.9 + e.s) * 0.012)); });
