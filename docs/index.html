@@ -358,7 +358,7 @@
   color-scheme:light;
 }
 :root[data-theme="dark"],:root[data-tone="dark"],html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{
-  --bg:#0E0E0B; --bg2:#090907; --panel:#161612; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --muted:#8F8A7D;
+  --bg:#0E0E0B; --bg2:#090907; --panel:#161612; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --muted:#979285;
   --line:rgba(242,238,229,.13); --line2:rgba(242,238,229,.07);
   --accent:#3BE0A6; --accent-soft:rgba(59,224,166,.12); --ok:#3BE0A6; --warn:#FFC53D; --bad:#FF6B5E;
   --inset:#1A1A15; --inset2:#24241D; --term:#26251E; --term-line:rgba(242,238,229,.2);
@@ -367,7 +367,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0E0E0B; --bg2:#090907; --panel:#161612; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --muted:#8F8A7D;
+    --bg:#0E0E0B; --bg2:#090907; --panel:#161612; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --muted:#979285;
     --line:rgba(242,238,229,.13); --line2:rgba(242,238,229,.07);
     --accent:#3BE0A6; --accent-soft:rgba(59,224,166,.12); --ok:#3BE0A6; --warn:#FFC53D; --bad:#FF6B5E;
     --inset:#1A1A15; --inset2:#24241D; --term:#26251E; --term-line:rgba(242,238,229,.2);
@@ -434,7 +434,7 @@ p{margin:0}
 .rule > span[data-i18n]{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.4}
 .copy p.rule{max-width:none}
 .rule::after{content:"";flex:1;min-width:10px;height:1px;background:var(--line)}
-.rule .newtag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:600 10.5px/1 var(--font-mono);letter-spacing:.03em;text-transform:none;white-space:nowrap}
+.rule .newtag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;background:var(--accent-soft);color:color-mix(in srgb, var(--accent) 58%, var(--ink));font:600 10.5px/1 var(--font-mono);letter-spacing:.03em;text-transform:none;white-space:nowrap}
 .example{margin-top:14px;font:400 12.5px/1.4 var(--font-body);color:var(--muted)}
 .muted{color:var(--muted)}
 /* over the headline the newest version is a line of the page's own small type, as each part's kicker is, and not a badge: it leads to what that version brought */
@@ -873,7 +873,7 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 
 /* without the world the countdown is here in the text, and night is a dark band */
 .world .countdown{display:none}
-html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:rgba(242,238,229,.13);--line2:rgba(242,238,229,.07);--accent:#3BE0A6;--raised:#1D1D18;--panel:#161612;background:#12120E;color:var(--ink)}
+html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#979285;--line:rgba(242,238,229,.13);--line2:rgba(242,238,229,.07);--accent:#3BE0A6;--raised:#1D1D18;--panel:#161612;background:#12120E;color:var(--ink)}
 
 /* the three sessions, as a list you can press */
 .deck{display:grid;gap:8px;margin-top:24px;max-width:31em}
@@ -907,12 +907,26 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 .world .tryit .tx{padding:15px 18px 16px;gap:5px}
 /* in the world the three things to try are one panel, as the app's own settings are: rows with a hairline between them */
 .world .trio{gap:0;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb, var(--raised) 62%, var(--bg));overflow:hidden}
+/* over the room a panel is a sheet laid on the picture: the room goes on behind it, and it has none of a window's furniture */
+@media (min-width: 821px){
+  .world .window,.world .trio,.world .ch .controls,.world .ch .plat{background:color-mix(in srgb, var(--raised) 78%, transparent);box-shadow:none}
+  .world .window .wb{display:none}
+}
 .world .trio .tryit{border:0;border-radius:0;background:none}
 .world .trio .tryit + .tryit{border-top:1px solid var(--line2)}
 .js .world .trio .tryit.rv,.js.world .trio .tryit.rv{opacity:1;transform:none}
 .ch .list{margin-top:30px}
 .ch .plats{grid-template-columns:minmax(0, 1fr)}
 .sponsor{position:relative;z-index:1}
+/* in the world a part's words are gone while the camera is on its way to the next part (the stage says how much of them is there), so the picture between two parts is the room alone;
+   words someone has tabbed into are always there */
+.world .ch .copy,.world .ch .copy.rv{opacity:var(--fade, 1);transition:transform .8s var(--ease)}
+.world .ch .copy[data-away]{pointer-events:none}
+.world .ch .copy:focus-within{opacity:1;pointer-events:auto}
+@supports selector(:has(a)){
+  .world .ch .copy:focus-within:not(:has(:focus-visible)){opacity:var(--fade, 1)}
+  .world .ch .copy[data-away]:focus-within:not(:has(:focus-visible)){pointer-events:none}
+}
 .js .ch .copy.rv{transform:translateY(26px)}
 .js .ch .copy.rv.in{transform:none}
 
@@ -2626,7 +2640,7 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
   // everything the page knows that the world draws
   function syncWorld(){
     if (!stage) return;
-    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag, latestDay()); watchRels();
+    stage.setProviders(provOn()); stage.setTerms(termData()); stage.setAI(aiData()); stage.setVersion(latestTag, latestDay()); watchRels(); paintReset();
     stage.setRoam(roaming); stage.setPetScale(+$("petSize").value / 100); paintReset();
     if (active){ applyRings(); stage.setMood(active.key === "usage" ? usageMood() : "idle"); }
   }
@@ -2757,9 +2771,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     return left === 0;
   }
   function runReset(on){
-    clearInterval(resetT); resetT = 0; rt = 0; paintReset();
-    if (!on) return;
-    applyRings();
+    clearInterval(resetT); resetT = 0;
+    if (!on) return;   // left behind, the clock goes on showing what it showed (it is still in sight for a moment); it starts from five again when the page comes back to it
+    rt = 0; paintReset(); applyRings();
     resetT = setInterval(() => {
       if (document.hidden) return;
       rt = (rt + 1) % 9; const now = paintReset(); applyRings();
@@ -2881,6 +2895,9 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     walker.el.style.transform = "translate3d(" + Math.min(wx, max).toFixed(1) + "px,0,0)";
   }
   $("roam").addEventListener("change", e => { roaming = e.target.checked; if (stage) stage.setRoam(roaming); });
+  document.querySelectorAll(".chiprow").forEach(a => { const offer = on => () => { if (stage) stage.offerBox(on); };
+    a.addEventListener("pointerenter", offer(true)); a.addEventListener("pointerleave", offer(false)); a.addEventListener("focus", offer(true)); a.addEventListener("blur", offer(false));
+    a.addEventListener("click", () => { if (stage) stage.takeBox(); }); });
   $("petSize").addEventListener("input", e => { const v = +e.target.value;
     sizer.el.style.transform = "translateX(-50%) scale(" + (v / 100) + ")"; $("petSizeOut").textContent = v + "%"; if (stage) stage.setPetScale(v / 100); });
   if (!REDUCED) setInterval(() => { if (document.hidden || stage || !artOn || hiArt.classList.contains("live")) return;
