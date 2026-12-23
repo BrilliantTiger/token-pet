@@ -227,12 +227,14 @@ export class Room {
       if (Math.abs(K.to - K.down) > 0.004){ K.down = damp(K.down, K.to, K.to ? 30 : 14, dt); moved = true; const m = new THREE.Matrix4().makeScale(K.sx, 1, 1).setPosition(K.x, 0.12 - K.down * 0.04, K.z); keys.setMatrixAt(i, m); } }
     if (moved) keys.instanceMatrix.needsUpdate = true; return moved;
   }
-  update(t, night, lampOn, dt = 0){
+  // far: how much the picture is about the far end of the desk, which neither the lamp nor the screen reaches. By night the room's
+  // own light is let in a little more there, so that what stands in it still has a form.
+  update(t, night, lampOn, dt = 0, far = 0){
     const L = clamp(lampOn, 0, 1.6) * night, M = this.mats;
-    this.sun.intensity = lerp(3.9, 1.1, night); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
-    this.hemi.intensity = lerp(1.7, 0.3, night); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
+    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
+    this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 72; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
-    this.rim.intensity = lerp(1.05, 0.5, night); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
+    this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night); M.lampIn.emissiveIntensity = L * 2.6; M.bulb.emissiveIntensity = L * 5; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
     this.envIntensity = lerp(0.6, 0.13, night); this.bg.copy(C.bgD).lerp(C.bgN, night);
     this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
@@ -243,6 +245,7 @@ export class Room {
     const n = run ? 8 : this.idleFrames; this.spriteT += dt; if (this.spriteT > (run ? 0.09 : 0.16)){ this.spriteT = 0; this.frame = (this.frame + 1) % n; } if (this.frame >= n) this.frame = 0;
     this.sheet.offset.set(this.frame / 8, run ? 0 : 5 / 6); const sp = this.screenPet; sp.position.x = W.x; sp.position.y = -1.2 + (W.k - 1) * 0.29; sp.scale.set((run ? W.dir : 1) * W.k, W.k, 1);
     this.screenPill.position.x = W.x - 0.12; this.screenPill.visible = !run;
+    this.pillFlash = damp(this.pillFlash || 0, 0, 4.5, dt); this.screenPill.material.color.setScalar(1 + this.pillFlash * 0.9);   // it has just been given new figures
   }
   dispose(){ this.env.dispose(); this.gobo.dispose(); this.sheet.dispose(); this.screenNight.material.dispose(); }
 }

@@ -878,6 +878,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
 .term .tx .p{color:#50C878}
 .term .tx .q{color:#FFC53D}
 .term .tx .d{color:#A39D8F}
+.term .tx .t{color:#D8D2C4}
 .term.wait{border-color:rgba(255,197,61,.6)}
 .term.front{border-color:rgba(80,200,120,.8);box-shadow:0 0 0 3px rgba(80,200,120,.16)}
 .term .here{display:none;justify-self:start;height:20px;padding:0 9px;border-radius:99px;background:#50C878;color:#0E1A12;font:700 11px/20px var(--font-body)}
@@ -1115,14 +1116,22 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#8F8A7D;--line:r
   .world .spband .copy,.world .sp-cta{grid-column:1 / -1}
   .world .sp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
   .world .sp-cta .example{flex-basis:100%;margin:0}
-  .world footer h2{max-width:calc(64vw - (100vw - 100%) / 2);width:fit-content}
+  .world footer h2{max-width:calc(61vw - (100vw - 100%) / 2);width:fit-content}
   .world footer .links,.world footer small{max-width:min(56ch, calc(54vw - (100vw - 100%) / 2))}
 }
 @media (horizontal-viewport-segments: 2) and (min-width: 821px){
   /* folded down the middle, they keep to the half the words are on */
-  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 48px)}
-  .world .spband,.world footer h2,.world footer .links,.world footer small{max-width:calc(env(viewport-segment-right 0 0, 50vw) - 48px)}
+  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 2 * var(--pad))}
+  .world .spband,.world footer h2,.world footer .links,.world footer small{max-width:calc(env(viewport-segment-right 0 0, 50vw) - var(--pad) - 24px)}
 }
+/* in the narrower of these windows the card's two buttons keep to one line where they can; where they cannot, each takes a line of its own, as wide as the other */
+@media (min-width: 821px) and (max-width: 1160px){
+  .world .spband{padding:clamp(24px, 3vw, 40px)}
+  .world .sp-cta{gap:8px 10px}
+  .world .sp-cta .btn{padding:0 14px;font-size:14.5px;flex:1 1 auto}
+}
+/* in the strip the page's last card goes all the way in under the picture, so its lower edge does not show through where the picture runs out */
+@media (max-width: 820px){ .world .sponsor{padding-bottom:20px} }
 /* a phone: the copy's parts are the column's own items there, and the chip is the one that keeps its own width */
 @media (max-width: 820px){ .newchip{align-self:flex-start} }
 @media (max-width: 560px){ .feats > div{grid-template-columns:104px minmax(0, 1fr);gap:12px} }
@@ -1276,13 +1285,17 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
       </div>
           <div class="deck ctl" id="deck" role="group" aria-label="The three sessions in this demo" data-i18n-attr="aria-label:alerts.deckAria">
         <button type="button" class="term" data-name="web-app"><span class="tb"><b>web-app</b><span class="who">claude</span><span class="state"></span></span><span class="tx" aria-hidden="true"><span class="p">❯ claude
+</span><span class="t">● Bash(npm test)
 </span><span class="d">✻ Running tests…
 </span></span><span class="here" data-i18n="alerts.here">You’re here</span></button>
         <button type="button" class="term" data-name="api-server"><span class="tb"><b>api-server</b><span class="who">claude</span><span class="state"></span></span><span class="tx" aria-hidden="true"><span class="p">❯ claude
-</span><span class="d">✻ Running tests…
+</span><span class="t">● Read(api/users.py)
+</span><span class="t">● Edit(api/users.py)
+</span><span class="d">✻ Editing files…
 </span></span><span class="here" data-i18n="alerts.here">You’re here</span></button>
         <button type="button" class="term" data-name="notes"><span class="tb"><b>notes</b><span class="who">claude</span><span class="state"></span></span><span class="tx" aria-hidden="true"><span class="p">❯ claude
-</span><span class="d">✻ Running tests…
+</span><span class="t">● Read(docs/setup.md)
+</span><span class="d">✻ Reading the docs…
 </span></span><span class="here" data-i18n="alerts.here">You’re here</span></button>
       </div>
       <p class="example ctl" data-i18n="alerts.note">Example screen · Session alerts are in beta and start switched off. Turn on “Claude Code session alerts (Beta)” in Settings → Alerts.</p>
@@ -1596,6 +1609,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "alerts.deckAria": "The three sessions in this demo",
     "alerts.work": "Running tests…",
     "alerts.here": "You’re here",
+    "alerts.work2": "Editing files…",
+    "alerts.work3": "Reading the docs…",
     "alerts.note": "Example screen · Session alerts are in beta and start switched off. Turn on “Claude Code session alerts (Beta)” in Settings → Alerts.",
     "conn.kicker": "AI connections",
     "conn.h": "Pick your AI.<br>The pet plugs it in.",
@@ -1796,6 +1811,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "alerts.deckAria": "데모의 세션 3개",
     "alerts.work": "테스트 실행 중…",
     "alerts.here": "여기예요",
+    "alerts.work2": "파일 수정 중…",
+    "alerts.work3": "문서 읽는 중…",
     "alerts.note": "예시 화면 · 세션 알림은 베타라서 처음에는 꺼져 있어요. 설정 → 알림에서 ‘Claude Code 세션 알림 (Beta)’를 켜세요.",
     "conn.kicker": "AI 연결",
     "conn.h": "쓰는 AI만 고르면,<br>연결은 펫이.",
@@ -1996,6 +2013,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "alerts.deckAria": "デモの3つのセッション",
     "alerts.work": "テストを実行中…",
     "alerts.here": "ここです",
+    "alerts.work2": "ファイルを編集中…",
+    "alerts.work3": "ドキュメントを読み込み中…",
     "alerts.note": "表示例 · セッション通知はベータ版で、最初はオフです。「設定 → 通知」で「Claude Code セッション通知 (Beta)」をオンにしてください。",
     "conn.kicker": "AI 接続",
     "conn.h": "使う AI を選ぶだけ。<br>接続はおまかせ。",
@@ -2196,6 +2215,8 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     "alerts.deckAria": "Las tres sesiones de la demo",
     "alerts.work": "Ejecutando pruebas…",
     "alerts.here": "Estás aquí",
+    "alerts.work2": "Editando archivos…",
+    "alerts.work3": "Leyendo la documentación…",
     "alerts.note": "Pantalla de ejemplo · Los avisos de sesión están en beta y vienen desactivados. Activa «Avisos de sesión de Claude Code (Beta)» en Ajustes → Avisos.",
     "conn.kicker": "Conexiones de IA",
     "conn.h": "Elige tu IA.<br>La mascota la conecta.",
@@ -2653,11 +2674,15 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
     done: el.classList.contains("done"), front: el.classList.contains("front"),
     lines: [...el.querySelectorAll(".tx > span")].map(s => [s.className, s.textContent.replace(/\n$/, "")])}));
   function pushTerms(){ if (termsQueued) return; termsQueued = true; Promise.resolve().then(() => { termsQueued = false; if (stage) stage.setTerms(termData()); }); }
+  // each of the three is at something of its own, so they do not read as one window shown three times
+  const TERM = {"web-app": {did: ["Bash(npm test)"], work: "alerts.work", file: "src/routes.ts"},
+    "api-server": {did: ["Read(api/users.py)", "Edit(api/users.py)"], work: "alerts.work2", file: "api/users.py"},
+    "notes": {did: ["Read(docs/setup.md)"], work: "alerts.work3", file: "docs/setup.md"}};
   function termText(el){
-    const kind = el.classList.contains("wait") ? "wait" : el.classList.contains("done") ? "done" : "work", tx = el.querySelector(".tx");
-    tx.textContent = ""; tx.append(termLine("p", "❯ claude"), termLine("d", "✻ " + t("alerts.work")));
-    if (kind === "wait") tx.append(termLine("q", "? " + t("alerts.ask") + "  src/routes.ts  (y/n)"));
-    if (el.classList.contains("yes")) tx.append(termLine("d", "? " + t("alerts.ask") + "  src/routes.ts  (y/n) y"), termLine("d", "✻ " + t("alerts.work")));
+    const kind = el.classList.contains("wait") ? "wait" : el.classList.contains("done") ? "done" : "work", tx = el.querySelector(".tx"), d = TERM[el.dataset.name] || TERM["web-app"];
+    tx.textContent = ""; tx.append(termLine("p", "❯ claude"), ...d.did.map(s => termLine("t", "● " + s)), termLine("d", "✻ " + t(d.work)));
+    if (kind === "wait") tx.append(termLine("q", "? " + t("alerts.ask") + "  " + d.file + "  (y/n)"));
+    if (el.classList.contains("yes")) tx.append(termLine("d", "? " + t("alerts.ask") + "  " + d.file + "  (y/n) y"), termLine("d", "✻ " + t(d.work)));
     if (kind === "done") tx.append(termLine("p", "✓ " + t("alerts.fin")));
     el.querySelector(".state").textContent = t(kind === "wait" ? "alerts.sWait" : kind === "done" ? "alerts.sDone" : "alerts.sWork");
     pushTerms();

@@ -31,7 +31,7 @@ const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(), _c = new THREE.Col
 export class Rings {
   constructor(){
     this.group = new THREE.Group(); this.group.name = 'rings';
-    this.mode = 'armillary'; this.yaw = 0; this.spin = 0; this.vals = [0.42, 0.17, 0.12]; this.wake = 1;
+    this.mode = 'armillary'; this.yaw = 0; this.spin = 0; this.vals = [0.42, 0.17, 0.12]; this.wake = 1; this.live = true;   // live: the world's to set. Until it is, the gauges wait at nought, and then they fill one after the other
     this.items = RING_R.map((r, i) => {
       const holder = new THREE.Group();
       const track = new THREE.Mesh(new THREE.TorusGeometry(r, TUBE * 0.55, 10, 128),
@@ -48,7 +48,6 @@ export class Rings {
     });
   }
   set(vals){ this.vals = vals.slice(0, 3); }
-  sweep(){ this.items.forEach((it, i) => { it.hold = 0.3 + i * 0.17; }); }   // they wind back to nought and fill again, one after the other: what the eye gets as it arrives at them
   setMode(m){ if (MODES[m]) this.mode = m; }
   nudge(v){ this.spin += v; }
   // where ring i's gauge ends, in world space: the page hangs a label there
@@ -69,7 +68,8 @@ export class Rings {
       const s = on ? L.s : 0.02; it.show += ((on ? 1 : 0) - it.show) * k;
       it.holder.scale.setScalar(Math.max(0.001, it.holder.scale.x + (s - it.holder.scale.x) * k));
       it.holder.visible = it.holder.scale.x > 0.03;
-      if (it.hold > 0) it.hold -= dt; const target = on && !(it.hold > 0) ? clamp(val, 0.004, 0.999) : 0; it.v = snap ? target : damp(it.v, target, it.hold > 0 ? 18 : 6, dt);
+      const go = on && this.live; if (go && !it.was) it.hold = snap ? 0 : 0.12 + i * 0.16; it.was = go; if (it.hold > 0) it.hold -= dt;
+      const target = go && !(it.hold > 0) ? clamp(val, 0.004, 0.999) : 0; it.v = snap ? target : damp(it.v, target, 6, dt);
       const b = band(on ? val : 0), P = INK;
       _c.setHex(P.day[b]).lerp(_c2.setHex(P.night[b]), night); it.color.lerp(_c, snap ? 1 : 1 - Math.exp(-8 * dt));
       it.u.uFill.value = it.v; it.u.uColor.value.copy(it.color); it.u.uGlow.value = 1.15 + night * 1.9;
