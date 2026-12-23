@@ -228,7 +228,7 @@ export class Cat {
     this.root.traverse(o => { if (!o.isMesh || !o.castShadow || o.frustumCulled === false) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(p0); if (g.boundingSphere.radius * Math.max(p0.x, p0.y, p0.z) < 0.0276) o.castShadow = false; });
 
     // ── state ──
-    this.t = Math.random() * 20; this.state = 'idle'; this.rest = 'idle'; this.facing = 0; this.faceTo = 0; this.hop = 0; this.squash = 0; this.air = 0; this.wave = 0; this.gait = 0; this.phase = 0; this.speed = 0; this.pace = 0; this.dash = 0;
+    this.t = Math.random() * 20; this.state = 'idle'; this.rest = 'idle'; this.facing = 0; this.faceTo = 0; this.twistA = 0; this.twistV = 0; this.held = false; this.hop = 0; this.squash = 0; this.air = 0; this.wave = 0; this.gait = 0; this.phase = 0; this.speed = 0; this.pace = 0; this.dash = 0;
     this.think = 0; this.sad = 0; this.glad = 0; this.look = new THREE.Vector3(0, 0.75, 4); this.lookOn = 1; this.hy = 0; this.hp = 0; this.blink = 0; this.nextBlink = 1.5; this.nextTwitch = 3; this.lean = new THREE.Vector2(); this.night = 0;
     this.visible = true; this.pose(0);
   }
@@ -247,6 +247,9 @@ export class Cat {
     this.jumpTw = tw.add(0.17, k => { this.squash = 0.17 * Math.sin(k * Math.PI * 0.5); }, ease.lin, () => {
       this.jumpTw = tw.add(0.58, k => { this.hop = height * 4 * k * (1 - k); this.squash = lerp(0.17, -0.1, sstep(0, 0.25, k)) * (1 - sstep(0.8, 1, k)); this.air = Math.sin(k * Math.PI); }, ease.lin, () => {
         this.hop = 0; this.air = 0; this.jumpTw = tw.add(0.3, k => { this.squash = 0.15 * Math.sin(k * Math.PI) * (1 - k * 0.6); }, ease.lin, () => { this.squash = 0; this.jumpTw = null; }); }); }); }
+  // Turned by hand, as a toy on a desk is: it goes round with the drag, and let go it swings back to where it was facing.
+  twist(d){ this.held = true; this.twistA += d; this.twistV = 0; }
+  letGo(){ this.held = false; if (this.reduced){ this.twistA = 0; this.twistV = 0; } }
   poke(){ if (this.reduced || this.jumpTw) return; this.tweens.add(0.5, k => { this.squash = 0.08 * Math.sin(k * Math.PI * 2) * (1 - k); }, ease.lin, () => { this.squash = 0; }); }
   // head top, middle, feet in the world: what the page's bubble, hit area and pill follow
   anchor(out, which){ const s = this.root.scale.y; out.copy(this.root.position);
@@ -255,7 +258,9 @@ export class Cat {
   update(dt, camera){
     const R = this.reduced; this.t += R ? 0 : dt; const t = this.t;
     // which way the body faces: where it is walking, or what it was told
-    this.facing += wrap(this.faceTo - this.facing) * (R ? 1 : 1 - Math.exp(-(this.speed > 0.01 ? 9 : 5.5) * dt)); this.root.rotation.y = this.facing;
+    this.facing += wrap(this.faceTo - this.facing) * (R ? 1 : 1 - Math.exp(-(this.speed > 0.01 ? 9 : 5.5) * dt));
+    if (!this.held && (this.twistA !== 0 || this.twistV !== 0)){ this.twistV += (-70 * this.twistA - 9.5 * this.twistV) * dt; this.twistA += this.twistV * dt; if (R || (Math.abs(this.twistA) < 0.002 && Math.abs(this.twistV) < 0.02)){ this.twistA = 0; this.twistV = 0; } }
+    this.root.rotation.y = this.facing + this.twistA;
     const moving = this.speed > 0.01 && !R; this.gait = R ? 0 : damp(this.gait, moving ? 1 : 0, moving ? 9 : 7, dt); this.dash = R ? 0 : damp(this.dash, moving ? clamp((this.pace - 4.5) / 5, 0, 1) : 0, 6, dt); if (this.gait > 0.002) this.phase += dt * (5.2 + this.speed * 3.4 + this.dash * 3);
     this.think = damp(this.think, this.rest === 'waiting' && !moving ? 1 : 0, 5, dt); this.sad = damp(this.sad, this.rest === 'failed' && !moving ? 1 : 0, 4, dt);
     // what it looks at, in its own frame: the head takes most of the turn, the chest a little, the eyes the rest

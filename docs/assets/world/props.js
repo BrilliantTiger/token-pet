@@ -49,7 +49,7 @@ function limitsTexture(){
 
 export class Props {
   constructor({room, base, tweens, reduced}){
-    const g = this.group = new THREE.Group(); g.name = 'props'; this.room = room; this.tweens = tweens; this.reduced = reduced; this.base = base; this.pickable = []; this.t = 0; this.attendT = 0; this.pollT = 3; this.pollKey = null;
+    const g = this.group = new THREE.Group(); g.name = 'props'; this.room = room; this.tweens = tweens; this.reduced = reduced; this.base = base; this.pickable = []; this.t = 0; this.attendT = 0; this.pollT = 6; this.pollKey = null;   // (the first asking round comes half a second in: the three keys light one after another as the camera arrives)
     const add = (parent, geo, mat, x = 0, y = 0, z = 0) => { const m = lit(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); parent.add(m); return m; };
     const grp = (parent, x = 0, y = 0, z = 0, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
     const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg);
@@ -90,6 +90,8 @@ export class Props {
     // reset: a clock under the lamp that counts down to the moment the limit comes back
     { const c = grp(g, CLOCK.x, 0, CLOCK.z, CLOCK.turn), body = this.clockBody = grp(c, 0, 0.05, 0); body.rotation.x = -0.14; const hitC = add(body, slab(2.3, 0.98, 0.6, 0.22, 0.05), M.graphite); hitC.userData.pick = {kind: 'clock'}; this.pickable.push(hitC);
       for (const s of [-1, 1]) add(c, slab(0.18, 0.07, 0.56, 0.04, 0.02), M.brass, s * 0.78, 0, 0.02);
+      // the bar on its head is what a hand goes for: pressed, it goes down into the body and the count starts again
+      const bar = this.clockBar = add(body, slab(0.7, 0.07, 0.2, 0.03, 0.015), M.brass, 0, 0.965, -0.02); bar.userData.pick = {kind: 'clock'}; this.pickable.push(bar);
       const gl = new THREE.Mesh(roundedPlane(2.04, 0.78, 0.13), M.glass); gl.position.set(0, 0.5, 0.3005); body.add(gl);
       this.cdTex = drawn(768, 300, () => {}, {mip: false}); this.cd = decal(this.cdTex, 1.9, 0.742, {toneMapped: false}); this.cd.position.set(0, 0.5, 0.303); body.add(this.cd); this.cdText = ''; this.cdZero = false;
       shade(2.3, 0.72, 0.2, 0.3, 0.5, CLOCK.x, 0, CLOCK.z, CLOCK.turn);
@@ -148,7 +150,7 @@ export class Props {
     // gets near (boxDrop, 0: away, 1: landed and still), so the parts before have the desk's corner to themselves
     { const b = this.box = grp(g, BOX.x, 0, BOX.z, BOX.turn), W = BOX.w, H = BOX.h, D = BOX.d, T = 0.045; add(b, slab(W, T, D, 0.03, 0.01), M.kraftIn);
       for (const s of [-1, 1]){ add(b, slab(T, H, D, 0.015, 0.01), M.kraft, s * (W - T) / 2, 0, 0); add(b, slab(W, H, T, 0.015, 0.01), M.kraft, 0, 0, s * (D - T) / 2);
-        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.9; fx.userData.s = s; (this.boxFlaps = this.boxFlaps || []).push(fx); add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraftTurn, s * W * 0.22, -T * 0.4, 0);   // its flutes run on from the wall's, across the fold
+        const fx = grp(b, s * W / 2, H, 0); fx.rotation.z = -s * 0.9; fx.userData.s = s; (this.boxFlaps = this.boxFlaps || []).push(fx); const fm = add(fx, slab(W * 0.44, T * 0.8, D - 0.05, 0.02, 0.008), M.kraftTurn, s * W * 0.22, -T * 0.4, 0); fm.userData.pick = {kind: 'box'}; this.pickable.push(fm);   // its flutes run on from the wall's, across the fold
         if (s < 0){ const fz = grp(b, 0, H, s * D / 2); fz.rotation.x = s * 0.4; add(fz, slab(W - 0.05, T * 0.8, D * 0.44, 0.02, 0.008), M.kraft, 0, -T * 0.4, s * D * 0.22); } }   // the front flap is folded in, so the label shows
       this.boxTex = drawn(512, 352, () => {}, {aniso: 8}); const label = new THREE.Mesh(roundedPlane(0.86, 0.59, 0.04), std({color: 0xffffff, roughness: 0.6, map: this.boxTex, emissive: 0xF6F2E8, emissiveMap: this.boxTex, emissiveIntensity: 0})); label.position.set(-0.22, 0.36, D / 2 + 0.004); label.receiveShadow = true; b.add(label); this.boxLabel = label;
       const hitB = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), new THREE.MeshBasicMaterial({visible: false})); hitB.position.y = H / 2; hitB.userData.pick = {kind: 'box'}; b.add(hitB); this.pickable.push(hitB); this.boxKick = 0;
@@ -188,14 +190,14 @@ export class Props {
   hold(key){ const c = this.links.find(c => c.key === key); if (c) c.held = true; }   // a switch has just been thrown by hand
   // a press on a thing that is only a thing: the clock is knocked on its head, the printer takes its slip back and prints it again, the box's flaps shake
   tap(kind){ if (this.reduced) return;
-    if (kind === 'clock'){ const b = this.clockBody; this.tweens.add(0.32, e => { b.position.y = 0.05 - Math.sin(e * Math.PI) * 0.035; }, ease.lin, () => { b.position.y = 0.05; }); }
+    if (kind === 'clock'){ const b = this.clockBody, bar = this.clockBar; this.tweens.add(0.42, e => { const s = Math.sin(Math.min(1, e * 1.6) * Math.PI), s2 = Math.sin(e * Math.PI); bar.position.y = 0.965 - s2 * 0.045; b.position.y = 0.05 - s * 0.045; b.rotation.x = -0.14 - s * 0.05; }, ease.lin, () => { bar.position.y = 0.965; b.position.y = 0.05; b.rotation.x = -0.14; }); }
     else if (kind === 'printer') this.relPull = true;
     else if (kind === 'box') this.tweens.add(0.8, e => { this.boxKick = Math.sin(e * Math.PI * 3) * (1 - e); }, ease.lin, () => { this.boxKick = 0; }); }
   over(name, out){ return name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z - PUCK.r - 0.12) : name === 'releases' ? out.set(2.55, lerp(1.56, 1.9, clamp((this.narrow || 0) * 2.2, 0, 1)), -0.95) : null; }   // releases: over the cat, and in a narrow window, where the slip the printer has put out comes close, as high as that slip's top
   // what the cat's line must leave to be read: the near top corner of the slip, where it will be when it is all out; and of the
   // pets on their steps, the top corner of the one that stands nearest the cat (and of its nameplate, when that is the one in use)
   clear(name, out){ if (name === 'pets') return this.stands[0].ring.parent.localToWorld(this.stand() === this.stands[0] ? out.set(-0.34 * SHELF.s - 0.26, 0.035 + 0.76 * SHELF.s + 0.36, 0) : out.set(-0.34 * SHELF.s - 0.03, 0.035 + 0.76 * SHELF.s + 0.12, 0));
-    if (name !== 'releases') return null; const p = this.relPaper, a = p.rotation.x, y = this.relH, z = -0.26;
+    if (name !== 'releases') return null; const p = this.relPaper, a = p.rotation.x, y = this.relH * Math.max(0.35, this.relOut), z = -0.26;   // over as much of the slip as is out
     return p.parent.localToWorld(out.set(-this.relW / 2, p.position.y + y * Math.cos(a) - z * Math.sin(a), p.position.z + y * Math.sin(a) + z * Math.cos(a))); }
   under(name, out){ return name === 'providers' ? this.padGroup.localToWorld(out.set(0, 0.02, 0.6)) : name === 'usage' ? out.set(PUCK.x, PUCK.h, PUCK.z + PUCK.r * 0.86) : name === 'pets' ? this.nameAt(this.stand(), out) : null; }
   // the pets' nameplate is on the face of the lower step under the one in use, and over the one in use where that one stands on the upper step (before its face stand the two of the lower)
@@ -208,6 +210,7 @@ export class Props {
     if (h.kind === 'term'){ const tm = this.terms[h.i]; return tm ? tm.m.getWorldPosition(out) : null; }
     if (h.kind === 'link'){ const c = this.links.find(x => x.key === h.key); if (!c) return null; c.lever.getWorldPosition(out); out.y += 0.3; return out; }
     if (h.kind === 'clock') return this.cd.getWorldPosition(out);
+    if (h.kind === 'box') return this.boxLabel.localToWorld(out.set(0, 0.55, 1.7));   // out in front of its label, so the one sitting in it looks over the edge and not straight down
     if (h.kind === 'printer'){ this.relPaper.getWorldPosition(out); out.y += 0.45; return out; }
     return null; }
   setCountdown(text, zero){ if (text === this.cdText && zero === this.cdZero) return; this.cdText = text; this.cdZero = zero;
@@ -273,12 +276,12 @@ export class Props {
     { const dn = night * 0.7; this.usageDial.material.opacity = lerp(0.5, 0.52, night); this.usageDial.material.color.setRGB(lerp(0.094, 0.918, dn), lerp(0.086, 0.902, dn), lerp(0.059, 0.863, dn), THREE.SRGBColorSpace); }   // dark marks on the pale puck by day, pale marks on the dark one by night
     // under the lamp of the next part the puck is out of its light: it is left in the dark, as a white thing is not by itself
     this.usageLimits.material.color.setScalar(lerp(1, 0.85, night) * (1 - 0.6 * (w.reset || 0))); this.puckMat.color.copy(this.mats.white.color).multiplyScalar(1 - 0.62 * (w.reset || 0));
-    this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.5)); this.boxHov = eas(this.boxHov, hv && hv.kind === 'box'); this.boxLabel.material.emissiveIntensity = night * 0.22 + this.boxHov * 0.16;
+    this.relFace.material.emissiveIntensity = night * 0.28; this.standGlow.opacity = night * lerp(0.12, 0.5, Math.max(w.pets || 0, (w.connect || 0) * 0.15)); this.boxHov = eas(this.boxHov, (hv && hv.kind === 'box') || this.boxAsk); this.boxLabel.material.emissiveIntensity = night * 0.22 + this.boxHov * 0.16;
     // the box: up out of sight, then down onto the desk with a squash as it lands, and its flaps fall open and settle
     { const p = R ? Math.round(this.boxDrop) : this.boxDrop, b = this.box; b.visible = p > 0.002;
       if (b.visible){ const f = Math.min(1, p / 0.62), q = clamp((p - 0.62) / 0.38, 0, 1), y = 4.5 * (1 - f * f) + 0.14 * Math.sin(q * Math.PI) * (1 - q), hit = Math.exp(-Math.pow((p - 0.66) / 0.05, 2)), near = clamp(1 - y / 2.4, 0, 1);
         const kick = this.boxKick || 0; b.position.y = y; b.rotation.z = 0.12 * (1 - f) + 0.03 * kick; b.scale.set(1 + 0.05 * hit, 1 - 0.1 * hit - 0.05 * Math.max(0, kick), 1 + 0.05 * hit);
-        const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q) + 0.34 * kick; for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
+        const a = lerp(-0.5, 0.9, 1 - Math.pow(1 - q, 3)) + 0.3 * Math.sin(q * Math.PI * 3) * (1 - q) + 0.34 * kick - 0.12 * (this.boxHov || 0); for (const fx of this.boxFlaps) fx.rotation.z = -fx.userData.s * a;
         this.boxShade.visible = near > 0.01; this.boxShade.material.uniforms.uA.value = 0.55 * near; }
       else this.boxShade.visible = false; }
     // the printer feeds at one speed, a line at a time, and takes its paper back when you leave
