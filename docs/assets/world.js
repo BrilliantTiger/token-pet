@@ -70,8 +70,7 @@ DEV.open = OPEN;
 // stays, low on the side away from the words, and the camera comes round for a last look at the cat in its box.
 // w, h: the most of the window it takes; span: half the width of what must stay clear of the words (the box with its flaps
 // out), in the units of the shot's `wide`. The rest are the shot's own keys.
-const OUTRO = {cy: 0.66, w: 0.4, h: 0.6, span: 1.3, shot: {az: -6, el: 10, fov: 28, frame: 2.5, wide: 3.2, lift: 0.8, k: 0.03, range: 0.9, wash: 0.94, full: 0.54, from: 0.68, calm: 0.85}};
-const LIFT = {wash: 1, full: 1, from: 1, calm: 1};   // what of it the picture already takes while the questions are read, before the part has let go
+const OUTRO = {cy: 0.66, w: 0.4, h: 0.6, span: 1.3, shot: {az: -6, el: 10, fov: 28, frame: 2.5, wide: 3.2, lift: 0.8, k: 0.03, range: 0.9}};
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _T = new THREE.Vector3(), _P = new THREE.Vector3(), _page = new THREE.Color(), _floor = new THREE.Color(), _kp = new THREE.Vector3(), _lk = new THREE.Vector3();
 
 // the way from one mark to the next, as corners; along() gives the point a share of the way along it and the heading there
@@ -98,7 +97,7 @@ class World {
     this.catGlow = new THREE.PointLight(0x79E3C2, 0, 3.4, 2); this.scene.add(this.catGlow);
     this.scene.background = this.room.bg; this.scene.environment = this.room.env.texture;
     this.post = new Post(r, this.q); document.documentElement.classList.toggle('world-plain', !this.post.lens);   // (no lens: nothing softens what is under a sheet of the page, and the sheets are left less clear)
-    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0, -1, 2]; this._wr = [0.8, 0.4, 0, 0, 0, 0, -1, 2]; this._bd = [2, -1, 2, -1]; this.tailK = 0; this.askK = 0; this.faq = null; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
+    this.dark = !!o.dark; this.themeNight = this.dark ? 1 : 0; this.night = this.themeNight; this.lamp = 1; this.tone = null; this._wl = [0.2, 0.6, 0, 0, 0, 0, -1, 2]; this._wr = [0.8, 0.4, 0, 0, 0, 0, -1, 2]; this._bd = [2, -1, 2, -1]; this.tailK = 0; this.bye = false; this.maxY = 1; this.footR = 0; this.wts = {};
     this.slots = []; this.spans = []; this.exact = 0; this.smooth = 0; this.active = -1; this.dirty = true; this.at = {x: 0, z: 0, heading: 0};
     this.pointer = new THREE.Vector2(); this.par = new THREE.Vector2(); this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.rect = {cx: 0, cy: 0, w: 1, h: 1}; this.cx0 = 0; this.cy0 = 0;
@@ -172,7 +171,7 @@ class World {
   measure(){
     const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H), top = this.strip ? Math.min(H * 0.7, this.canvas.clientHeight) : 0, V = H - top, ref = this.strip ? top + Math.min(V * 0.3, 150) : top + V / 2, g = this.strip ? Math.min(V * 0.16, 90) : V * 0.38;
     // (under the strip a part is read from where its heading lands, near the top of what is left, not from the middle: a short part on a tall screen would have gone by before its picture came)
-    { const fh = this.strip ? null : document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; this.faq = this.strip ? null : document.querySelector('.faqhead'); }   // how far the page's last words reach, and where its questions begin
+    { const fh = this.strip ? null : document.querySelector('footer .endcard') || document.querySelector('footer h2'); this.footR = fh ? fh.getBoundingClientRect().right : 0; }   // how far the page's last words reach
     this.fold = !this.strip && matchMedia('(horizontal-viewport-segments: 2)').matches;   // a screen folded down the middle: the words have one half to themselves, and the wash under them is full across it
     this.maxY = max; for (const s of this.slots){ s.stage = s.stage || s.el.closest('.stagecol') || s.el; const cs = this.strip ? null : getComputedStyle(s.stage); s.stick = cs ? parseFloat(cs.top) || 0 : 0; s.held = !!cs && cs.position === 'sticky'; }   // where each part's picture is held while its words go by
     this.spans = this.slots.map(s => { const r = s.section.getBoundingClientRect(), mid = r.top + scrollY + r.height / 2 - ref, half = Math.max(0, r.height / 2 - g);
@@ -277,11 +276,10 @@ class World {
     const slide = held ? Math.max(sstep(OPEN.slide[0] / OPEN.len, OPEN.slide[1] / OPEN.len, this.introL), moved) : 1;
     if (!held || moved > 0 || this.introL >= OPEN.words / OPEN.len || (this.strip && this.introL > 0.14)) this.words();   // (under the strip the words are not over the room, and do not wait for it)
     // after the last part: how far the page has pushed that part's picture out of its place, of the way to the page's end
-    let push = 0, tail = 0, asked = 0; if (!this.strip && this.smooth > n - 1.02){ const L = this.slots[n - 1]; push = Math.max(0, L.stick - L.stage.getBoundingClientRect().top); const room = this.maxY - (scrollY - push); tail = room > 200 ? clamp(push / room, 0, 1) : 0;
-      if (this.faq) asked = clamp((this.H * 0.96 - this.faq.getBoundingClientRect().top) / (this.H * 0.36), 0, 1); }   // the questions under the last part's words run wider than those words did
+    let push = 0, tail = 0; if (!this.strip && this.smooth > n - 1.02){ const L = this.slots[n - 1]; push = Math.max(0, L.stick - L.stage.getBoundingClientRect().top); const room = this.maxY - (scrollY - push); tail = room > 200 ? clamp(push / room, 0, 1) : 0; }
     { const cutT = this.cutTail; this.cutTail = false;   // (a cut to another part does not wait for the last part's picture to come back from the page's end: it is where the page is at once)
-      this.tailK = this.reduced ? (tail > 0.45 ? 1 : 0) : cutT ? tail : damp(this.tailK, tail, 7, dt); this.askK = this.reduced || cutT ? asked : damp(this.askK, asked, 9, dt); }
-    const tk = this.tailK > 0.001 ? this.tailK : 0, qk = this.askK > 0.001 ? sstep(0, 1, this.askK) : 0, O = tk || qk ? OUTRO.shot : null, ok = sstep(0.08, 0.92, tk), mix = O ? (k, d) => O[k] == null ? mix0(k, d) : lerp(mix0(k, d), O[k], LIFT[k] ? Math.max(ok, qk) : ok) : mix0;
+      this.tailK = this.reduced ? (tail > 0.45 ? 1 : 0) : cutT ? tail : damp(this.tailK, tail, 7, dt); }
+    const tk = this.tailK > 0.001 ? this.tailK : 0, O = tk ? OUTRO.shot : null, ok = sstep(0.08, 0.92, tk), mix = O ? (k, d) => O[k] == null ? mix0(k, d) : lerp(mix0(k, d), O[k], ok) : mix0;
     // the light: the theme's, or the hour a part asks for (the page goes through an evening and comes out the other side)
     this.themeNight = damp(this.themeNight, this.dark ? 1 : 0, 3.2, dt); if (Math.abs(this.themeNight - (this.dark ? 1 : 0)) < 0.012) this.themeNight = this.dark ? 1 : 0;
     this.night = Math.max(this.themeNight, lerp(a.night || 0, b.night || 0, sstep(0.25, 0.75, e))); this.lamp = mix('lamp', 1) + (this.lampUp || 0) * 0.6;
@@ -345,8 +343,8 @@ class World {
     if (late > 0){ Rc.cx = lerp(Rc.cx, clamp(Rc.cx, this.W * 0.22, this.W * 0.78), late); Rc.cy = lerp(Rc.cy, clamp(Rc.cy, this.H * 0.3, this.H * 0.7), late); }
     // (the picture keeps its place while the last part is pushed away under it, and from there goes to its last place)
     if (push > 0 && !this.slots[n - 1].held) Rc.cy += push;
-    if (tk){ const k = sstep(0, 0.55, tk), part = OUTRO.span / OUTRO.shot.wide, room = this.W - 20 - (this.footR ? this.footR - cr.left + 28 : this.W * 0.62), half = clamp(room / 2, this.W * 0.09, this.W * OUTRO.w * part);   // beside the last words, as large as the room there allows
-      Rc.cx = lerp(Rc.cx, this.W - 20 - half, k); Rc.cy = lerp(Rc.cy, this.H * OUTRO.cy, k); Rc.w = lerp(Rc.w, half / part, k); Rc.h = lerp(Rc.h, this.H * OUTRO.h, k); }
+    if (tk){ const k = sstep(0, 0.55, tk), part = OUTRO.span / OUTRO.shot.wide, room = this.W - 20 - (this.footR ? this.footR - cr.left + 28 : this.W * 0.62), half = clamp(room / 2, this.W * 0.09, this.W * OUTRO.w * part);   // beside the last words, in the middle of the room they leave and as large as that allows
+      Rc.cx = lerp(Rc.cx, this.W - 20 - Math.max(half, room / 2), k); Rc.cy = lerp(Rc.cy, this.H * OUTRO.cy, k); Rc.w = lerp(Rc.w, half / part, k); Rc.h = lerp(Rc.h, this.H * OUTRO.h, k); }
     // the camera
     const cam = this.camera, fov = mix('fov', 28), frame = mix('frame', 3.3), wide = mix('wide', frame * 0.86), tanH = Math.tan(fov * DEG / 2);
     if (this.fine && !this.reduced){ this.par.x = damp(this.par.x, this.pointer.x, 3, dt); this.par.y = damp(this.par.y, this.pointer.y, 3, dt); }
@@ -441,7 +439,7 @@ class World {
       for (let n = 2; n < 6; n++){ WL[n] *= al; WR[n] *= al; } }
     // and that ground goes with the words: it reaches from where they begin to where they end, so the picture is clear again where they have gone by and where they
     // have not come yet. Words at rest have it from the top of the picture to its foot, as before; at the page's end the words are not a part's, and it is whole
-    { const bd = this._bd, H = this.H, whole = this.strip ? 1 : Math.max(ok, qk); bd[0] = bd[2] = 2; bd[1] = bd[3] = -1;
+    { const bd = this._bd, H = this.H, whole = this.strip ? 1 : ok; bd[0] = bd[2] = 2; bd[1] = bd[3] = -1;
       const put = (s, S) => { if (!s) return; const n = s < 0 ? 0 : 2, c = S.copy === undefined ? (S.copy = S.el.closest('.ch') ? S.el.closest('.ch').querySelector('.copy') : null) : S.copy; if (!c){ bd[n] = -1; bd[n + 1] = 2; return; }
         const r = c.getBoundingClientRect(), t = (r.top - cr.top) / H, b = (r.bottom - cr.top) / H; bd[n] = Math.min(bd[n], 1 - b - lerp(0.12, 0.45, sstep(0.3, 0.6, b))); bd[n + 1] = Math.max(bd[n + 1], 1 - t + lerp(0.45, 0.12, sstep(0.3, 0.6, t))); };
       put(sa, A); if (j !== i) put(sb, B);
@@ -545,14 +543,18 @@ class World {
   // The sheet of the page a part's words are on: it stands before the room, which is whole and sharp all round it (the first part has none: its few large words lie on the wall itself).
   // What lies under a sheet is softened as frosted glass would soften it, so the room stays behind the words and does not show through them as a ghost.
   // Each: where it is on the page, how round its corners are.
-  findSheets(){ for (const s of this.slots){ const el = this.strip || !s.words || s.section.classList.contains('hero') ? null : s.words;
-      s.sheets = el ? [{el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16}] : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
+  findSheets(){ const mk = el => ({el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16});
+    for (const s of this.slots){ const el = this.strip || !s.words || s.section.classList.contains('hero') ? null : s.words; s.sheets = el ? [mk(el)] : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); }
+    // (the page's words past the last part, the thanks and the foot, lie on sheets of the same kind)
+    this.tailSheets = this.strip ? [] : [...document.querySelectorAll('.spband, footer .endcard')].map(mk); for (const o of this.tailSheets) this.readSheet(o); }
   readSheet(o){ const r = o.el.getBoundingClientRect(), sy = scrollY; o.r[0] = r.left; o.r[1] = r.top + sy; o.r[2] = r.right; o.r[3] = r.bottom + sy; }
   // those in or near the window are read again in every frame: a sheet comes up into its place as its part is first come to
-  syncSheets(){ const sy = scrollY, H = this.H; for (const s of this.slots) if (s.sheets) for (const o of s.sheets) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o); }
-  frostNow(){ const FR = this.frost || (this.frost = [[0, 0, 0, 0, 0, 16], [0, 0, 0, 0, 0, 16]]), sy = scrollY, W = this.W, H = this.H; FR[0][4] = FR[1][4] = 0; if (this.strip) return; let n = 0;
-    for (const s of this.slots){ const amt = s.sheets ? (s.fadeV === undefined ? 1 : s.fadeV) : 0; if (amt <= 0.01) continue;
-      for (const o of s.sheets){ const y0 = o.r[1] - sy, y1 = o.r[3] - sy; if (n > 1 || y1 < 0 || y0 > H) continue; const f = FR[n++]; f[0] = o.r[0] / W; f[1] = 1 - y1 / H; f[2] = o.r[2] / W; f[3] = 1 - y0 / H; f[4] = amt; f[5] = o.rad; } } }
+  syncSheets(){ const sy = scrollY, H = this.H; for (const s of this.slots) if (s.sheets) for (const o of s.sheets) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o);
+    for (const o of this.tailSheets || []) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o); }
+  frostNow(){ const FR = this.frost || (this.frost = [[0, 0, 0, 0, 0, 16], [0, 0, 0, 0, 0, 16], [0, 0, 0, 0, 0, 16]]); FR[0][4] = FR[1][4] = FR[2][4] = 0; if (this.strip) return; this.frostN = 0;
+    for (const s of this.slots){ const amt = s.sheets ? (s.fadeV === undefined ? 1 : s.fadeV) : 0; if (amt > 0.01) for (const o of s.sheets) this.frostPut(o, amt); }
+    for (const o of this.tailSheets || []) this.frostPut(o, 1); }
+  frostPut(o, amt){ const sy = scrollY, W = this.W, H = this.H, y0 = o.r[1] - sy, y1 = o.r[3] - sy; if (this.frostN > 2 || y1 < 0 || y0 > H) return; const f = this.frost[this.frostN++]; f[0] = o.r[0] / W; f[1] = 1 - y1 / H; f[2] = o.r[2] / W; f[3] = 1 - y0 / H; f[4] = amt; f[5] = o.rad; }
   fadeCopy(i, j, on, out, inn){ for (let n = 0; n < this.slots.length; n++){ const S = this.slots[n], v = !on ? 1 : n === i ? out : n === j ? inn : 1; if (S.fadeV === v || (S.fadeV === undefined && v === 1)) continue; S.fadeV = v;
       const ch = S.copy === undefined ? S.el.closest('.ch') : null, c = S.copy === undefined ? (S.copy = ch ? ch.querySelector('.copy') : null) : S.copy; if (!c) continue;
       if (v > 0.998){ c.style.removeProperty('--fade'); delete c.dataset.away; } else { c.style.setProperty('--fade', v.toFixed(3)); if (v < 0.3) c.dataset.away = ''; else delete c.dataset.away; } } }

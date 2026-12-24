@@ -674,8 +674,14 @@ html:not(.js) .card[data-pet="elephant"] .spr{background-image:url(assets/sheets
 @keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.25)}24%{transform:scale(1)}36%{transform:scale(1.18)}}
 /* ── footer ── */
 footer{padding:clamp(56px, 8vw, 110px) 0 calc(44px + var(--dock, 0px));border-top:1px solid var(--line);margin-top:clamp(40px, 6vw, 80px)}
-footer h2{font-size:clamp(40px, 7.4vw, 104px);line-height:.92;margin-bottom:38px}
-:lang(ko) footer h2,:lang(ja) footer h2{font-size:clamp(34px, 5.8vw, 84px);line-height:1.1}
+/* the page's last words are large where they close a plain page, and where the picture is a strip over it; over the room they are a sheet's heading, the size every part's is */
+footer h2{margin-bottom:38px}
+:root:not(.world) footer h2{font-size:clamp(40px, 7.4vw, 104px);line-height:.92}
+:root:not(.world) footer h2:lang(ko),:root:not(.world) footer h2:lang(ja){font-size:clamp(34px, 5.8vw, 84px);line-height:1.1}
+@media (max-width: 820px){
+  .world footer h2{font-size:clamp(40px, 7.4vw, 104px);line-height:.92}
+  .world footer h2:lang(ko),.world footer h2:lang(ja){font-size:clamp(34px, 5.8vw, 84px);line-height:1.1}
+}
 footer .links{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:34px}
 footer small{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--muted)}
 .heartlink{color:#B8245A !important;border-color:rgba(224,69,123,.35) !important}
@@ -936,7 +942,7 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#979285;--line:r
 @media (min-width: 821px){
   /* the words of a part are on one sheet of the page that stands before the room: the room is whole and sharp all round it, and nothing of it is faded for the words' sake
      (the first part has none: its few large words lie on the wall itself). What was a panel of its own (the sliders, the things to try, a download card) is a section of that sheet. */
-  .world .ch:not(.hero) .copy{box-sizing:border-box;width:min(100%, clamp(500px, 37vw, 760px));padding:clamp(24px, 1.75vw, 36px) clamp(24px, 1.9vw, 38px) clamp(26px, 1.9vw, 38px);border:1px solid color-mix(in srgb, var(--raised) 52%, transparent);border-radius:clamp(24px, 1.7vw, 32px);background:color-mix(in srgb, var(--raised) 80%, transparent);box-shadow:0 44px 80px -46px rgba(46,30,8,.6), 0 4px 14px -6px rgba(46,30,8,.16)}
+  .world .ch:not(.hero) .copy,.world .spband,.world .endcard{box-sizing:border-box;width:min(100%, clamp(500px, 37vw, 760px));padding:clamp(24px, 1.75vw, 36px) clamp(24px, 1.9vw, 38px) clamp(26px, 1.9vw, 38px);border:1px solid color-mix(in srgb, var(--raised) 52%, transparent);border-radius:clamp(24px, 1.7vw, 32px);background:color-mix(in srgb, var(--raised) 86%, transparent);box-shadow:0 44px 80px -46px rgba(46,30,8,.6), 0 4px 14px -6px rgba(46,30,8,.16)}
   .world .ch.flip .copy{justify-self:end}
   .world .ch:not(.hero) .copy :is(.trio, .controls, .plat){border:0;border-radius:0;background:none;box-shadow:none;padding:0}
   .world .ch:not(.hero) .copy .controls{margin-top:26px}
@@ -947,10 +953,12 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#979285;--line:r
   .world .ch:not(.hero) .copy .dl-head p{margin-top:14px}
   .world .ch:not(.hero) .copy .plats{gap:0}
   .world .ch:not(.hero) .copy .plat + .plat{margin-top:26px;padding-top:26px;border-top:1px solid var(--line)}
+  /* the questions are one column on a sheet: a question keeps to a line or two, and its answer has the sheet's width */
+  .world .ch:not(.hero) .copy .faq{grid-template-columns:minmax(0, 1fr)}
   .world .window{background:color-mix(in srgb, var(--raised) 60%, transparent);box-shadow:none}
   .world .window .wb{display:none}
   /* what is under a sheet is softened by the picture's own lens; where that lens is not run, the sheet lets less through */
-  .world-plain .ch:not(.hero) .copy{background:color-mix(in srgb, var(--raised) 94%, transparent)}
+  .world-plain .ch:not(.hero) .copy,.world-plain .spband,.world-plain .endcard{background:color-mix(in srgb, var(--raised) 94%, transparent)}
 }
 .world .trio .tryit{border:0;border-radius:0;background:none}
 .world .trio .tryit + .tryit{border-top:1px solid var(--line2)}
@@ -1250,26 +1258,30 @@ html:not(.world) .ch.night{--ink:#F2EEE5;--ink2:#C6C1B4;--muted:#979285;--line:r
 @media (min-width: 1021px) and (max-width: 1280px){ .sponsor .wrap,footer .wrap{width:min(1180px, 100% - 2 * var(--pad))} }
 /* the picture stays under the page's foot, so the rule that closed the page off from it goes */
 @media (min-width: 821px){
-  .world footer{border-top-color:transparent}
-  /* Past the last part the words go on where the parts' words stood, clear of the ladder, and keep to the left whatever the
-     language, so that the cat has the other side to itself: the small print stays on the part of the picture that is washed
-     out for it, and the card that asks for support is a column, with the cat beside it when its buttons are pressed. */
-  .world .sponsor .wrap,.world footer .wrap{width:min(max(1360px, 86vw), 100% - 2 * var(--pad))}
-  .world .spband{max-width:min(740px, calc(58vw - (100vw - 100%) / 2));grid-template-columns:minmax(0, 1fr);gap:26px}
+  /* Past the last part the words go on in the column where the parts' words stood, clear of the ladder, on sheets of the
+     same kind: the card that asks for support, and the page's last words. The foot is as tall as the window, so when the
+     page has come to its end those last words have it to themselves, with the cat in its box beside them. */
+  .world footer{border-top:0;margin-top:0;box-sizing:border-box;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:96px 0 calc(44px + var(--dock, 0px))}
+  .world .sponsor .wrap,.world footer .wrap{width:min(max(1360px, 86vw), 100% - 2 * var(--pad));display:grid;grid-template-columns:minmax(0, 5fr) minmax(0, 6fr);column-gap:clamp(28px, 4.5vw, 84px)}
+  .world .spband,.world .endcard{grid-column:1}
+  .world .spband{grid-template-columns:minmax(0, 1fr);gap:24px;align-items:start}
   .world .spband .copy,.world .sp-cta{grid-column:1 / -1}
   .world .sp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
   .world .sp-cta .example{flex-basis:100%;margin:0}
-  .world footer h2{max-width:calc(61vw - (100vw - 100%) / 2);width:fit-content}
-  .world footer .links,.world footer small{max-width:min(56ch, calc(54vw - (100vw - 100%) / 2))}
+  .js .world .spband.rv,.js.world .spband.rv{opacity:1;transform:none}
+  .world .endcard h2{margin-bottom:22px}
+  .world footer .links{margin-bottom:24px}
+  .world footer small{padding-top:20px;border-top:1px solid var(--line)}
 }
 @media (horizontal-viewport-segments: 2) and (min-width: 821px){
-  /* folded down the middle, they keep to the half the words are on */
-  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 2 * var(--pad))}
-  .world .spband,.world footer h2,.world footer .links,.world footer small{max-width:calc(env(viewport-segment-right 0 0, 50vw) - var(--pad) - 24px)}
+  /* folded down the middle, they keep to the half the words are on, as the parts' words do */
+  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 48px);grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);column-gap:calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 48px)}
+}
+@media (horizontal-viewport-segments: 2) and (min-width: 1021px){
+  .world .sponsor .wrap,.world footer .wrap{width:calc(100% - 2 * var(--pad));column-gap:calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 2 * var(--pad))}
 }
 /* in the narrower of these windows the card's two buttons keep to one line where they can; where they cannot, each takes a line of its own, as wide as the other */
 @media (min-width: 821px) and (max-width: 1160px){
-  .world .spband{padding:clamp(24px, 3vw, 40px)}
   .world .sp-cta{gap:8px 10px}
   .world .sp-cta .btn{padding:0 14px;font-size:14.5px;flex:1 1 auto}
 }
@@ -1654,9 +1666,11 @@ html:not(.world).hud-night .hud,html:not(.world).steps-night .steps{color:var(--
 
 <footer>
   <div class="wrap">
+    <div class="endcard">
     <h2 data-i18n="foot.h">Make your desktop<br>a little less ordinary.</h2>
     <div class="links"><a class="textlink" href="https://github.com/BrilliantTiger/token-pet" data-i18n="foot.source">View the source on GitHub</a><a class="textlink heartlink" href="https://github.com/sponsors/uygnoey" data-i18n="foot.sponsor">♥ Sponsor on GitHub</a><a class="textlink" href="privacy.html" data-i18n="foot.privacy">Privacy</a></div>
     <small><span data-i18n="foot.d1">An independent project by Yeongyu Yang.</span><span data-i18n="foot.d2">Not affiliated with or endorsed by Anthropic, OpenAI or Google.</span><span data-i18n="foot.d3">Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC.</span></small>
+    </div>
   </div>
 </footer>
 
