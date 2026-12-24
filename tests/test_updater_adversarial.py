@@ -57,6 +57,14 @@ def install_python_macho(destination):
     while ``/bin/sh`` is still reading it.  Prefer a hardlink to the resolved
     interpreter.  If the temp directory is on another volume, copy only bytes
     and then set executable mode -- deliberately not ``copy2``/``copystat``.
+
+    The copy is not equivalent everywhere (TOK-144).  Run by the CI runner (a
+    LaunchAgent), a *copied* Mach-O inside these fake bundles is assessed by
+    Gatekeeper on exec; the bundle cannot pass (its main executable is a link
+    to ``/bin/sleep``), so macOS shows a dialog and the exec waits for an
+    answer -- the helper never ends and the test times out.  With a hardlink (the
+    interpreter's own file) no assessment has been seen.  CI therefore keeps TMPDIR on
+    the interpreter's volume (``tests.yml``, ``ci/SELF_HOSTED_RUNNERS.md``).
     """
     destination = Path(destination)
     source = Path(os.path.realpath(sys.executable))

@@ -65,11 +65,23 @@ macOS 러너가 배정되지 않아 잡이 취소되곤 했다. 조건은 `real-
 
 - 러너가 한 대라 한 실행의 macOS 잡 셋과 `release.yml` 의 `mac` 잡은 차례로 돈다.
 - 기기에 아무것도 깔지 않는다. 아래 릴리스 표의 python.org 파이썬과 그 위의 패키지를 그대로 쓴다.
-- 번들 확인의 홈·임시 폴더는 `RUNNER_TEMP` 아래다. 러너가 잡마다 비운다. 작업 폴더는 잡의 마지막
-  단계(`git clean -ffdx`)가 비운다 — 파일을 남긴 잡은 러너의 훅이 실패시킨다.
+- 작업 폴더는 잡의 마지막 단계(`git clean -ffdx`)가 비운다 — 파일을 남긴 잡은 러너의 훅이 실패시킨다.
+- 번들 확인의 홈·임시 폴더는 시동 디스크의 `/private/tmp/token-pet-bundle-<실행>-<회차>` 다. 스위트와 같은 까닭이고,
+  잡의 마지막 단계가 지운다. 실기기 잡에 넘기는 zip 만 `RUNNER_TEMP` 에 둔다(러너가 잡마다 비운다).
 - 스위트의 홈·임시 폴더는 시동 디스크의 `/private/tmp/token-pet-suite-<실행>-<회차>` 다(TOK-144). 러너의 자리를
   따라가지 않는다: 러너가 외장 볼륨(`/Volumes/…`)에 있을 때 `RUNNER_TEMP` 아래에 두면 `test_token_recovery` 가
   실패하고(앱은 `/Volumes` 를 보호 폴더로 다룬다) `test_updater_adversarial` 이 시간 초과된다. 잡의 마지막 단계가 지운다.
+- 시간 초과의 까닭은 Gatekeeper 다. `test_updater_adversarial` 의 가짜 번들은 `Contents/MacOS/python` 에 인터프리터의
+  하드링크를 두는데, 임시 폴더가 인터프리터와 다른 볼륨이면 하드링크가 안 돼 복사본을 둔다. 러너(LaunchAgent)가 그
+  복사본을 실행하면 `syspolicyd` 가 번들을 검사하고 — 주 실행 파일이 `/bin/sleep` 링크인 가짜라 통과하지 못한다 —
+  화면에 확인 창을 띄운 채 답을 기다린다. 2026-12-24 의 실패한 실행 넷에서 실행마다 `Prompt shown … waiting for
+  response` 가 열 번, 시간 초과된 시험 열 건과 같은 시각에 남았고, 시동 디스크로 옮긴 실행에는 한 번도 없다:
+
+      /usr/bin/log show --start "<시각>" --style compact \
+        --predicate 'process == "syspolicyd" AND subsystem == "com.apple.syspolicy.exec"'
+
+  터미널(Orca 등)에서 같은 시험을 외장 볼륨에서 돌리면 통과한다 — 검사가 일어나지 않는다. 그래서 러너에서만 보인다.
+  앱의 결함이 아니다: 업데이트 도우미가 실제로 실행하는 것은 서명·공증된 번들 안의 파이썬이다.
 
 ## 언제 도는가
 
