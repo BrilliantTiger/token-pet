@@ -54,6 +54,9 @@ jobs:
     concurrency:
       group: macos-suite-${{github.ref}}
       cancel-in-progress: false
+    env:
+      # 스위트의 홈·임시 폴더. 러너가 어디에 있든 시동 디스크다 — 아래 Run full suite 의 주석(TOK-144).
+      SUITE_BOX: /private/tmp/token-pet-suite-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -69,21 +72,30 @@ jobs:
       # 전체 스위트를 저장소 루트에서 돌린다. tests/ 에는 __init__.py 가 없고
       # 그게 의도된 상태라, `-s tests` 가 cwd 를 sys.path 에 넣어 주는 것에 기댄다.
       # (CLAUDE.md 의 "Run it from the repository root" 참조. __init__.py 를 만들지 말 것.)
-      # 홈과 임시 폴더는 RUNNER_TEMP 아래의 빈 폴더다 — 이 기기에서 돌고 있는 앱의 로그·설정이 판정에 섞이지
-      # 않고, 러너가 잡마다 RUNNER_TEMP 를 비우므로 이전 회차의 것도 남지 않는다.
+      # 홈과 임시 폴더는 이 잡만 쓰는 빈 폴더다 — 이 기기에서 돌고 있는 앱의 로그·설정이 판정에 섞이지 않는다.
+      # RUNNER_TEMP 아래에 두지 않는다(TOK-144): 러너가 외장 볼륨에 있으면 그 아래가 /Volumes/… 인데, 앱은 /Volumes 를
+      # 보호 폴더로 다루고(test_token_recovery 가 실패한다) 업데이트 도우미의 시험은 거기서 끝나지 않는다
+      # (test_updater_adversarial 이 시간 초과된다). 2026-12-22 에 러너를 옮긴 뒤 main 이 그렇게 열두 건 실패했다.
+      # 그래서 사용자의 홈·임시 폴더처럼 시동 디스크에 둔다. 이름은 실행 번호로 정해지고, 이미 있으면 mkdir 가
+      # 실패한다(-p 를 쓰지 않는다). 마지막 단계가 지운다.
       - name: Run full suite
         run: |
-          mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp"
-          export HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp"
+          mkdir -m 700 "$SUITE_BOX" "$SUITE_BOX/home" "$SUITE_BOX/tmp"
+          export HOME="$SUITE_BOX/home" TMPDIR="$SUITE_BOX/tmp"
           /Library/Frameworks/Python.framework/Versions/Current/bin/python3 -m unittest discover -s tests -v
       # 테스트가 만든 임시 폴더는 테스트가 지운다(TOK-126) — 우리 이름이 하나라도 남으면 실패한다. 위 단계의 TMPDIR 이다.
       - name: Tests left no temp folders
         if: ${{ !cancelled() }}
-        run: python3 ci/temp_leftover_check.py "$RUNNER_TEMP/tmp"
+        run: python3 ci/temp_leftover_check.py "$SUITE_BOX/tmp"
       # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
+      # 스위트의 폴더는 작업 폴더 밖이라 훅이 보지 않는다 — 여기서 지운다. 우리가 만든 폴더일 때만이다.
       - name: Remove what this job left behind
         if: always()
-        run: git clean -ffdx
+        run: |
+          if [ -d "$SUITE_BOX" ] && [ ! -L "$SUITE_BOX" ] && [ -O "$SUITE_BOX" ]; then
+            rm -rf "$SUITE_BOX"
+          fi
+          git clean -ffdx
 
   windows:
     name: Windows — gating contract
