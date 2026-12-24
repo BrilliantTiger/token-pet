@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Builds docs/assets/social-preview-room.jpg, the site's 1200 x 630 sharing image (TOK-133).
+// Builds docs/assets/social-preview-space.jpg, the site's 1200 x 630 sharing image (TOK-133).
 //
-// The image is the site's own first screen: the real 3D desk, drawn by a browser, with the name, the headline and the
-// providers set beside it in the site's own typefaces. Nothing in it is drawn by hand, so it can follow the page:
+// The image is the site's own first screen: the real 3D room, drawn by a browser — the headline standing on the floor and
+// the pet on its plinth inside the three usage rings — with the name, the providers and one line set beside it in the
+// site's own typefaces. Nothing in it is drawn by hand, so it can follow the page:
 //
-//     node make_social_preview.mjs            # writes docs/assets/social-preview-room.jpg
+//     node make_social_preview.mjs            # writes docs/assets/social-preview-space.jpg
 //
 // It serves docs/ on a local port, opens the page in headless Chrome at 1200 x 630 (drawn at twice that and scaled
-// down), lays the first screen out as a card with the style sheet below, and saves what the browser shows.
+// down), takes the controls away with the style sheet below, and saves what the browser shows.
 //
 // Needs Node 22 or later, Google Chrome (set CHROME to its path when it is not in the usual place on macOS), a graphics
 // card Chrome can use for WebGL, and the network: the page takes three.js and its typefaces from jsDelivr.
@@ -21,61 +22,52 @@ import {tmpdir} from 'node:os';
 import {dirname, extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DOCS = join(ROOT, 'docs');
-const OUT = join(DOCS, 'assets', 'social-preview-room.jpg');
+const OUT = join(DOCS, 'assets', 'social-preview-space.jpg');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const W = 1200, H = 630;
 const TAGLINE = 'Free & open source \u00b7 macOS & Windows';
+const WORKS = [['m-claude', 'Claude Code'], ['m-openai', 'Codex'], ['m-gemini', 'Gemini']];
 
-// What turns the first screen into a card. Every control goes. The name, the headline and the providers are set large on
-// the left, where a small preview can still be read; the desk takes the right and runs off the right and bottom edges. The
-// world frames its first scene inside .stagecol, so moving and growing that box is what moves and grows the desk.
-// CARD_SHOT is the card's own framing of that scene (the names are world.js's SHOTS): nearer than the page stands, so the
-// cat can still be made out at the size of a thumbnail, and with the left of the picture washed out for the words.
-const CARD_SHOT = {look: [-1.72, 0, -2.0], wide: 5.9, frame: 5.2, lift: 2.25, wash: 0.9};
+// What turns the first screen into a card. Every control goes, and so do the words under the headline: at the size of a
+// thumbnail only the name, the headline and the pet can be read. The room lays its headline out above the piece of the
+// page that stands under it; with that piece gone the headline comes down to the middle of the card by itself. The
+// providers and one line are set where that piece stood. The page is opened with ?debug=1, which is what lets this
+// script reach the room (window.__space).
 const CARD_CSS = `
-.hud > :not(.brand), .hud::before, .steps, .copy, .hint, #bubble, .notice { display:none !important }
-main > .ch:not(.hero), footer { visibility:hidden !important }
-.ch.hero { min-height:${H}px !important }
-.hud .brand { position:fixed !important; left:64px; top:64px; height:auto !important; padding:0 !important; border:0 !important;
-  background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; gap:14px !important;
-  font:700 30px/1 var(--font-display) !important; letter-spacing:-.02em !important; color:#18160F !important }
-.hud .brand i { width:40px !important; height:40px !important }
-.stagecol { position:fixed !important; left:660px; top:36px; width:520px; height:520px; margin:0 !important }
-#slot-hero { position:absolute !important; inset:0 !important; width:auto !important; height:auto !important }
-#pill-hero .pill { font-size:17px !important; line-height:26px !important; padding:12px 20px !important; border-radius:18px !important }
-#pill-hero .pill .row { height:26px !important; gap:9px !important }
-#pill-hero .pill .row.sub { display:none !important }
-#pill-hero .pill svg, #pill-hero .pill .mark { width:21px !important; height:21px !important }
-#card { position:fixed; left:64px; top:0; width:560px; height:${H}px; z-index:30; color:#18160F; pointer-events:none }
-#card h1 { position:absolute; left:-3px; top:200px; margin:0; font:700 78px/.94 var(--font-display); letter-spacing:-.045em; white-space:nowrap }
-#card h1 span { display:block }
-#card .works { position:absolute; left:0; top:478px; display:flex; gap:20px; margin:0; padding:0; border:0;
-  font:650 24px/1 var(--font-body); color:#18160F }
-#card .works span { display:inline-flex; align-items:center; gap:9px }
-#card .works svg { width:25px; height:25px }
-#card .tag { position:absolute; left:0; top:536px; margin:0; font:550 21px/1 var(--font-mono); letter-spacing:-.01em; color:#3B372E; white-space:nowrap }
+.hud > :not(.brand), .dial, .bubble, .rlab, .notice, [data-pc=hero-copy], [data-pc=hero-pill], .foot { display:none !important }
+.hud { background:none !important; border:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important }
+.hud .brand { position:fixed !important; left:66px; top:56px; gap:15px !important; font-size:31px !important }
+.hud .brand i { width:25px !important; height:25px !important; border-width:4px !important }
+#card { position:fixed; left:66px; top:0; width:700px; height:${H}px; z-index:60; color:#f2f4ee; pointer-events:none }
+#card .works { position:absolute; left:0; top:458px; display:flex; gap:28px; margin:0; font:600 25px/1 var(--sans) }
+#card .works span { display:inline-flex; align-items:center; gap:11px }
+#card .works svg { width:26px; height:26px }
+#card .says { position:absolute; left:0; top:522px; margin:0; font:500 19px/1 var(--mono); letter-spacing:.03em; color:#b7bcb5; white-space:nowrap }
 `;
 
-// Runs in the page: the card's words come from the page itself (its headline, its row of providers).
+// Runs in the page: the providers' marks are the page's own symbols, the headline is the one the room has built.
 const LAY_OUT = `(async () => {
   const css = document.createElement('style'); css.textContent = ${JSON.stringify(CARD_CSS)}; document.head.appendChild(css);
   const card = document.createElement('div'); card.id = 'card';
-  const head = document.createElement('h1');
-  for (const line of document.querySelectorAll('#h-hero .ln')){ const s = document.createElement('span'); s.textContent = line.textContent; head.appendChild(s); }
-  const works = document.querySelector('.copy .works').cloneNode(true); works.className = 'works'; works.removeAttribute('style');
-  const tag = document.createElement('p'); tag.className = 'tag'; tag.textContent = ${JSON.stringify(TAGLINE)};
-  card.append(head, works, tag); document.body.appendChild(card);
-  const world = await import('/assets/world.js'); delete world.SHOTS.hero.t; Object.assign(world.SHOTS.hero, ${JSON.stringify(CARD_SHOT)}); world.DEV.world.fitShots();
-  window.dispatchEvent(new Event('resize'));          // the world reads where its scene now sits
+  const works = document.createElement('p'); works.className = 'works';
+  for (const [mark, name] of ${JSON.stringify(WORKS)}) { const s = document.createElement('span');
+    s.innerHTML = '<svg aria-hidden="true"><use href="#' + mark + '"/></svg>'; s.append(name); works.appendChild(s); }
+  const tag = document.createElement('p'); tag.className = 'says'; tag.textContent = ${JSON.stringify(TAGLINE)};
+  card.append(works, tag); document.body.appendChild(card);
+  window.dispatchEvent(new Event('resize'));          // the room reads its pieces again and stands the headline where there is room now
   await document.fonts.ready;
-  await new Promise(go => setTimeout(go, 2500));      // and the camera comes to rest there
-  return [...head.children].map(s => s.textContent).join(' ');
+  // the floor's mirror image of the headline would lie under the card's own words: the headline is told it hangs in the air
+  const lift = setInterval(() => { for (const g of window.__space.types.values()) g.userData.afloat = true; }, 60);
+  await new Promise(go => setTimeout(go, 3500));      // the headline is built again and comes up
+  clearInterval(lift);
+  return document.getElementById('h-top').textContent.replace(/\s+/g, ' ').trim();
 })()`;
 
-const WORLD_UP = `new Promise(go => { const t0 = Date.now(), look = () => { const c = document.documentElement.classList;
-  if (c.contains('world') && c.contains('ready')) go(true); else if (Date.now() - t0 > 30000) go(false); else setTimeout(look, 100); }; look(); })`;
+const ROOM_UP = `new Promise(go => { const t0 = Date.now(), look = () => { const c = document.documentElement.classList;
+  if (c.contains('space') && c.contains('ready') && c.contains('opened')) go(true); else if (Date.now() - t0 > 30000) go(false); else setTimeout(look, 100); }; look(); })`;
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'};
@@ -122,12 +114,13 @@ try {
   const {send, run} = browser;
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: W, height: H, deviceScaleFactor: 2, mobile: false});
-  await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'light'}, {name: 'prefers-reduced-motion', value: 'no-preference'}]});
-  // English, the light theme, and no first-visit notice, whatever this computer is set to
-  await send('Page.addScriptToEvaluateOnNewDocument', {source: "try { localStorage.setItem('claudepet-lang', 'en'); localStorage.setItem('claudepet-theme', 'light'); localStorage.setItem('claudepet-notice', 'seen'); } catch (e) {}"});
-  await send('Page.navigate', {url: `http://127.0.0.1:${server.address().port}/`});
+  await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'no-preference'}]});
+  // English and no first-visit notice, whatever this computer is set to
+  await send('Page.addScriptToEvaluateOnNewDocument', {source: "try { localStorage.setItem('claudepet-lang', 'en'); localStorage.setItem('claudepet-notice', 'seen'); } catch (e) {}"});
+  await send('Page.navigate', {url: `http://127.0.0.1:${server.address().port}/?debug=1`});
   await sleep(500);
-  if (!await run(WORLD_UP)) throw new Error('the 3D world did not start (WebGL, or the network for three.js) \u2014 the card is a picture of it');
+  if (!await run(ROOM_UP)) throw new Error('the 3D room did not start (WebGL, or the network for three.js) \u2014 the card is a picture of it');
+  await sleep(2600);                                   // the opening: the camera comes to rest
   const words = await run(LAY_OUT);
   const shot = await send('Page.captureScreenshot', {format: 'jpeg', quality: 92, captureBeyondViewport: false, clip: {x: 0, y: 0, width: W, height: H, scale: 0.5}});
   await writeFile(OUT, Buffer.from(shot.data, 'base64'));

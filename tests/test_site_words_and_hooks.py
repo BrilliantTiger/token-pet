@@ -1,29 +1,24 @@
-"""TOK-133 — the page answers every thing on the desk, and says every line in every language.
+"""TOK-133 — the page says every line in every language, and its scripts call one another by names that exist.
 
-Three lists are each written in two places, and only a reader could notice when they parted:
+Lists that are each written in two places, where only a reader could notice when they parted:
 
-* The 3D world marks the things on the desk that answer a press (``userData.pick = {kind: ...}`` in
-  ``docs/assets/world/``) and calls ``on[kind]`` in the page.  When the printer became such a thing
-  the page's table had no ``printer``: pressing it printed the slip again and nothing happened in
-  the release notes beside it.  No test noticed.
-* The page's words are four tables (en, ko, ja, es).  A line added to one and forgotten in another
-  shows as its bare key (``say.touch``) in that language only — the ones the team reads least.
-* The page tells the world what to do by name (``stage.setAsk(true)``), in places only if the world
-  can (``stage.setAsk && ...``, for a world that is not up yet).  A name the world's class no longer
-  has is then never called, and nothing says so: the cat just stops turning to the reader.
+* The page's words are four tables (en, ko, ja, es).  A line added to one and forgotten in another shows as its bare key
+  (``say.touch``) in that language only — the ones the team reads least.
+* The page starts the room (``docs/assets/space.js``) and then tells it what to do by name (``stage.go("download")``).
+  The room in turn asks the page (``host.lang()``, ``host.onChapter(...)``) and hands each chapter's doings to
+  ``docs/assets/space/acts.js`` (``acts.enter(i)``), which reaches back into the room (``X.pin(...)``).  A name that is
+  no longer there throws on the first frame it is used: the room stops, or the page falls back to its flat form, and
+  nothing says why.
 
 What these hold:
 
-* every kind of thing the world lets a reader press has an entry in the page's ``on`` table;
-* every name the page calls on the world is a method of the world's class;
-* the four tables hold the same keys, and a key is a list of lines in all of them or in none
-  (``t()`` answers a list with the key itself);
-* every key the markup (``data-i18n``, ``data-i18n-attr``) or the script (``t("...")``, ``L("...")``)
-  asks for is in the tables; a key the script completes (``"lines." + chapter``) has at least one
-  that starts so;
-* a caption that can stand short (``data-short``: where a window has no room for all of it, only
-  its first words are shown, cut at the `` · `` after them) has that `` · `` in every language.
-  Without it the whole sentence stands on one line over the picture.
+* the four tables hold the same keys, and a key is a list of lines in all of them or in none (``t()`` answers a list with
+  the key itself);
+* every key the markup (``data-i18n``, ``data-i18n-attr``), the page's script or the room's modules (``t("...")``,
+  ``L("...")``) ask for is in the tables; a key a script completes (``"lines." + chapter``) has at least one that starts so;
+* every name the page calls on the room is in what the room hands back; every name the room calls on the chapters'
+  doings is one of them; every name the modules ask the page for is in what the page hands over; every name the
+  chapters' doings reach for in the room is offered to them.
 
 Stdlib only.
 """
@@ -34,12 +29,11 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 HTML = (DOCS / "index.html").read_text(encoding="utf-8")
-MODULES = [DOCS / "assets" / "world.js", *sorted((DOCS / "assets" / "world").glob("*.js"))]
+SPACE = (DOCS / "assets" / "space.js").read_text(encoding="utf-8")
+ACTS = (DOCS / "assets" / "space" / "acts.js").read_text(encoding="utf-8")
+MODULES = [DOCS / "assets" / "space.js", *sorted((DOCS / "assets" / "space").glob("*.js"))]
 LANGS = ("en", "ko", "ja", "es")
-PICK = re.compile(r"pick\s*=\s*\{\s*kind:\s*'(\w+)'")
-ASKED = re.compile(r'\b(?:t|L)\("([a-z][\w.-]*)"\s*(\+?)')
-TOLD = re.compile(r"\bstage\.(\w+)\(")
-METHOD = re.compile(r"^  (\w+)\([^)]*\)\s*\{", re.M)   # a method of the world's class: two spaces in, its name, its brace
+ASKED = re.compile(r"""\b(?:t|L)\((["'])([a-z][\w.-]*)\1\s*(\+?)""")
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 
@@ -50,19 +44,19 @@ def _words(html):
     return tables
 
 
-def _handlers(html):
-    """The names in the table the page hands the world as ``on: {...}`` (its own entries, not what is inside them)."""
-    i = html.index("on: {") + len("on: {")
+def _entries(text, opener):
+    """The names an object written as ``opener ... }`` holds (its own entries, not what is inside them)."""
+    i = text.index(opener) + opener.index("{") + 1          # the object begins at the opener's brace
     depth, names, entry = 1, set(), True
-    while depth and i < len(html):
-        c = html[i]
-        if html.startswith("//", i):                       # a comment runs to the end of its line
-            i = html.index("\n", i)
+    while depth and i < len(text):
+        c = text[i]
+        if text.startswith("//", i):                       # a comment runs to the end of its line
+            i = text.index("\n", i)
             continue
         if c in "\"'`":                                    # a string: to its closing quote
             i += 1
-            while html[i] != c:
-                i += 2 if html[i] == "\\" else 1
+            while text[i] != c:
+                i += 2 if text[i] == "\\" else 1
         elif c in "{([":
             depth += 1
         elif c in "})]":
@@ -70,7 +64,7 @@ def _handlers(html):
         elif depth == 1 and c == ",":
             entry = True
         elif depth == 1 and entry and (c.isalpha() or c == "_"):
-            name = re.match(r"\w+", html[i:]).group(0)
+            name = re.match(r"\w+", text[i:]).group(0)
             names.add(name)
             entry = False
             i += len(name) - 1
@@ -79,31 +73,44 @@ def _handlers(html):
 
 
 def _asked(html):
-    """Keys the page asks its tables for: whole ones, and beginnings the script completes."""
+    """Keys the page and the room's modules ask the tables for: whole ones, and beginnings a script completes."""
     markup = SCRIPT.sub("", html)
     whole = set(re.findall(r'\bdata-i18n="([^"]+)"', markup))
     for pairs in re.findall(r'\bdata-i18n-attr="([^"]+)"', markup):
         whole |= {pair.split(":", 1)[1] for pair in pairs.split(";") if ":" in pair}
     begun = set()
-    for key, more in ASKED.findall(html):
-        (begun if more else whole).add(key)
+    for text in [html, *(m.read_text(encoding="utf-8") for m in MODULES)]:
+        for _, key, more in ASKED.findall(text):
+            (begun if more else whole).add(key)
     return whole, begun
 
 
-class DeskAndPage(unittest.TestCase):
-    def test_every_thing_that_answers_a_press_has_an_answer_in_the_page(self):
-        kinds = {kind for module in MODULES for kind in PICK.findall(module.read_text(encoding="utf-8"))}
-        self.assertGreater(len(kinds), 3, "no pressable things found: the pattern no longer reads the world's modules")
-        handlers = _handlers(HTML)
-        for kind in sorted(kinds):
-            self.assertIn(kind, handlers, f"the desk's '{kind}' answers a press, the page's on-table has no '{kind}'")
+class Hooks(unittest.TestCase):
+    def _held(self, asked, offered, least, what):
+        self.assertGreaterEqual(len(asked), least, f"{what}: no calls found, the pattern no longer reads the script")
+        self.assertGreaterEqual(len(offered), least, f"{what}: nothing offered found, the pattern no longer reads the script")
+        self.assertEqual(sorted(asked - offered), [], what)
 
-    def test_everything_the_page_tells_the_world_is_something_the_world_does(self):
-        told = set(TOLD.findall(HTML))
-        does = set(METHOD.findall(MODULES[0].read_text(encoding="utf-8")))
-        self.assertGreater(len(told), 10, "no calls on the world found: the pattern no longer reads the page")
-        self.assertGreater(len(does), 20, "no methods found: the pattern no longer reads the world's class")
-        self.assertEqual(sorted(told - does), [], "the page calls these on the world, and its class has no such method")
+    def test_everything_the_page_tells_the_room_is_something_the_room_does(self):
+        told = set(re.findall(r"\bstage\.(\w+)\(", HTML))
+        self._held(told, _entries(SPACE, "return {go,"), 4, "the page calls these on the room, which hands back no such thing")
+
+    def test_everything_the_room_hands_to_a_chapter_is_something_the_chapters_do(self):
+        told = set(re.findall(r"\bacts\.(\w+)\(", SPACE))
+        self._held(told, _entries(ACTS, "const api = {"), 8, "the room calls these on the chapters' doings, which have no such thing")
+
+    def test_everything_the_modules_ask_the_page_for_is_handed_over(self):
+        asked = set()
+        for module in MODULES:
+            text = module.read_text(encoding="utf-8")
+            asked |= set(re.findall(r"\bhost\.(\w+)", text))
+            for names in re.findall(r"const \{([^}]*)\} = host\b", text):
+                asked |= {name.strip() for name in names.split(",") if name.strip()}
+        self._held(asked, _entries(HTML, "const host = {"), 12, "the room asks the page for these, and the page hands over no such thing")
+
+    def test_everything_a_chapter_reaches_for_in_the_room_is_offered(self):
+        asked = set(re.findall(r"\bX\.(\w+)", ACTS))
+        self._held(asked, _entries(SPACE, "const X = {"), 6, "the chapters' doings reach for these in the room, which offers no such thing")
 
 
 class Words(unittest.TestCase):
@@ -133,13 +140,14 @@ class Words(unittest.TestCase):
         for start in sorted(begun):
             self.assertTrue(any(key.startswith(start) for key in keys), f'no key starts with "{start}"')
 
-    def test_a_caption_that_can_stand_short_has_its_first_words_apart_in_every_language(self):
-        short = set(re.findall(r'\bdata-i18n="([^"]+)"\s+data-short\b', SCRIPT.sub("", HTML)))
-        self.assertTrue(short, "no data-short captions found: the pattern no longer reads the markup")
-        words = _words(HTML)
-        for key in sorted(short):
-            for lang in LANGS:
-                self.assertGreater(words[lang][key].find(" · "), 0, f"{lang}: {key} has no ' · ' to be cut at")
+    def test_no_words_are_carried_that_nothing_asks_for(self):
+        keys = set(_words(HTML)["en"])
+        whole, begun = _asked(HTML)
+        named = set()                                       # a key a script holds in a list or a table and asks for later
+        for text in [HTML, *(m.read_text(encoding="utf-8") for m in MODULES)]:
+            named |= set(re.findall(r"""["']([a-z][\w-]*\.[\w.-]+)["']""", text))
+        idle = sorted(key for key in keys - whole - named if not any(key.startswith(start) for start in begun))
+        self.assertEqual(idle, [], "in the tables, and neither the markup nor a script names them")
 
 
 if __name__ == "__main__":
