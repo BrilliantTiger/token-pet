@@ -12,8 +12,8 @@ What these hold:
 * the Christmas event page (``docs/christmas-event/``) sends the steps of its flow under fixed
   event names, each saying which pet and which kind of computer — the pet also under ``pet``,
   the parameter GA already has a custom dimension for — and the private metrics page names them;
-* a visit sent by the app's event bubble (TOK-176, ``?from=app``) gets the pet with one button:
-  the page takes the pass from the head of the Token Pet response and does not download the file.
+* the app's event bubble (TOK-176) identifies the campaign. The page cleans the address before
+  loading analytics and requires a download ticket for both gifts, including on app visits.
 
 Everything is read out of the pages; the measurement ID comes from the home page, not from here.
 
@@ -114,34 +114,51 @@ class EventPageFlow(unittest.TestCase):
         self.assertIn("const path=selected.id==='santa-pet-2'?'/gift/2':'/gift';", script)
         self.assertIn("link.download=isGift?selected.id+'.zip':filename;", script)
 
-    def test_a_visit_from_the_app_gets_the_pet_with_one_button(self):
-        """TOK-176: the app's bubble opens the page with ?from=app.  Those visitors already have Token Pet, so the
-        gift button works without the Token Pet download: the page takes the pass from the head of that download's
-        response and drops the body, then asks for the gift with it."""
-        script, page = self._script(), _read(EVENT)
-        self.assertIn("const fromApp=new URLSearchParams(location.search).get('from')==='app';", script)
-        self.assertIn("gift.disabled=app.disabled||!(ticket||fromApp);", script)
-        self.assertIn("(isGift&&!ticket&&!fromApp)", script, "without a pass the gift is refused unless the visit is from the app")
-        pre = re.search(r"if\(isGift&&!ticket\)\{(.*?)\n    \}\n", script, re.S)
-        self.assertIsNotNone(pre, "the step that takes the pass was not found")
-        step = pre.group(1)
-        self.assertIn("fetch(API+'/app/'+platform.value", step)
-        self.assertIn("pre.headers.get('X-Event-Ticket')", step)
-        self.assertIn("pre.body.cancel()", step, "the Token Pet file itself must not be downloaded")
-        self.assertIn("setTicket(pass)", step)
-        self.assertLess(script.index("if(isGift&&!ticket){"), script.index("const path=selected.id==="),
-                        "the pass is taken before the gift is asked for")
-        # the button names the chosen pet without the step number, and says so again when the choice changes
-        self.assertIn("return (fromApp?'':'2. ')+selected.querySelector('.name').textContent+' 받기';", script)
-        self.assertEqual(script.count("gift.textContent=giftText();"), 2)
-        # in that mode the Token Pet step is out of the way, and someone without Token Pet has a way back
-        self.assertIn(".from-app label,.from-app select,.from-app #app{display:none}", page)
-        self.assertRegex(page, r'<p class="newcomer" hidden>[^<]*<a href="\./">')
-        self.assertLess(page.index('id="status"'), page.index('class="newcomer"'),
-                        "what the button did is said right under it; the way back for newcomers comes after")
-        # a plain visit is untouched: nothing of the app mode shows unless the mark is in the address
-        self.assertIn("if(fromApp){", script)
-        self.assertNotIn('class="from-app"', page)
+    def test_app_attribution_survives_cleaning_the_address_before_analytics(self):
+        page = _read(EVENT)
+        before, loader, after = page.partition('<script async src="https://www.googletagmanager.com')
+        self.assertTrue(loader)
+        self.assertIn("new URLSearchParams(location.search)", before)
+        self.assertIn("get('from')==='app'", before)
+        self.assertIn("from_app:fromApp", before)
+        for key, field in (("source", "source"), ("medium", "medium"), ("campaign", "name"),
+                           ("content", "content"), ("term", "term")):
+            self.assertIn(f"utm_{key}:'campaign_{field}'", before)
+        self.assertIn("entry.get(key)", before)
+        self.assertIn("campaign[field]=value", before)
+        self.assertIn("entry.get('ga_debug')==='1'", before)
+        self.assertIn("campaign.debug_mode=true", before)
+        cleanup = "history.replaceState(history.state,'',location.pathname+location.hash)"
+        self.assertIn(cleanup, before)
+        self.assertLess(before.index("campaign[field]"), before.index(cleanup))
+        self.assertLess(before.index("campaign.debug_mode"), before.index(cleanup))
+        config = after.split("gtag('config',", 1)[1].split("</script>", 1)[0]
+        self.assertIn("Object.assign(", config)
+        self.assertRegex(config, r",\s*campaign\s*\)")
+
+    def test_a_copied_app_link_cannot_grant_a_download_ticket(self):
+        script = self._script()
+        self.assertIn("gift.disabled=app.disabled||!ticket;", script)
+        self.assertIn("if(busy||phase!=='open'||(isGift&&!ticket))return;", script)
+        self.assertIn("const direct=fromApp&&!!ticket;", script)
+        self.assertIn("classList.toggle('from-app',direct)", script)
+        # No preliminary installer request whose response body is discarded.
+        self.assertNotIn("body.cancel()", script)
+        download = script.split("async function download(isGift)", 1)[1]
+        self.assertEqual(download.count("fetch("), 1)
+        self.assertIn("isGift?path:'/app/'+platform.value", download)
+        self.assertIn("if(!isGift)setTicket(proof);", download)
+        self.assertLess(download.index("reader.read()"), download.index("setTicket(proof)"))
+        self.assertLess(download.index("link.click()"), download.index("setTicket(proof)"))
+        self.assertIn("if(!size||(total>0&&size!==total))throw Error();", download)
+        self.assertIn("if(isGift&&[401,403,410].includes(res.status))setTicket('');", download)
+
+    def test_the_current_platform_goes_with_the_gift_request(self):
+        script = self._script()
+        self.assertIn("'X-Event-Platform':platform.value", script)
+        self.assertIn("'X-Event-Ticket':ticket", script)
+        self.assertIn("platform.disabled=busy;", script)
+        self.assertIn("platform.addEventListener('change',showFormat)", script)
 
 
 if __name__ == "__main__":

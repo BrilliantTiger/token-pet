@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+  // Read attribution once, before loading the tag or any other resources.
+  const entry=new URLSearchParams(location.search);
+  const fromApp=entry.get('from')==='app';
+  const campaign={from_app:fromApp};
+  for(const [key,field] of Object.entries({
+    utm_source:'campaign_source',utm_medium:'campaign_medium',utm_campaign:'campaign_name',
+    utm_content:'campaign_content',utm_term:'campaign_term'
+  })){
+    const value=entry.get(key);
+    if(value)campaign[field]=value.slice(0,100);
+  }
+  if(entry.get('ga_debug')==='1')campaign.debug_mode=true;
+  if(location.search)history.replaceState(history.state,'',location.pathname+location.hash);
+</script>
 <!-- Google tag (gtag.js) -->
     <!-- Required: analytics_storage is granted on every page. Counting a visit
          cannot be refused here and is never gated.
@@ -35,86 +50,131 @@
       // ?ga_debug=1 sends this visit to GA's DebugView, for checking new events.
       gtag('config', 'G-7VBPGG6WB0', Object.assign(
         { content_group: 'christmas-event', page_type: 'landing' },
-        /[?&]ga_debug=1/.test(location.search) ? { debug_mode: true } : {}
+        campaign
       ));
     </script>
 <title>산타 펫</title>
 <meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 산타녀 펫과 산타남 펫을 무료로 받으세요.">
 <meta name="theme-color" content="#103e34">
 <link rel="canonical" href="https://token-pet.brillianttiger.io/christmas-event/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--pine:#103e34;--paper:#fff9eb;--red:#ab2033;--gold:#edcc89}
+:root{--pine:#103e34;--paper:#fff9eb;--red:#ab1732;--gold:#f2d290;--line:#d9c7a9;--muted:#55665e}
 *{box-sizing:border-box}
-body{margin:0;background:var(--pine);color:var(--paper);font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+body{margin:0;background:var(--pine);color:var(--paper);font:16px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;text-wrap:pretty;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 a:hover{text-decoration:underline}
-header,main,footer{width:min(1180px,94%);margin:auto}
-header,footer,.brand{display:flex;align-items:center;justify-content:space-between}
-header{padding:20px 0}
-.brand{font:bold 24px Georgia,serif;gap:7px}
+header,main,footer{width:min(1330px,95%);margin:auto}
+header,footer,.brand,.chooser-head,.format{display:flex;align-items:center;justify-content:space-between}
+header{padding:16px 0}
+.brand{font:bold 25px Georgia,serif;letter-spacing:-.045em;gap:7px}
 .brand i{width:32px;height:35px;background:url(../assets/sheets/cat.webp) 0 0/256px 385px no-repeat}
 header a:last-child{font-size:14px}
-main{background:var(--paper);color:var(--pine);border:7px solid var(--paper);outline:1px solid #ba9251;outline-offset:-13px;box-shadow:0 14px 40px #001d182f}
-article{display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,1.28fr);align-items:center;padding:clamp(30px,4vw,57px);gap:4%}
-.kicker{display:flex;align-items:center;gap:10px;font:700 12px Georgia,serif;letter-spacing:.16em;color:var(--red)}
-.kicker:before,.kicker:after{content:"✦";font-size:17px}
-h1{font-size:clamp(38px,4.45vw,57px);line-height:1.15;letter-spacing:-.075em;margin:14px 0;color:var(--red)}
+main{position:relative;color:var(--pine);background:var(--paper);border:6px solid var(--paper);outline:1px solid #ba9251;outline-offset:-12px;box-shadow:0 16px 60px #001d183d}
+main:before,main:after{content:"✦";position:absolute;top:-2px;left:-2px;color:#af8036;font-size:18px;background:var(--paper);line-height:18px}
+main:after{left:auto;right:-2px}
+article{display:grid;grid-template-columns:minmax(336px, .84fr) minmax(0,1.34fr);align-items:center;grid-template-areas:"headline choices" "downloads choices";grid-template-rows:1fr 1fr;gap:0 4%;padding:clamp(24px,2.3vw,36px) clamp(25px,4vw,60px)}
+.headline{grid-area:headline;align-self:end}
+.downloads{grid-area:downloads;align-self:start}
+.kicker{display:flex;align-items:center;gap:16px;font:italic clamp(22px,2.25vw,32px)/1.05 Georgia,serif;color:var(--red);letter-spacing:-.045em}
+.kicker svg{width:65px;height:auto}
+h1{font-size:clamp(68px,7vw,102px);font-weight:820;line-height:1.13;letter-spacing:-.04em;margin:14px 0 18px;color:var(--red);text-indent:-.045em}
 p{margin:0}
-.intro{font-size:18px;letter-spacing:-.025em}
-.period{margin:22px 0;padding:10px 0;border-block:1px solid #bdab81;font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums}
-.period span{margin-left:6px;font-size:12px;font-weight:normal}
-label{font-size:13px;font-weight:bold}
-button,select{height:50px;padding:0 14px;font:inherit;border-radius:6px;width:100%;cursor:pointer}
-select{margin-top:5px;background:transparent;color:var(--pine);border:1px solid #8f997d}
-button{background:var(--red);color:white;border:0;font-weight:bold}
-button:hover:enabled{filter:brightness(1.13)}
+.intro{font-size:clamp(17px,1.4vw,19px);line-height:1.65;letter-spacing:-.012em;text-wrap:balance}
+.period{display:flex;align-items:center;gap:8px;margin:22px 0 25px;padding:12px 0;border-block:1px solid var(--line);font-size:16px;letter-spacing:-.015em;font-weight:bold;font-variant-numeric:tabular-nums}
+.period svg{width:19px;flex:none}
+.period span{color:var(--muted);font-size:12px;font-weight:normal}
+label{font-size:14px;font-weight:bold}
+button,select{height:54px;padding:0 16px;font:inherit;border-radius:9px;width:100%;cursor:pointer}
+select{margin-top:7px;color:var(--pine);background:#fffef8;border:1px solid #b7b6a5;letter-spacing:-.01em}
+.format{font-size:14px;color:var(--muted);gap:5px;justify-content:flex-start;letter-spacing:-.01em;margin:8px 0 18px}
+.format span[aria-current=true]{font-weight:bold;color:var(--pine)}
+.format span+span:before{content:"·";margin-right:5px;color:#92836f}
+button{color:white;background:var(--red);border:0;font-weight:bold;transition:background .18s,color .18s,box-shadow .18s}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2586ad;outline-offset:3px}
 button:disabled,select:disabled{cursor:default}
-button:disabled{background:#e9e5d8;color:#67685e}
-.buttons{display:grid;grid-template-columns:1fr 1.16fr;gap:8px;margin:10px 0}
-#gift:enabled{background:var(--pine)}
-.from-app label,.from-app select,.from-app #app{display:none}
+button:disabled{background:#ebe5d6;color:#6c695f}
+.buttons{display:grid;gap:9px}
+.from-app #app{display:none}
 .from-app .buttons{grid-template-columns:1fr}
-.from-app #gift:enabled{background:var(--red)}
-.newcomer{margin-top:10px;font-size:13px;color:#4f5d52}
+.from-app #gift:enabled:after{display:inline-block}
+.newcomer{margin-top:8px;font-size:14px;color:var(--muted);text-align:center}
 .newcomer a{text-decoration:underline}
-#status{font-size:14px;min-height:23px;font-weight:bold}
-#retry{width:auto;background:none;color:var(--red);font-size:14px;text-decoration:underline;padding:0;height:30px}
-progress{width:100%;accent-color:var(--red)}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5%;align-items:start}
-.choice,.choice:disabled{background:transparent;color:var(--pine);height:auto;font-weight:bold;padding:0;position:relative;isolation:isolate}
-.choice:hover:enabled{filter:none}
-.stage{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1/1.76}
-.stage:before{content:"";position:absolute;inset:5% 1px 2%;border-radius:50% 50% 8px 8px/31% 31% 8px 8px;background:radial-gradient(ellipse at 50% 47%,#517868,#164f40 60%,#0c312d);border:4px solid var(--paper);outline:1px solid #c79d55;z-index:-2}
-#santa-pet-2 .stage:before{background:radial-gradient(ellipse at 50% 47%,#c15d5b,#a11c34 65%,#681023)}
-.stage:after{content:"";position:absolute;bottom:0;width:56%;height:4%;background:radial-gradient(ellipse,#23120f70,transparent 70%);z-index:-1}
+.buttons button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;letter-spacing:-.01em}
+.buttons button:enabled:after{content:"";width:18px;height:18px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3'/%3E%3C/svg%3E")}
+.buttons button:hover:enabled{box-shadow:0 4px 10px #40121524;filter:brightness(1.1)}
+.buttons.unlocked #app:enabled{background:transparent;border:1px solid var(--line);color:var(--pine)}
+.buttons.unlocked #app:enabled:after{content:"✓";color:var(--pine);background:none;line-height:18px}
+#status{font-size:15px;min-height:24px;margin-top:10px;text-align:center;color:var(--muted)}
+#retry{background:none;color:var(--red);font-size:14px;text-decoration:underline;padding:0;height:32px}
+progress{width:100%;accent-color:var(--red);margin-top:10px}
+.choices{grid-area:choices;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%;align-items:start;min-width:0}
+.chooser-head{grid-column:1/-1;font-size:15px;letter-spacing:-.02em;margin-bottom:5px}
+#motion{width:auto;height:34px;padding:0 0 0 10px;background:transparent;color:var(--muted);font-size:13px;font-weight:normal}
+.choice,.choice:disabled{--wash:#4b8873;--deep:#07392e;--edge:#cda872;background:transparent;color:var(--pine);height:auto;padding:0;position:relative;isolation:isolate}
+#santa-pet-2{--wash:#ce645a;--deep:#76102a}
+.stage{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1/1.86;width:100%;max-height:636px}
+.stage:before{content:"";position:absolute;inset:5% 3px 3%;border-radius:50% 50% 5px 5px/28% 28% 5px 5px;background:radial-gradient(ellipse at 50% 48%,var(--wash),var(--deep) 75%);border:4px solid var(--paper);outline:1px solid var(--edge);z-index:-2}
+.stage:after{content:"";position:absolute;bottom:.3%;width:60%;height:3%;background:radial-gradient(ellipse,#190a0970,transparent 70%);z-index:-1}
 .pet{height:98%;position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:344/624;background:url(performance.webp) 0 0/600% 100%;animation:perform 1.38s steps(6) infinite;pointer-events:none}
 #santa-pet-2 .pet{aspect-ratio:576/624;background-image:url(santa-pet-2.webp)}
 @keyframes perform{to{background-position:120% 0}}
 .stars{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:var(--gold)}
-.name{display:block;border:1px solid #a29375;border-radius:30px;margin:10px auto 4px;padding:6px 0;font-size:clamp(15px,1.55vw,20px);transition:background .15s,color .15s}
-.choice:hover .name{border-color:var(--pine)}
+.name{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #bcb196;border-radius:30px;margin:12px auto 4px;padding:7px 0;font-size:clamp(16px,1.5vw,20px);transition:background .15s,color .15s;letter-spacing:-.015em}
+.name:before{content:"";display:grid;place-items:center;border:1.5px solid #9b9f8c;border-radius:50%;width:18px;height:18px;font-size:14px;line-height:1}
+.choice:hover:enabled .name{border-color:var(--pine)}
+.choice[aria-pressed=true] .stage:before{outline:3px solid var(--pine)}
 .choice[aria-pressed=true] .name{background:var(--pine);color:var(--paper);border-color:var(--pine)}
-.choice[aria-pressed=true] .name:before{content:"✓";padding-right:6px;color:var(--gold)}
-.choice small{font-weight:normal;font-size:13px}
-#motion{grid-column:1/-1;justify-self:center;width:auto;height:32px;margin-top:6px;background:transparent;color:var(--pine);font-size:13px}
-details{margin:0 6% 26px;border-top:1px dashed #ba9251;padding-top:16px}
-summary{font-weight:bold;cursor:pointer}
-ol{padding-left:24px;font-size:15px}
-footer{padding:20px 0 32px;font-size:13px;color:#d5dfcf}
+.choice[aria-pressed=true] .name:before{content:"✓";background:var(--gold);color:var(--pine);border-color:var(--gold)}
+.choice small{font-size:14px;font-weight:normal;color:var(--muted)}
+details{margin:0 clamp(25px,4vw,60px) 10px;border-top:1px dashed #ba9251}
+summary{display:flex;align-items:center;justify-content:space-between;font-weight:bold;cursor:pointer;list-style:none;min-height:58px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:24px;font-weight:400}
+details[open] summary:after{content:"−"}
+ol{padding:0 0 18px 22px;font-size:15px;margin:0}
+li{margin-bottom:8px}
+li::marker{color:var(--red);font-weight:bold}
+footer{padding:18px 0 28px;font-size:13px;color:#d5dfcf}
 footer a{text-decoration:underline}
-@media(max-width:850px){
-header{padding:12px 0}
-article{display:flex;flex-direction:column;padding:20px;gap:12px}
-.choices{order:-1;width:min(100%,43vh,400px);min-width:min(265px,100%)}
-.copy{width:min(100%,465px)}
-.kicker{font-size:11px;justify-content:center}
-h1{text-align:center;margin:6px 0 12px;font-size:clamp(29px,8vw,48px)}
-.intro{font-size:16px;text-align:center}
-.period{margin:14px 0;text-align:center;font-size:14px}
-.buttons button{font-size:14px;padding:0 4px}
-footer{font-size:12px;gap:16px}
+@media(max-width:900px){
+  header{padding:9px 0}
+  main{max-width:620px}
+  article{display:flex;flex-direction:column;gap:14px;padding:22px clamp(15px,4vw,30px) 12px}
+  .headline,.downloads,.choices{align-self:center;width:100%;max-width:520px}
+  .headline{text-align:center}
+  .kicker{font-size:20px;gap:9px;justify-content:center}
+  .kicker svg{width:38px}
+  h1{margin:5px 0 8px;font-size:clamp(39px,10vw,59px)}
+  .intro{font-size:16px}
+  .period{margin:10px 0 0;padding:6px 0;justify-content:center;font-size:14px;gap:5px}
+  .period svg{width:15px}
+  .period span{font-size:12px}
+  .choices{order:1}
+  .downloads{order:2}
+  .chooser-head{font-size:14px;margin-bottom:0}
+  #motion{font-size:12px;height:30px}
+  .name{margin:6px auto 1px;padding:4px 0;font-size:15px;gap:5px}
+  .name:before{width:15px;height:15px;font-size:11px}
+  .choice small{font-size:13px}
+  select{height:44px;margin-top:3px;font-size:16px}
+  .format{margin:5px 0 10px;font-size:12px}
+  .buttons{grid-template-columns:1fr 1.1fr;gap:7px}
+  .buttons button{font-size:14px;padding:0 3px;height:46px;gap:4px}
+  .buttons button:enabled:after{display:none}
+  #status{margin-top:6px;font-size:14px}
+  details{margin:0 clamp(15px,4vw,30px) 5px}
+  summary{font-size:14px;min-height:49px}
+  ol{font-size:14px}
+  footer{font-size:12px;gap:16px}
 }
-@media(max-width:370px){.buttons{grid-template-columns:1fr}article{padding:18px 14px}}
+@media(max-width:380px){
+  .period svg{display:none}
+  .period{font-size:13px}
+  .format{font-size:12px}
+  .buttons button{font-size:14px}
+  article{gap:9px}
+}
 @media(prefers-reduced-motion:reduce){.pet{animation-play-state:paused}}
 </style>
 </head>
@@ -125,18 +185,28 @@ footer{font-size:12px;gap:16px}
 </header>
 <main>
 <article>
-  <div class="copy">
-    <div class="kicker" lang="en">CHRISTMAS GIFT · 2026</div>
+  <div class="headline">
+    <div class="kicker" lang="en">
+      <svg viewBox="0 0 96 54" aria-hidden="true" fill="currentColor">
+        <path d="M43 19C28 3 7-6 4 11c-8 25 17 18 40 15l-2-4C31 24 8 26 10 14 12 3 30 17 43 23zm10 0C68 3 89-6 92 11c8 25-17 18-40 15l2-4c11 2 34 4 32-8C84 3 66 17 53 23z"/>
+        <path d="M43 23Q33 38 12 38l8 5-1 8Q38 46 47 25m6-2q10 15 31 15l-8 5 1 8Q58 46 49 25"/>
+        <rect x="41" y="15" width="14" height="14" rx="5"/>
+      </svg>
+      A Christmas Gift
+    </div>
     <h1>산타 펫</h1>
-    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 다운로드하면 두 가지 전신 펫을 모두 무료로 드려요.</p>
-    <p class="period">2026. 12. 25. ~ 2027. 1. 1. <span>한국 시간 기준</span></p>
-    <label for="platform">사용하는 컴퓨터</label>
+    <p class="intro">Token Pet을 다운로드하면 산타녀 펫과 산타남 펫을 모두 무료로 받을 수 있어요.</p>
+    <p class="period"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="16" height="14" rx="3"/><path d="M6 2v5m8-5v5M2 9h16"/></svg>2026. 12. 25. ~ 2027. 1. 1. <span>한국 시간 기준</span></p>
+  </div>
+  <div class="downloads">
+    <label for="platform">사용할 컴퓨터를 선택하세요</label>
     <select id="platform">
       <option value="mac">Mac · Apple Silicon (M 시리즈)</option>
       <option value="intel">Mac · Intel (유니버설)</option>
       <option value="win">Windows · 설치 파일 (x64)</option>
       <option value="portable">Windows · 무설치 ZIP (x64)</option>
     </select>
+    <p class="format"><span id="mac-format">Mac 원본 크기 고해상도</span><span id="win-format">Windows 표준 해상도</span></p>
     <div class="buttons">
       <button id="app" disabled>1. Token Pet 받기</button>
       <button id="gift" disabled>2. 산타녀 펫 받기</button>
@@ -144,7 +214,7 @@ footer{font-size:12px;gap:16px}
     <progress id="progress" hidden aria-label="파일 다운로드"></progress>
     <p id="status" role="status">이벤트 기간을 확인하고 있어요.</p>
     <button id="retry" hidden>다시 확인하기</button>
-    <p class="newcomer" hidden>Token Pet이 아직 없나요? <a href="./">Token Pet과 함께 받기</a></p>
+    <p class="newcomer" hidden>앱이 필요한가요? <a href="./">Token Pet과 함께 받기</a></p>
     <noscript>다운로드하려면 자바스크립트를 켜 주세요.</noscript>
   </div>
   <div class="choices" role="group" aria-label="전신 펫 선택">
@@ -162,6 +232,7 @@ footer{font-size:12px;gap:16px}
         </g>
       </defs>
     </svg>
+    <div class="chooser-head"><b>받고 싶은 펫을 선택하세요</b><button id="motion">Ⅱ 미리보기 일시정지</button></div>
     <button id="santa-pet-1" class="choice" aria-pressed="true">
       <span class="stage">
         <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
@@ -178,16 +249,16 @@ footer{font-size:12px;gap:16px}
       <span class="name">산타남 펫</span>
       <small>화이트 탱크톱</small>
     </button>
-    <button id="motion">Ⅱ 미리보기 일시정지</button>
   </div>
 </article>
 <details>
   <summary>다운로드한 펫은 어떻게 적용하나요?</summary>
   <ol>
-    <li>Mac 또는 Windows에서 Token Pet을 실행하고, 받은 펫의 ZIP 파일의 압축을 풀어 주세요.</li>
+    <li>Token Pet을 실행하고 다운로드한 펫 ZIP 파일의 압축을 풀어 주세요.</li>
     <li>화면의 펫을 우클릭하고 <b>펫 → 펫 추가…</b>를 선택하세요.</li>
-    <li>열린 위치에 압축을 푼 폴더를 통째로 넣으세요. 산타녀 펫은 <b>santa-pet-1</b>, 산타남 펫은 <b>santa-pet-2</b>예요.</li>
-    <li>펫 메뉴를 다시 열고 원하는 펫을 선택하세요.</li>
+    <li><b>Mac에서 펫을 교체한다면</b> 같은 이름의 기존 폴더를 먼저 다른 위치로 옮기세요. 폴더를 합치면 기존 <b>pet.json</b>이 새 고해상도 PNG보다 우선 적용돼요.</li>
+    <li>열린 위치에 새 폴더를 통째로 넣으세요. 산타녀 펫은 <b>santa-pet-1</b>, 산타남 펫은 <b>santa-pet-2</b>예요.</li>
+    <li>펫 메뉴에서 방금 추가한 펫을 다시 선택하세요.</li>
   </ol>
 </details>
 </main>
@@ -201,20 +272,11 @@ const progress=document.querySelector('#progress'), retry=document.querySelector
 const motion=document.querySelector('#motion'), pets=document.querySelectorAll('.pet');
 const choices=document.querySelectorAll('.choice');
 let selected=document.querySelector('#santa-pet-1');
-// Token Pet 앱의 이벤트 말풍선에서 온 방문(?from=app)은 이미 Token Pet 을 쓰는 사람이다 — Token Pet 받기 단계 없이
-// 펫 받기 버튼 하나만 둔다. 받을 자격은 그 버튼을 누를 때 Token Pet 응답의 머리에서 받고, 본문은 받지 않는다.
-const fromApp=new URLSearchParams(location.search).get('from')==='app';
-function giftText(){
-  return (fromApp?'':'2. ')+selected.querySelector('.name').textContent+' 받기';
-}
-if(fromApp){
-  document.documentElement.classList.add('from-app');
-  document.querySelector('.intro').innerHTML='바탕화면에 초대할 펫을 골라 보세요.<br>Token Pet을 쓰고 계시니 두 가지 전신 펫을 바로 받을 수 있어요.';
-  gift.textContent=giftText();
-  document.querySelector('.newcomer').hidden=false;
-}
 function track(event){
   gtag('event',event,{pet_id:selected.id,pet:selected.id,platform:platform.value});
+}
+function giftText(){
+  return (fromApp&&ticket?'':'2. ')+selected.querySelector('.name').textContent+' 받기';
 }
 function readyText(){
   return selected.id==='santa-pet-2'?'이제 산타남 펫을 받을 수 있어요.':'이제 산타녀 펫을 받을 수 있어요.';
@@ -226,7 +288,7 @@ for(const choice of choices){
     selected=choice;
     selected.setAttribute('aria-pressed','true');
     gift.textContent=giftText();
-    if((ticket||fromApp)&&phase==='open')message.textContent=readyText();
+    if(ticket&&phase==='open')message.textContent=readyText();
     track('event_pet_select');
   };
 }
@@ -238,15 +300,30 @@ animate(!matchMedia('(prefers-reduced-motion: reduce)').matches);
 motion.onclick=()=>animate(pets[0].style.animationPlayState!=='running');
 
 if(/Windows/i.test(navigator.userAgent)) platform.value='win';
+function showFormat(){
+  const mac=platform.value==='mac'||platform.value==='intel';
+  document.querySelector('#mac-format').setAttribute('aria-current',String(mac));
+  document.querySelector('#win-format').setAttribute('aria-current',String(!mac));
+}
+platform.addEventListener('change',showFormat);
+showFormat();
 let ticket='', phase='', busy=false, checking=false;
 try {ticket=sessionStorage.getItem(key)||''} catch {}
 function setTicket(value){
   ticket=value;
   try {if(ticket) sessionStorage.setItem(key,ticket); else sessionStorage.removeItem(key)} catch {}
 }
+const intro=document.querySelector('.intro'), originalIntro=intro.textContent;
 function paint(){
+  // Attribution isn't a pass. The gift endpoint validates the ticket for every request.
+  const direct=fromApp&&!!ticket;
+  document.documentElement.classList.toggle('from-app',direct);
+  document.querySelector('.newcomer').hidden=!direct;
+  intro.textContent=direct?'두 가지 전신 펫을 모두 무료로 받을 수 있어요. 원하는 펫과 컴퓨터를 선택해 주세요.':originalIntro;
+  gift.textContent=giftText();
+  app.parentElement.classList.toggle('unlocked',!!ticket);
   app.disabled=busy||phase!=='open';
-  gift.disabled=app.disabled||!(ticket||fromApp);
+  gift.disabled=app.disabled||!ticket;
   platform.disabled=busy;
   for(const choice of choices)choice.disabled=busy;
   retry.hidden=phase!=='offline'||busy;
@@ -270,30 +347,23 @@ async function check(){
     message.textContent={
       before:'12월 25일 0시부터 다운로드할 수 있어요.',
       ended:'이벤트가 종료되었습니다. 함께해 주셔서 감사합니다.',
-      open:ticket||fromApp?readyText():'Token Pet을 먼저 받아 주세요.',
+      open:ticket?readyText():'Token Pet을 먼저 받아 주세요.',
       offline:'이벤트 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
     }[phase];
     paint();
   }
 }
 async function download(isGift){
-  if(busy||phase!=='open'||(isGift&&!ticket&&!fromApp))return;
+  if(busy||phase!=='open'||(isGift&&!ticket))return;
   busy=true;
   paint();
   progress.removeAttribute('value');
   progress.hidden=false;
   message.textContent='다운로드를 준비하고 있어요.';
   try{
-    if(isGift&&!ticket){
-      const pre=await fetch(API+'/app/'+platform.value,{cache:'no-store',signal:AbortSignal.timeout(30000)});
-      const pass=pre.ok?pre.headers.get('X-Event-Ticket'):'';
-      try {await pre.body.cancel()} catch {}
-      if(!pass)throw Error();
-      setTicket(pass);
-    }
     const path=selected.id==='santa-pet-2'?'/gift/2':'/gift';
     const res=await fetch(API+(isGift?path:'/app/'+platform.value),{
-      cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket}:{},
+      cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket,'X-Event-Platform':platform.value}:{},
       signal:AbortSignal.timeout(300000)
     });
     if(isGift&&[401,403,410].includes(res.status))setTicket('');
@@ -325,7 +395,7 @@ async function download(isGift){
     track(isGift?'event_pet_download':'event_app_download');
   }catch{
     track('event_download_error');
-    message.textContent=isGift&&!ticket&&!fromApp?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
+    message.textContent=isGift&&!ticket?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
   }finally{
     busy=false;
     progress.hidden=true;
