@@ -79,6 +79,10 @@ macOS 12+ (Apple Silicon · Intel con el zip universal) · autocontenido
      단가·창·중복 제거를 실제로 건드리는 릴리즈에서는 CLAUDE.md 의 Danger zone 대로
      반드시 ⚠️ 다시 보정 안내를 넣으세요. -->
 
+**v1.5.0**
+
+- 이벤트 기능을 추가했습니다.
+
 **v1.4.2**
 
 - Mac에서 설정의 "AI 연결"로 Claude Code, Codex, Gemini를 설치할 때 제작사 서명이 맞지 않는다며 멈추던 문제를 고쳤습니다. 서명 확인은 그대로 엄격하며, 막혔던 분은 업데이트한 뒤 설치를 다시 누르면 됩니다.

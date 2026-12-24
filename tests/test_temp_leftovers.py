@@ -106,8 +106,34 @@ class Workflow(unittest.TestCase):
         job = self.jobs["macos"]
         suite, check = job.index("unittest discover -s tests"), job.index("ci/temp_leftover_check.py")
         self.assertLess(suite, check)
-        self.assertIn('TMPDIR="$RUNNER_TEMP/tmp"', job[:suite])
-        self.assertIn('ci/temp_leftover_check.py "$RUNNER_TEMP/tmp"', job)
+        self.assertIn('TMPDIR="$SUITE_BOX/tmp"', job[:suite])
+        self.assertIn('ci/temp_leftover_check.py "$SUITE_BOX/tmp"', job)
+
+    def test_macos_suite_home_and_temp_are_on_the_startup_disk(self):
+        """TOK-144: 러너가 외장 볼륨에 있어도 스위트의 홈·임시 폴더는 시동 디스크다.
+
+        RUNNER_TEMP 아래에 두면 러너의 자리를 따라간다. 2026-12-22 에 러너를 /Volumes/… 로 옮긴 뒤 main 의 스위트가
+        열두 건 실패했다 — 앱은 /Volumes 를 보호 폴더로 다루고, 업데이트 도우미의 시험은 거기서 끝나지 않는다.
+        """
+        job = self.jobs["macos"]
+        box = re.search(r"^      SUITE_BOX: (.+)$", job, re.M)
+        self.assertTrue(box, "macos 잡의 env 에 SUITE_BOX 가 있다")
+        self.assertEqual(box.group(1),
+                         "/private/tmp/token-pet-suite-${{ github.run_id }}-${{ github.run_attempt }}",
+                         "시동 디스크의 자리이고, 실행·회차마다 다른 이름이다")
+        suite = job[job.index("- name: Run full suite"):job.index("- name: Tests left no temp folders")]
+        self.assertIn('export HOME="$SUITE_BOX/home" TMPDIR="$SUITE_BOX/tmp"', suite)
+        self.assertNotIn("RUNNER_TEMP", suite, "스위트의 홈·임시 폴더가 다시 러너의 자리를 따라간다")
+        self.assertIn('mkdir -m 700 "$SUITE_BOX" ', suite)
+        self.assertNotIn("mkdir -p", suite, "이미 있는 이름이면 멈춰야 한다 — 남의 폴더일 수 있다")
+        last = job[job.index("- name: Remove what this job left behind"):]
+        self.assertIn("if: always()", last)
+        self.assertIn('rm -rf "$SUITE_BOX"', last)
+        # 우리가 만든 폴더일 때만 지운다: 링크가 아니고, 이 계정의 것이다
+        guard = last[:last.index('rm -rf "$SUITE_BOX"')]
+        for test in ('[ -d "$SUITE_BOX" ]', '[ ! -L "$SUITE_BOX" ]', '[ -O "$SUITE_BOX" ]'):
+            self.assertIn(test, guard)
+        self.assertLess(last.index('rm -rf "$SUITE_BOX"'), last.index("git clean -ffdx"))
 
     def test_windows_checks_after_every_test_step(self):
         job = self.jobs["windows"]

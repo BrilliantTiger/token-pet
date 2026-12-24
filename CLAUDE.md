@@ -92,6 +92,7 @@ invites the reader to reason from it.
 | `tests/test_settings_tabs.py` | TOK-116: the settings window is 820 × 652 on both ports, its right column is the "AI connections" / "Alerts" tabs, every Alerts-tab widget sits where `settings_tab_rect()` says (inside the column, below the tab bar, no overlaps), and no Alerts-tab text is cut off in en/ko/ja/es — measured with AppKit's own widget sizes in the macOS job and Qt's on real Windows (the Windows CI job installs the pinned PySide6 for it). Each platform's measurement skips loudly elsewhere. |
 | `tests/test_waiting_folder.py` | TOK-115: 승인 대기 세션의 폴더 이름 — 기록의 `cwd` 끝 한 칸, 세션 값이 기록 폴더 밖을 못 가리킴, 보이는 대기만·대기 하나에 한 번·풀리면 버림, 폴더 코드가 쓰기·기록·전송을 하지 않음(AST), 훅 명령에 여전히 `cwd` 없음, 두 포트의 메뉴 연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_usage_bubble.py` | TOK-118: 토큰 소비 말풍선 — 시간당 합계, 28일 자르기, 기록 파일에 개인 값 없음, 평소 = 중위값(평균 아님, 이상값 시험), 근거가 적으면 판정 안 함, 대기 시간·다시 켠 뒤 반복 없음, Gemini 는 사용량 변화, 말풍선 문구가 잘리지 않음(AppKit·Qt 실측), 설정 키·연결. 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
+| `tests/test_event_bubble.py` | TOK-176: 이벤트 말풍선 — 기간은 이벤트 서비스와 같은 두 시각(한국 시간 12월 25일 0시부터 1월 2일 0시 전까지), 앱이 뜨고 20초 뒤·4시간 간격·다시 켜도 지킴, 다른 말풍선을 기다림, 마우스가 위에 있으면 유지, 한 번 받으러 갔거나 산타 펫 둘 중 하나라도 있으면 끝(페이지를 못 열면 끝이 아님), 메뉴 항목은 둘을 다 넣기 전까지, 펫 폴더는 말하려는 박자에만 읽음, 여는 주소의 값, 이벤트 코드가 접속·실행·파일 열기를 하지 않음(AST), 두 포트의 연결, 문구가 잘리지 않음(AppKit·Qt 실측). 임시 폴더만 쓴다. Windows CI 잡 목록에 있다. |
 | `tests/test_session_pick_later.py` | TOK-127: 훅이 설정 파일 전부(Orca 프로필 포함)에 들어가고 빠짐, 새 프로필은 다음 확인 때, 데스크톱 앱·예약 실행 세션은 Claude.app 으로만, 갈 곳 모르는 행은 기록의 폴더로 찾고 못 찾으면 알림, 섞여 쌓인 세션이 각자 제 곳으로, 베타 기본 꺼짐·켜면 표시·끄면 사라짐. 진짜 셸로 훅을 돌린다. Windows CI 잡 목록에 있다. |
 | `tests/test_session_jump.py` | TOK-118: 승인 대기·작업 끝 — 짧은 필 글자(⏳ 대기 / ✓ 완료), 새로 생기면 말풍선 한 번(여럿은 하나로), 누르면 그 세션으로(하나면 바로·여럿이면 목록), Orca `terminal switch`·Terminal/iTerm AppleScript(tty 이스케이프)·앱 앞으로·Windows 창 찾기(대역), 닫힌 터미널·orca 없음·자동화 거절의 물러남, 훅 새 형식(tokenpet2)과 옛 형식, 켠 사용자의 settings.json 은 우리 줄만 바뀜, 데려갈 곳은 메모리에만. Windows CI 잡 목록에 있다. |
 | `tests/test_first_run.py` | TOK-49: the first-run window — shown only when there is no config file at launch (`first_run_due`, decided before anything can create the file), default ticks, what [Start] / [Later] save, the one-at-a-time install-and-sign-in queue (`start_first_run_connects`), the four-language hints, `FIRST_RUN_LAYOUT` inside the window with no overlap, and every text measured with AppKit (macOS job) and Qt (Windows job). In the Windows CI job's list. |
@@ -1606,6 +1607,26 @@ The worker reaches it only through the app's `state["usage_burn"]` hook (`burn_r
 test's hand-made state reads and writes nothing. Settings: `usage_bubble` (default on — the old `weekly_pace`
 key is neither read nor deleted) and `usage_bubble_mult` (1 < m ≤ 10, else `s_err_bubble`), Alerts tab.
 `tests/test_usage_bubble.py` holds it.
+
+**The event speech bubble (TOK-176) asks until it is taken, and the app still reaches nothing.** During the
+Christmas event — `EVENT_SANTA_START` ≤ now < `EVENT_SANTA_END`, the same two instants as the event service
+(2026-12-25 00:00 to before 2027-01-02 00:00, Korea time), read from this computer's clock only —
+`event_bubble_step()` puts one bubble line on the pill ("산타 펫 받으러 가기", `bubble_show(..., kind="event")`)
+`EVENT_BUBBLE_FIRST_SEC` (20 s) after launch and again every `EVENT_BUBBLE_EVERY_SEC` (4 h) until it is pressed. It
+stays `EVENT_BUBBLE_SHOW_SEC` (12 s), longer while the mouse is over the pet, and waits for any other bubble. A click
+calls `event_bubble_go()`, which hands `event_santa_url()` to the port's opener (`/usr/bin/open` on macOS,
+`os.startfile` on Windows): the browser opens the event page with `?from=app`, where one button gives the pet
+without the Token Pet download step. "Taken" is that click, or one of the two event pets already being in
+`~/.claude_pet/pets/` (`event_santa_have()`: a pet folder named like an entry of `EVENT_SANTA_PETS` —
+`santa-pet-1`, `santa-pet-2`, the folder names inside the two gift ZIPs — or any pet whose `pet.json` id is one)
+— after either the bubble does not come back. Two timestamps in the config file keep this across restarts
+(`santa2026_shown`, `santa2026_done`), each written through `merge_config_updates()` with only its own key;
+neither is a settings-window key. The right-click menu carries the same item (`menu_santa`) during the event until
+both pets are in, also after a click — the way back for someone who missed the bubble or the download, or who wants
+the other pet. The event functions call no network, subprocess or file-opening API themselves (checked by AST), and the address
+carries only where it was pressed (`utm_medium=bubble|menu`). `tests/test_event_bubble.py` holds it. Once the event
+is over this is dead code: remove the section, the two `TR` keys, the hooks on both ports, the Windows CI step and
+the test in one change (the two config keys may stay in people's files — nothing else reads them).
 
 **API mode is per provider.** `provider_spiking()` returns False for Claude when `mode ==
 "api"` and for Codex when `codex_mode == "api"`, so paths 1 and 2 go quiet for that

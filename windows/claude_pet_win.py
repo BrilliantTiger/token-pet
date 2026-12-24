@@ -1103,6 +1103,20 @@ class PetWindow(QWidget):
             one, locate=cp.wait_session_place, unknown=lambda: setattr(self, "_where_unknown", True)),
             daemon=True, name="session-go").start()
 
+    # ── 이벤트 말풍선(TOK-176, macOS 판 event_tick·event_go 와 같은 코어) — 기간 동안 "산타 펫 받으러 가기".
+    # 누르면 기본 브라우저가 이벤트 페이지를 연다. 앱은 어디에도 접속하지 않는다.
+    def event_tick(self):
+        """이벤트 말풍선을 띄울 차례면 띄우고 손을 흔든다 → 다시 그릴지."""
+        st = self.state
+        if not cp.event_bubble_step(st, self.cfg, time.time(), time.monotonic(), hover=bool(st.get("hover"))):
+            return False
+        if st["override"] is None or st["override"] == st.get("roam_anim"):
+            self.set_override("waving")
+        return True
+
+    def _event_go(self, medium="bubble"):
+        cp.event_bubble_go(self.cfg, time.time(), os.startfile, medium)
+
     def _session_jump(self):
         """필의 대기·완료나 세션 말풍선을 눌렀다 → 하나면 그 세션(창)으로, 여럿이면 목록 (macOS 판 session_jump)."""
         plan = cp.session_jump_plan(self._visible_sessions())
@@ -1262,6 +1276,9 @@ class PetWindow(QWidget):
         # Claude Code 세션 알림(TOK-95) — 0.5초에 한 번 판을 읽는다(macOS 판과 같은 주기)
         st["wait_tick_n"] = st.get("wait_tick_n", 0) + 1
         if st["wait_tick_n"] % 10 == 0 and self.wait_tick():
+            dirty = True
+        # 이벤트 말풍선(TOK-176) — 같은 0.5초 박자에 본다(macOS 판과 같다)
+        if st["wait_tick_n"] % 10 == 0 and self.event_tick():
             dirty = True
         # 조용한 동행 — 스스로 돌아다니기 (인사 판정 뒤, 같은 틱 안에서)
         if self.roam_tick(now):
@@ -1740,6 +1757,8 @@ class PetWindow(QWidget):
             self.update()
             if kind == "sessions":
                 self._session_jump()
+            elif kind == "event":
+                self._event_go()                 # 이벤트 말풍선(TOK-176) — 브라우저로 이벤트 페이지
             return
         if on_pill and any(self.state.get("wait_counts") or ()):
             self._session_jump()
@@ -1782,8 +1801,8 @@ class PetWindow(QWidget):
     def _context_menu(self, gpos):
         """우클릭 메뉴 — macOS 판 rightMouseDown_ 과 같은 항목·순서·상태.
 
-        [Claude 설치/로그인] [Codex 설치/로그인] [업데이트] 설정… · 접기/펴기 · 화면 돌아다니기(✓) · 로그인 시 자동 실행(✓) · 크기 원래대로 · 펫 ▸ · ─ ·
-        제거 · 종료 · ─ · ClaudePet vX(비활성) · 업데이트 확인…  (맨 위 세 항목은 해당 상태일 때만, 각각 구분선과 함께)
+        [산타 펫 받으러 가기] [Claude 설치/로그인] [Codex 설치/로그인] [업데이트] 설정… · 접기/펴기 · 화면 돌아다니기(✓) · 로그인 시 자동 실행(✓) · 크기 원래대로 · 펫 ▸ · ─ ·
+        제거 · 종료 · ─ · ClaudePet vX(비활성) · 업데이트 확인…  (대괄호 항목은 해당 상태일 때만, 각각 구분선과 함께 — 산타 펫 항목은 이벤트 기간에 아직 받지 않은 산타 펫이 있을 때, TOK-176)
         """
         self.roam_display.reset()              # macOS 판 roam_interrupt: 요약 래치 해제
         m = QMenu(self)
@@ -1804,6 +1823,9 @@ class PetWindow(QWidget):
         if ob:
             top.insert(0, (cp.t("menu_install_cc"), self._install_claude) if ob == "install"
                        else (cp.t("menu_login_cc"), self._login_claude))
+        # 이벤트(TOK-176) — 기간 동안, 아직 받지 않은 산타 펫이 있을 때만(macOS 판과 같은 자리: 설치·로그인 항목 위).
+        if cp.event_santa_menu_on(time.time()):
+            top.insert(0, (cp.t("menu_santa"), lambda: self._event_go("menu")))
         # 승인을 기다리는 세션의 폴더 이름(TOK-115) — macOS 판과 같이 맨 위, 누를 수 없는 안내. 이름은 판(메모리)에만 있다.
         wait_folders = cp.wait_folder_menu_titles(self.wait_board.waiting_folders(
             time.monotonic(), wait_on=cp.session_alerts_on(cp.RUNTIME)[0]))

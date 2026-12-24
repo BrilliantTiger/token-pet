@@ -36,7 +36,7 @@
   그랬다 — 같은 기기의 사용자 셸에서는 값이 읽혔다). 잡 로그의 첫 줄 `login keychain locked: True` 가 그 표시다.
 
   ```sh
-  cd ~/actions-runner/token-pet-mac-1 && ./svc.sh stop
+  cd /Volumes/extra2t/actions-runner/token-pet-mac-1 && ./svc.sh stop   # 러너 폴더. 2026-12-22 에 ~/actions-runner 에서 옮겼다
   /usr/libexec/PlistBuddy -c "Delete :SessionCreate" ~/Library/LaunchAgents/actions.runner.BrilliantTiger.token-pet-mac-1.plist
   ./svc.sh start
   ```
@@ -65,8 +65,11 @@ macOS 러너가 배정되지 않아 잡이 취소되곤 했다. 조건은 `real-
 
 - 러너가 한 대라 한 실행의 macOS 잡 셋과 `release.yml` 의 `mac` 잡은 차례로 돈다.
 - 기기에 아무것도 깔지 않는다. 아래 릴리스 표의 python.org 파이썬과 그 위의 패키지를 그대로 쓴다.
-- 스위트와 번들 확인의 홈·임시 폴더는 `RUNNER_TEMP` 아래다. 러너가 잡마다 비운다. 작업 폴더는 잡의 마지막
+- 번들 확인의 홈·임시 폴더는 `RUNNER_TEMP` 아래다. 러너가 잡마다 비운다. 작업 폴더는 잡의 마지막
   단계(`git clean -ffdx`)가 비운다 — 파일을 남긴 잡은 러너의 훅이 실패시킨다.
+- 스위트의 홈·임시 폴더는 시동 디스크의 `/private/tmp/token-pet-suite-<실행>-<회차>` 다(TOK-144). 러너의 자리를
+  따라가지 않는다: 러너가 외장 볼륨(`/Volumes/…`)에 있을 때 `RUNNER_TEMP` 아래에 두면 `test_token_recovery` 가
+  실패하고(앱은 `/Volumes` 를 보호 폴더로 다룬다) `test_updater_adversarial` 이 시간 초과된다. 잡의 마지막 단계가 지운다.
 
 ## 언제 도는가
 
@@ -106,14 +109,14 @@ BrilliantTiger 조직 러너의 공통 규칙이다(연규님, 2026-12-22). 잡�
 ```
 
 작업 폴더 밖에 만든 것은 훅이 보지 않는다(`RUNNER_TEMP` 는 훅이 비운다). 그런 파일을 만드는 잡은 같은 단계에서 이름을
-적어 지운다 — `release.yml` 의 `mac` 잡이 `/tmp/py2app*.log` 를 그렇게 한다. `git clean` 은 러너가 새로 받은 체크아웃
+적어 지운다 — `release.yml` 의 `mac` 잡이 `/tmp/py2app*.log` 를, `tests.yml` 의 `macos` 잡이 스위트의 폴더를 그렇게 한다. `git clean` 은 러너가 새로 받은 체크아웃
 안에서만 쓴다. 사람·에이전트의 작업 폴더에서는 여전히 금지다(AGENTS.md §4).
 
 훅의 원본은 `ci/runner-hooks/` 에 있다. 러너는 저장소의 파일을 읽지 않으므로, 원본을 고치면 설치된 자리에도 복사한다:
 
 | 원본 | 러너 | 설치된 자리 |
 | --- | --- | --- |
-| `ci/runner-hooks/job-completed.sh` | `token-pet-mac-1` | `~/actions-runner/token-pet-mac-1/cleanup-after-job.sh` |
+| `ci/runner-hooks/job-completed.sh` | `token-pet-mac-1` | `/Volumes/extra2t/actions-runner/token-pet-mac-1/cleanup-after-job.sh` |
 | `ci/runner-hooks/job-completed.ps1` | `token-pet-win-1` | 러너 폴더에 복사(아직 켜지 않았다 — 2026-12-22) |
 
 러너 폴더의 `.env` 에 `ACTIONS_RUNNER_HOOK_JOB_COMPLETED=<설치된 파일의 전체 경로>` 를 적고 러너를 다시 시작하면 켜진다.
