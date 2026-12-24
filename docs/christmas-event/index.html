@@ -3,8 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>산타 카리나 | Token Pet 크리스마스 선물</title>
-<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 산타 카리나 전신 펫을 무료로 받으세요.">
+<!-- Google tag (gtag.js) -->
+    <!-- Required: analytics_storage is granted on every page. Counting a visit
+         cannot be refused here and is never gated.
+         Optional: the ad_* signals are granted by default and turned off only
+         when the visitor opts out, which is stored as claudepet-ads=denied. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+        ad_personalization: 'granted'
+      });
+      try {
+        if (localStorage.getItem('claudepet-ads') === 'denied') {
+          gtag('consent', 'update', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+          });
+        }
+      } catch (e) {}
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7VBPGG6WB0"></script>
+    <script>
+      gtag('js', new Date());
+
+      // content_group distinguishes the holiday event in every GA report;
+      // ?ga_debug=1 sends this visit to GA's DebugView, for checking new events.
+      gtag('config', 'G-7VBPGG6WB0', Object.assign(
+        { content_group: 'christmas-event', page_type: 'landing' },
+        /[?&]ga_debug=1/.test(location.search) ? { debug_mode: true } : {}
+      ));
+    </script>
+    <title>산타 카리나와 최산 | Token Pet 크리스마스 선물</title>
+<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 산타 카리나와 최산 전신 펫을 무료로 받으세요.">
 <meta name="theme-color" content="#103e34">
 <link rel="canonical" href="https://token-pet.brillianttiger.io/christmas-event/">
 <style>
@@ -13,17 +48,17 @@
 body{margin:0;background:var(--pine);color:var(--paper);font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
 a{color:inherit;text-decoration:none}
 a:hover{text-decoration:underline}
-header,main,footer{width:min(1080px,94%);margin:auto}
+header,main,footer{width:min(1180px,94%);margin:auto}
 header,footer,.brand{display:flex;align-items:center;justify-content:space-between}
 header{padding:20px 0}
 .brand{font:bold 24px Georgia,serif;gap:7px}
 .brand i{width:32px;height:35px;background:url(../assets/sheets/cat.webp) 0 0/256px 385px no-repeat}
 header a:last-child{font-size:14px}
 main{background:var(--paper);color:var(--pine);border:7px solid var(--paper);outline:1px solid #ba9251;outline-offset:-13px;box-shadow:0 14px 40px #001d182f}
-article{display:grid;grid-template-columns:1.13fr 1fr;align-items:center;padding:clamp(32px,5vw,65px);gap:4%}
+article{display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,1.28fr);align-items:center;padding:clamp(30px,4vw,57px);gap:4%}
 .kicker{display:flex;align-items:center;gap:10px;font:700 12px Georgia,serif;letter-spacing:.16em;color:var(--red)}
 .kicker:before,.kicker:after{content:"✦";font-size:17px}
-h1{font-size:clamp(46px,6vw,77px);line-height:1.15;letter-spacing:-.075em;margin:14px 0;color:var(--red)}
+h1{font-size:clamp(38px,4.45vw,57px);line-height:1.15;letter-spacing:-.075em;margin:14px 0;color:var(--red)}
 p{margin:0}
 .intro{font-size:18px;letter-spacing:-.025em}
 .period{margin:22px 0;padding:10px 0;border-block:1px solid #bdab81;font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums}
@@ -40,25 +75,35 @@ button:disabled{background:#e9e5d8;color:#67685e}
 #status{font-size:14px;min-height:23px;font-weight:bold}
 #retry{width:auto;background:none;color:var(--red);font-size:14px;text-decoration:underline;padding:0;height:30px}
 progress{width:100%;accent-color:var(--red)}
-figure{position:relative;margin:0;width:100%;height:clamp(435px,48vw,555px);display:grid;place-items:center;isolation:isolate}
-figure:before{content:"";position:absolute;inset:5% 3% 7%;border-radius:50%;background:radial-gradient(ellipse at 50% 47%,#517868,#164f40 60%,#0c312d);border:4px solid var(--paper);outline:1px solid #c79d55;z-index:-2}
-figure:after{content:"";position:absolute;bottom:3%;width:34%;height:3%;background:radial-gradient(ellipse,#59351350,transparent 70%);z-index:-1}
-.pet{height:97%;aspect-ratio:344/624;background:url(performance.webp) 0 0/600% 100%;animation:sing 1.38s steps(6) infinite}
-@keyframes sing{to{background-position:120% 0}}
-figure svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-#motion{position:absolute;right:0;bottom:0;width:auto;height:32px;background:transparent;color:var(--pine);font-size:13px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5%;align-items:start}
+.choice,.choice:disabled{background:transparent;color:var(--pine);height:auto;font-weight:bold;padding:0;position:relative;isolation:isolate}
+.choice:hover:enabled{filter:none}
+.stage{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1/1.76}
+.stage:before{content:"";position:absolute;inset:5% 1px 2%;border-radius:50% 50% 8px 8px/31% 31% 8px 8px;background:radial-gradient(ellipse at 50% 47%,#517868,#164f40 60%,#0c312d);border:4px solid var(--paper);outline:1px solid #c79d55;z-index:-2}
+#choi-san .stage:before{background:radial-gradient(ellipse at 50% 47%,#c15d5b,#a11c34 65%,#681023)}
+.stage:after{content:"";position:absolute;bottom:0;width:56%;height:4%;background:radial-gradient(ellipse,#23120f70,transparent 70%);z-index:-1}
+.pet{height:98%;position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:344/624;background:url(performance.webp) 0 0/600% 100%;animation:perform 1.38s steps(6) infinite;pointer-events:none}
+#choi-san .pet{aspect-ratio:576/624;background-image:url(choi-san.webp)}
+@keyframes perform{to{background-position:120% 0}}
+.stars{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:var(--gold)}
+.name{display:block;border:1px solid #a29375;border-radius:30px;margin:10px auto 4px;padding:6px 0;font-size:clamp(15px,1.55vw,20px);transition:background .15s,color .15s}
+.choice:hover .name{border-color:var(--pine)}
+.choice[aria-pressed=true] .name{background:var(--pine);color:var(--paper);border-color:var(--pine)}
+.choice[aria-pressed=true] .name:before{content:"✓";padding-right:6px;color:var(--gold)}
+.choice small{font-weight:normal;font-size:13px}
+#motion{grid-column:1/-1;justify-self:center;width:auto;height:32px;margin-top:6px;background:transparent;color:var(--pine);font-size:13px}
 details{margin:0 6% 26px;border-top:1px dashed #ba9251;padding-top:16px}
 summary{font-weight:bold;cursor:pointer}
 ol{padding-left:24px;font-size:15px}
 footer{padding:20px 0 32px;font-size:13px;color:#d5dfcf}
 footer a{text-decoration:underline}
-@media(max-width:780px){
+@media(max-width:850px){
 header{padding:12px 0}
 article{display:flex;flex-direction:column;padding:20px;gap:12px}
-figure{order:-1;height:clamp(270px,42vh,355px);width:min(100%,290px)}
+.choices{order:-1;width:min(100%,43vh,400px);min-width:min(265px,100%)}
 .copy{width:min(100%,465px)}
 .kicker{font-size:11px;justify-content:center}
-h1{text-align:center;margin:6px 0 12px;font-size:clamp(34px,10vw,50px)}
+h1{text-align:center;margin:6px 0 12px;font-size:clamp(29px,8vw,48px)}
 .intro{font-size:16px;text-align:center}
 .period{margin:14px 0;text-align:center;font-size:14px}
 .buttons button{font-size:14px;padding:0 4px}
@@ -77,8 +122,8 @@ footer{font-size:12px;gap:16px}
 <article>
   <div class="copy">
     <div class="kicker" lang="en">CHRISTMAS GIFT · 2026</div>
-    <h1>산타 카리나</h1>
-    <p class="intro">내 바탕화면에 찾아온 크리스마스 선물.<br>이 페이지에서 Token Pet을 받으면 산타 카리나 전신 펫을 무료로 드려요.</p>
+    <h1>크리스마스 선물</h1>
+    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 받으면 산타 카리나와 최산을 각각 무료로 받을 수 있어요.</p>
     <p class="period">2026. 12. 25. ~ 2027. 1. 1. <span>한국 시간 기준</span></p>
     <label for="platform">사용하는 컴퓨터</label>
     <select id="platform">
@@ -96,26 +141,46 @@ footer{font-size:12px;gap:16px}
     <button id="retry" hidden>다시 확인하기</button>
     <noscript>다운로드하려면 자바스크립트를 켜 주세요.</noscript>
   </div>
-  <figure>
-    <svg viewBox="0 0 400 530" aria-hidden="true">
-      <defs><path id="star" d="M0-18 Q2-2 12 0 Q2 2 0 18 Q-2 2-12 0 Q-2-2 0-18" fill="#edcc89"/></defs>
-      <use href="#star" x="94" y="148"/><use href="#star" x="321" y="295"/>
-      <use href="#star" x="270" y="82"/><use href="#star" x="117" y="381"/>
-      <g fill="#fff9eb"><circle cx="69" cy="243" r="3"/><circle cx="126" cy="98" r="2"/>
-      <circle cx="302" cy="215" r="3"/><circle cx="115" cy="302" r="2"/>
-      <circle cx="270" cy="399" r="3"/><circle cx="82" cy="352" r="3"/>
-      <circle cx="333" cy="192" r="2"/><circle cx="277" cy="142" r="2"/></g>
+  <div class="choices" role="group" aria-label="전신 펫 선택">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <path id="star" d="M0-18 Q2-2 12 0 Q2 2 0 18 Q-2 2-12 0 Q-2-2 0-18" fill="currentColor"/>
+        <g id="snow">
+          <use href="#star" x="42" y="100"/><use href="#star" x="195" y="258"/>
+          <use href="#star" x="163" y="72"/><use href="#star" x="59" y="330"/>
+          <g fill="#fff9eb">
+            <circle cx="24" cy="222" r="3"/><circle cx="56" cy="178" r="2"/>
+            <circle cx="189" cy="130" r="3"/><circle cx="185" cy="330" r="2"/>
+            <circle cx="45" cy="280" r="3"/><circle cx="157" cy="225" r="2"/>
+          </g>
+        </g>
+      </defs>
     </svg>
-    <div class="pet" role="img" aria-label="빨간 토끼 귀와 산타 드레스를 입고 파란 마이크로 노래하는 산타 카리나 전신 펫"></div>
-    <button id="motion" aria-label="미리보기 일시정지">Ⅱ</button>
-  </figure>
+    <button id="santa-karina" class="choice" aria-pressed="true">
+      <span class="stage">
+        <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
+        <span class="pet" aria-hidden="true"></span>
+      </span>
+      <span class="name">산타 카리나</span>
+      <small>레드 벨벳 드레스</small>
+    </button>
+    <button id="choi-san" class="choice" aria-pressed="false">
+      <span class="stage">
+        <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
+        <span class="pet" aria-hidden="true"></span>
+      </span>
+      <span class="name">최산</span>
+      <small>BAD · 화이트 탱크톱</small>
+    </button>
+    <button id="motion">Ⅱ 미리보기 일시정지</button>
+  </div>
 </article>
 <details>
   <summary>다운로드한 펫은 어떻게 적용하나요?</summary>
   <ol>
-    <li>Mac 또는 Windows에서 Token Pet을 실행하고, 산타 카리나 ZIP 파일의 압축을 풀어 주세요.</li>
+    <li>Mac 또는 Windows에서 Token Pet을 실행하고, 받은 펫의 ZIP 파일의 압축을 풀어 주세요.</li>
     <li>화면의 펫을 우클릭하고 <b>펫 → 펫 추가…</b>를 선택하세요.</li>
-    <li>열린 폴더에 <b>santa-karina</b> 폴더를 통째로 넣고, 펫 메뉴를 다시 열어 <b>산타 카리나</b>를 선택하세요.</li>
+    <li>열린 폴더에 <b>santa-karina</b> 또는 <b>choi-san</b> 폴더를 통째로 넣고, 펫 메뉴를 다시 열어 추가한 펫을 선택하세요.</li>
   </ol>
 </details>
 </main>
@@ -126,14 +191,32 @@ const key='santa-karina-2026';
 const app=document.querySelector('#app'), gift=document.querySelector('#gift');
 const platform=document.querySelector('#platform'), message=document.querySelector('#status');
 const progress=document.querySelector('#progress'), retry=document.querySelector('#retry');
-const motion=document.querySelector('#motion'), pet=document.querySelector('.pet');
+const motion=document.querySelector('#motion'), pets=document.querySelectorAll('.pet');
+const choices=document.querySelectorAll('.choice');
+let selected=document.querySelector('#santa-karina');
+function track(event){
+  gtag('event',event,{pet_id:selected.id,platform:platform.value});
+}
+function readyText(){
+  return selected.id==='choi-san'?'이제 최산을 받을 수 있어요.':'이제 산타 카리나를 받을 수 있어요.';
+}
+for(const choice of choices){
+  choice.onclick=()=>{
+    if(choice===selected||busy)return;
+    selected.setAttribute('aria-pressed','false');
+    selected=choice;
+    selected.setAttribute('aria-pressed','true');
+    gift.textContent='2. '+choice.querySelector('.name').textContent+' 받기';
+    if(ticket&&phase==='open')message.textContent=readyText();
+    track('event_pet_select');
+  };
+}
 function animate(enabled){
-  pet.style.animationPlayState=enabled?'running':'paused';
-  motion.textContent=enabled?'Ⅱ':'▶';
-  motion.setAttribute('aria-label',enabled?'미리보기 일시정지':'미리보기 재생');
+  for(const pet of pets)pet.style.animationPlayState=enabled?'running':'paused';
+  motion.textContent=enabled?'Ⅱ 미리보기 일시정지':'▶ 미리보기 재생';
 }
 animate(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-motion.onclick=()=>animate(pet.style.animationPlayState!=='running');
+motion.onclick=()=>animate(pets[0].style.animationPlayState!=='running');
 
 if(/Windows/i.test(navigator.userAgent)) platform.value='win';
 let ticket='', phase='', busy=false, checking=false;
@@ -146,6 +229,7 @@ function paint(){
   app.disabled=busy||phase!=='open';
   gift.disabled=app.disabled||!ticket;
   platform.disabled=busy;
+  for(const choice of choices)choice.disabled=busy;
   retry.hidden=phase!=='offline'||busy;
 }
 async function check(){
@@ -167,7 +251,7 @@ async function check(){
     message.textContent={
       before:'12월 25일 0시부터 다운로드할 수 있어요.',
       ended:'이벤트가 종료되었습니다. 함께해 주셔서 감사합니다.',
-      open:ticket?'이제 산타 카리나를 받을 수 있어요.':'Token Pet을 먼저 받아 주세요.',
+      open:ticket?readyText():'Token Pet을 먼저 받아 주세요.',
       offline:'이벤트 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
     }[phase];
     paint();
@@ -181,7 +265,8 @@ async function download(isGift){
   progress.hidden=false;
   message.textContent='다운로드를 준비하고 있어요.';
   try{
-    const res=await fetch(API+(isGift?'/gift':'/app/'+platform.value),{
+    const path=selected.id==='choi-san'?'/gift/choi-san':'/gift';
+    const res=await fetch(API+(isGift?path:'/app/'+platform.value),{
       cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket}:{},
       signal:AbortSignal.timeout(300000)
     });
@@ -204,14 +289,16 @@ async function download(isGift){
     if(!isGift&&(!proof||!filename))throw Error();
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob(parts,{type:'application/octet-stream'}));
-    link.download=isGift?'santa-karina.zip':filename;
+    link.download=isGift?selected.id+'.zip':filename;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     if(!isGift)setTicket(proof);
-    message.textContent=isGift?'ZIP 압축을 풀고 아래 안내에 따라 펫을 추가하세요.':'이제 산타 카리나를 받을 수 있어요.';
+    message.textContent=isGift?'ZIP 압축을 풀고 아래 안내에 따라 펫을 추가하세요.':readyText();
+    track(isGift?'event_pet_download':'event_app_download');
   }catch{
+    track('event_download_error');
     message.textContent=isGift&&!ticket?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
   }finally{
     busy=false;
