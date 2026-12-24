@@ -39,7 +39,7 @@
       ));
     </script>
 <title>산타 펫</title>
-<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 두 가지 산타 펫을 무료로 받으세요.">
+<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 산타녀 펫과 산타남 펫을 무료로 받으세요.">
 <meta name="theme-color" content="#103e34">
 <link rel="canonical" href="https://token-pet.brillianttiger.io/christmas-event/">
 <style>
@@ -123,7 +123,7 @@ footer{font-size:12px;gap:16px}
   <div class="copy">
     <div class="kicker" lang="en">CHRISTMAS GIFT · 2026</div>
     <h1>산타 펫</h1>
-    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 받으면 두 가지 전신 산타 펫을 무료로 받을 수 있어요.</p>
+    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 다운로드하면 두 가지 전신 펫을 모두 무료로 드려요.</p>
     <p class="period">2026. 12. 25. ~ 2027. 1. 1. <span>한국 시간 기준</span></p>
     <label for="platform">사용하는 컴퓨터</label>
     <select id="platform">
@@ -134,7 +134,7 @@ footer{font-size:12px;gap:16px}
     </select>
     <div class="buttons">
       <button id="app" disabled>1. Token Pet 받기</button>
-      <button id="gift" disabled>2. 산타 펫 1 받기</button>
+      <button id="gift" disabled>2. 산타녀 펫 받기</button>
     </div>
     <progress id="progress" hidden aria-label="파일 다운로드"></progress>
     <p id="status" role="status">이벤트 기간을 확인하고 있어요.</p>
@@ -161,7 +161,7 @@ footer{font-size:12px;gap:16px}
         <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
         <span class="pet" aria-hidden="true"></span>
       </span>
-      <span class="name">산타 펫 1</span>
+      <span class="name">산타녀 펫</span>
       <small>레드 벨벳 드레스</small>
     </button>
     <button id="santa-pet-2" class="choice" aria-pressed="false">
@@ -169,7 +169,7 @@ footer{font-size:12px;gap:16px}
         <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
         <span class="pet" aria-hidden="true"></span>
       </span>
-      <span class="name">산타 펫 2</span>
+      <span class="name">산타남 펫</span>
       <small>화이트 탱크톱</small>
     </button>
     <button id="motion">Ⅱ 미리보기 일시정지</button>
@@ -180,7 +180,8 @@ footer{font-size:12px;gap:16px}
   <ol>
     <li>Mac 또는 Windows에서 Token Pet을 실행하고, 받은 펫의 ZIP 파일의 압축을 풀어 주세요.</li>
     <li>화면의 펫을 우클릭하고 <b>펫 → 펫 추가…</b>를 선택하세요.</li>
-    <li>열린 폴더에 <b>santa-pet-1</b> 또는 <b>santa-pet-2</b> 폴더를 통째로 넣고, 펫 메뉴를 다시 열어 추가한 펫을 선택하세요.</li>
+    <li>열린 위치에 압축을 푼 폴더를 통째로 넣으세요. 산타녀 펫은 <b>santa-pet-1</b>, 산타남 펫은 <b>santa-pet-2</b>예요.</li>
+    <li>펫 메뉴를 다시 열고 원하는 펫을 선택하세요.</li>
   </ol>
 </details>
 </main>
@@ -198,7 +199,7 @@ function track(event){
   gtag('event',event,{pet_id:selected.id,platform:platform.value});
 }
 function readyText(){
-  return selected.id==='santa-pet-2'?'이제 산타 펫 2를 받을 수 있어요.':'이제 산타 펫 1을 받을 수 있어요.';
+  return selected.id==='santa-pet-2'?'이제 산타남 펫을 받을 수 있어요.':'이제 산타녀 펫을 받을 수 있어요.';
 }
 for(const choice of choices){
   choice.onclick=()=>{
