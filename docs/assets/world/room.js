@@ -10,8 +10,14 @@ export const MAT = {x: 0.5, z: 1.15, w: 8.8, d: 3.7, h: 0.04};
 export const MONITOR = {x: 0.5, z: -2.95, w: 6.2, h: 3.6, y: 3.32, tilt: -0.05};
 export const KEYBOARD = {x: 0.5, z: 1.0, w: 3.1, d: 1.3, pitch: 0.19, top: 0.275};
 export const LAMP = {x: -9.7, z: -0.1, aim: [-8.3, 0, -1.55]};
-// the way to the sun, and the point on the desk the middle of its window falls on
-const SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize(), SUN_AT = new THREE.Vector3(1.5, 0, 0), SUN_FAR = 38, SUN_ANGLE = 0.29;
+// the way to the sun (low, and from the left more than from the front: what stands on the desk throws a long shadow along it), and the
+// point on the desk the middle of its windows falls on
+const SUN = new THREE.Vector3(-0.74, 0.53, 0.42).normalize(), SUN_AT = new THREE.Vector3(1.5, 0, 0), SUN_FAR = 38, SUN_ANGLE = 0.29;
+// The windows, as the light sees them (u across, v up, in the light's own frame, 22.7 units across and centred on SUN_AT): the near one
+// over the middle and the right of the desk, the far one over its left end and the wall beside the screen, the wall between them a band
+// of shade. blur: how soft a pane's edge is. And the twigs of what grows outside the far window: where one starts, where it goes, how it sags, its leaves.
+const WINDOWS = [{u: -3.2, v: -5.3, cols: 3, rows: 3, pw: 3.3, ph: 3.7, gap: 0.5, blur: 7}, {u: -11.6, v: -5.3, cols: 2, rows: 3, pw: 2.9, ph: 3.7, gap: 0.4, blur: 9}];
+const TWIGS = [[-12.0, 2.9, 5.6, -1.0, -0.5, 12], [-11.8, 0.2, 3.6, 1.5, 0.4, 8]];
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const V2 = pts => pts.map(p => new THREE.Vector2(p[0], p[1]));
@@ -21,7 +27,7 @@ function oak(q){
   const W = q.tier > 1 ? 2048 : 1024, H = W / 2, PL = 6;
   const paint = bump => (g, w, h) => {
     const R = rng(11), k = w / 2048, ph = h / PL;
-    g.fillStyle = bump ? '#8c8c8c' : '#CDAC84'; g.fillRect(0, 0, w, h);
+    g.fillStyle = bump ? '#8c8c8c' : '#BA966C'; g.fillRect(0, 0, w, h);
     for (let p = 0; p < PL; p++){
       const y0 = p * ph, tone = R() - 0.5, f1 = (0.5 + R() * 0.8) * TAU / w, f2 = (1.6 + R() * 1.8) * TAU / w, p1 = R() * TAU, p2 = R() * TAU, amp = ph * (0.04 + R() * 0.07), arch = R(), ax = R() * w, ay = y0 + (0.25 + R() * 0.5) * ph;
       g.save(); g.beginPath(); g.rect(0, y0, w, ph); g.clip();
@@ -51,20 +57,27 @@ function speckle(n, size, fibre){
       if (fibre){ g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * s * 3, y + Math.sin(a) * s * 3); g.stroke(); } else g.fillRect(x, y, s, s); } }, {srgb: false, aniso: 4});
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
-// What the window lets through, as the light sees it: six panes, soft at the edges as light is after crossing a room, and the
-// shade of a few leaves outside. Drawn in the light's own frame (22.7 units across), centred on SUN_AT.
-function gobo(){
-  return drawn(1024, 1024, (g, w) => {
-    const S = w / (2 * SUN_FAR * Math.tan(SUN_ANGLE)), X = u => w / 2 + u * S, Y = v => w / 2 - v * S;
-    g.fillStyle = '#000'; g.fillRect(0, 0, w, w);
-    const soft = (blur, col, draw) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.shadowOffsetX = w * 2; g.fillStyle = col; g.translate(-w * 2, 0); draw(); g.restore(); };
-    const u0 = -2.3, v0 = -3.1, pw = 3.1, ph = 3.4, gap = 0.56;
-    soft(9, '#fff', () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(v0 + r * (ph + gap) + ph), pw * S, ph * S); });
-    // a second window, higher and further along: its light lands on the wall behind the desk and nowhere on the desk itself
-    soft(14, 'rgba(255,255,255,0.65)', () => { for (let r = 0; r < 2; r++) for (let c = -2; c <= -1; c++) g.fillRect(X(u0 + c * (pw + gap)), Y(2.2 + r * (ph + gap) + ph), pw * S, ph * S); });
-    const R = rng(23);   // leaves: a branch across the lower left pane
-    soft(9, '#000', () => { for (let i = 0; i < 16; i++){ const u = u0 - 0.4 + R() * 3.6, v = v0 + 0.4 + R() * 3.4, a = R() * TAU, l = 0.5 + R() * 0.5; g.save(); g.translate(X(u), Y(v)); g.rotate(a); g.beginPath(); g.ellipse(0, 0, l * S, l * 0.36 * S, 0, 0, TAU); g.fill(); g.restore(); } });
-  }, {srgb: false, mip: false, aniso: 1});
+// What the windows let through, as the light sees it: their panes, soft at the edges as light is after crossing a room, and the shade
+// of a branch outside, which the wind moves a little. The panes are drawn once; the branch is drawn small and laid over them (so its
+// shade is soft, as the shade of what is far from the wall is), and it alone is drawn again when it moves.
+function gobo(q){
+  const N = q.tier > 1 ? 1024 : 512, n = N / 4, k = N / 1024, S = N / (2 * SUN_FAR * Math.tan(SUN_ANGLE)), s = S / 4, X = u => N / 2 + u * S, Y = v => N / 2 - v * S;
+  const sheet = a => { const c = document.createElement('canvas'); c.width = c.height = a; return c; }, panes = sheet(N), small = sheet(n), pg = panes.getContext('2d'), lg = small.getContext('2d');
+  pg.fillStyle = '#000'; pg.fillRect(0, 0, N, N);
+  for (const w of WINDOWS){ pg.save(); pg.shadowColor = pg.fillStyle = '#fff'; pg.shadowBlur = w.blur * k; pg.shadowOffsetX = N * 2; pg.translate(-N * 2, 0);
+    for (let r = 0; r < w.rows; r++) for (let c = 0; c < w.cols; c++) pg.fillRect(X(w.u + c * (w.pw + w.gap)), Y(w.v + r * (w.ph + w.gap) + w.ph), w.pw * S, w.ph * S); pg.restore(); }
+  const R = rng(23), twigs = TWIGS.map(([u, v, du, dv, sag, m]) => ({u, v, du, dv, sag, ph: R() * TAU, leaves: Array.from({length: m}, (_, i) => ({f: (i + 0.5 + R() * 0.6) / m, side: i % 2 ? 1 : -1, len: 0.62 + R() * 0.55, tilt: 0.45 + R() * 0.7, ph: R() * TAU}))}));
+  let now = 0;
+  const branch = () => { const t = now, gust = 0.55 + 0.45 * Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1.7); lg.clearRect(0, 0, n, n); lg.save(); lg.shadowColor = lg.fillStyle = lg.strokeStyle = 'rgba(0,0,0,0.88)'; lg.shadowBlur = 2.4 * k; lg.shadowOffsetX = n * 2; lg.translate(-n * 2, 0); lg.lineCap = 'round';
+    for (const w of twigs){ const L = Math.hypot(w.du, w.dv), tx = w.du / L, ty = w.dv / L, sw = (Math.sin(t * 0.6 + w.ph) * 0.09 + Math.sin(t * 1.45 + w.ph * 2.3) * 0.035) * gust;
+      const at = f => { const o = w.sag * 4 * f * (1 - f) + sw * Math.pow(f, 1.4) * L * 0.5; return [n / 2 + (w.u + w.du * f - ty * o) * s, n / 2 - (w.v + w.dv * f + tx * o) * s]; };
+      lg.lineWidth = 0.08 * s; lg.beginPath(); for (let i = 0; i <= 12; i++){ const p = at(i / 12); if (i) lg.lineTo(p[0], p[1]); else lg.moveTo(p[0], p[1]); } lg.stroke();
+      for (const l of w.leaves){ const p = at(l.f), p2 = at(Math.min(1, l.f + 0.04)), a = Math.atan2(p2[1] - p[1], p2[0] - p[0]) + l.side * l.tilt + Math.sin(t * 1.9 + l.ph) * 0.2 * gust, ln = l.len * s;
+        lg.save(); lg.translate(p[0], p[1]); lg.rotate(a); lg.beginPath(); lg.moveTo(0, 0); lg.quadraticCurveTo(ln * 0.5, ln * 0.36, ln, 0); lg.quadraticCurveTo(ln * 0.5, -ln * 0.36, 0, 0); lg.fill(); lg.restore(); } }
+    lg.restore(); };
+  const tex = drawn(N, N, g => { g.drawImage(panes, 0, 0); branch(); g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, N, N); }, {srgb: false, mip: false, aniso: 1});
+  tex.userData.sway = t => { now = t; tex.userData.redraw(); };
+  return tex;
 }
 // A small room for things to reflect: a bright window to the left, a pale ceiling, warm wood below.
 function environment(renderer){
@@ -103,7 +116,7 @@ export function drawDesktop(g, w, h, bare = true, dark = false){
 }
 
 const _m4 = new THREE.Matrix4(), _c = new THREE.Color(), _v = new THREE.Vector3();
-const C = {skyD: new THREE.Color(0xEEF3FF), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xDCC09A), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE6C2), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09), rimD: new THREE.Color(0xFFE2C4), rimN: new THREE.Color(0x8FA8FF), sunE: new THREE.Color(0xFFB85C), skyE: new THREE.Color(0xE6D3B3)};
+const C = {skyD: new THREE.Color(0xE6ECF8), skyN: new THREE.Color(0x1B2740), gndD: new THREE.Color(0xD6BE9C), gndN: new THREE.Color(0x0D0A07), sunD: new THREE.Color(0xFFE7C8), sunN: new THREE.Color(0x8FA9E8), bgD: new THREE.Color(0xEDE8DD), bgN: new THREE.Color(0x0B0B09), rimD: new THREE.Color(0xFFE2C4), rimN: new THREE.Color(0x8FA8FF), sunE: new THREE.Color(0xFFB85C), skyE: new THREE.Color(0xE6D3B3)};
 
 export class Room {
   constructor(renderer, q, {base = 'assets/sprites/', bare = true, meta = null} = {}){
@@ -119,7 +132,7 @@ export class Room {
     // moulded and satin (the cream plastics, under a thin coat), and what shines (metal, glaze, glass, acrylic)
     const M = this.mats = {
       oak: std({map: wood.map, bumpMap: wood.bump, bumpScale: 1.4, roughness: 0.5}), leg: std({color: 0x6E5238, roughness: 0.7}), back: std({color: 0x4E3B29, roughness: 0.8}), floor: std({color: 0x7A5C42, roughness: 0.85}),
-      wall: std({color: 0xF4EFE5, roughness: 0.96, bumpMap: plaster, bumpScale: 0.6}),
+      wall: std({color: 0xF4EFE5, roughness: 0.96, bumpMap: plaster, bumpScale: 0.6, emissive: 0xF4EFE5, emissiveIntensity: 0.2}),   // (its own glow by day is the light the room throws back at it: the fill is kept low so that things have a lit and a shaded side, and a wall lit by that alone would be grey)
       felt: phys({color: 0x3F5E4E, roughness: 1, bumpMap: fibre, bumpScale: 1.6, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x9DBBA8)}),
       alu: std({color: 0xD2D3D2, roughness: 0.32, metalness: 1}), graphite: std({color: 0x1F2023, roughness: 0.46, metalness: 0.15}),
       screen: new THREE.MeshBasicMaterial({map: screenTex, toneMapped: false}),
@@ -210,10 +223,10 @@ export class Room {
     // the dark under the cat's feet; the world moves it
     this.under = contact(0.62, 0.5, 0.25, 0.34, 0.5); g.add(this.under);
     // light: the sky through the window on everything, the sun through its panes, and for the night a lamp and the screen
-    this.hemi = new THREE.HemisphereLight(C.skyD.getHex(), C.gndD.getHex(), 1.7); g.add(this.hemi);
-    const sun = this.sun = new THREE.SpotLight(0xFFE6C2, 5, 0, SUN_ANGLE, 0.2, 0); sun.position.copy(SUN).multiplyScalar(SUN_FAR).add(SUN_AT); sun.target.position.copy(SUN_AT);
+    this.hemi = new THREE.HemisphereLight(C.skyD.getHex(), C.gndD.getHex(), 1.3); g.add(this.hemi);
+    const sun = this.sun = new THREE.SpotLight(0xFFE7C8, 5.6, 0, SUN_ANGLE, 0.2, 0); sun.position.copy(SUN).multiplyScalar(SUN_FAR).add(SUN_AT); sun.target.position.copy(SUN_AT);
     sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.camera.near = SUN_FAR - 16; sun.shadow.camera.far = SUN_FAR + 18; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.5; sun.shadow.blurSamples = 10;
-    sun.map = this.gobo = gobo(); g.add(sun, sun.target);
+    sun.map = this.gobo = gobo(q); this.swayT = 0; this.swayEvery = q.tier > 1 ? 1 / 24 : q.tier > 0 ? 1 / 12 : 0; g.add(sun, sun.target);
     // (a pool no wider than what it is turned on: what stands in front of it stays in the dark)
     const lamp = this.lamp = new THREE.SpotLight(0xFFB46A, 0, 18, 0.72, 0.85, 2); g.add(lamp, lamp.target); lamp.target.position.set(LAMP.aim[0], LAMP.aim[1], LAMP.aim[2]);
     lamp.castShadow = q.tier > 0; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = 0.4; lamp.shadow.camera.far = 14; lamp.shadow.bias = -0.001; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.autoUpdate = false;
@@ -248,13 +261,14 @@ export class Room {
   // low: how much of the room's own light by night is taken away, where a lamp is what lights the picture
   update(t, night, lampOn, dt = 0, far = 0, low = 0){
     const L = clamp(lampOn, 0, 1.6) * night, M = this.mats, q = clamp(low, 0, 1) * night;
-    this.sun.intensity = lerp(3.9, 1.1 + far * 0.35, night) * (1 - 0.42 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
-    this.hemi.intensity = lerp(1.7, 0.3 + far * 0.16, night) * (1 - 0.6 * q); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
+    this.sun.intensity = lerp(5.6, 1.1 + far * 0.35, night) * (1 - 0.42 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
+    this.hemi.intensity = lerp(1.3, 0.3 + far * 0.16, night) * (1 - 0.6 * q); M.wall.emissiveIntensity = lerp(0.2, 0, sstep(0, 0.6, night)); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 60; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }
     this.rim.intensity = lerp(1.05, 0.5 + far * 0.4, night) * (1 - 0.6 * q); this.rim.color.copy(C.rimD).lerp(C.rimN, night); this.glow.intensity = lerp(0.5, 4.6, night) * (1 - 0.5 * q); M.lampIn.emissiveIntensity = L * 1.85; M.bulb.emissiveIntensity = L * 3.8; M.screen.color.setScalar(lerp(0.96, 0.9, night)); this.screenNight.material.opacity = sstep(0.25, 0.75, night); this.screenNight.visible = night > 0.25;
-    this.envIntensity = lerp(0.6, 0.13, night) * (1 - 0.5 * q); this.bg.copy(C.bgD).lerp(C.bgN, night);
+    this.envIntensity = lerp(0.5, 0.13, night) * (1 - 0.5 * q); this.bg.copy(C.bgD).lerp(C.bgN, night);
     // between day and night there is an evening: for that while the light comes in warm (from day's cream straight to night's blue it would pass through grey)
     const dusk = 4 * night * (1 - night); if (dusk > 0.001){ this.sun.color.lerp(C.sunE, dusk * 0.72); this.sun.intensity *= 1 + dusk * 0.18; this.hemi.color.lerp(C.skyE, dusk * 0.35); this.hemi.groundColor.lerp(C.sunE, dusk * 0.18); this.rim.color.lerp(C.sunE, dusk * 0.45); }
+    if (this.swayEvery && t - this.swayT >= this.swayEvery){ this.swayT = t; this.gobo.userData.sway(t); }   // the branch outside moves, a few times a second (and not at all on a slow machine, or where time stands still)
     this.blades.rotation.z = Math.sin(t * 0.7) * 0.014; this.blades.rotation.x = Math.sin(t * 0.53 + 1.3) * 0.011;   // the plant is never quite still
     // the pet on the screen breathes through its idle drawings; in the part about walking it walks the screen's lower edge, as the app's
     // does, and it may be sent to stand somewhere else along that edge (home), which it walks to as well

@@ -31,28 +31,30 @@ export const MARKS = {
 // How the camera sees each part. az, el: degrees round and above what it looks at; look, lift: what it looks at, from the
 // cat's feet; frame: world height that fills the slot; wide: world width that has to fit across it; k, range: how fast things
 // soften away from the sharp plane and how deep that plane is; deep: how far from the cat toward the screen the sharp plane
-// lies; wash: how much the side the words are on is lifted toward the page; rings: how the gauges are arranged; labels: the
-// gauges carry their names; night, lamp: the light; m: what differs when the world is the strip.
-// edge: how much further that side runs out into the page by the picture's own edge.
-// full, from: how far across the picture, counted from the words' side, the wash stays whole and where it is gone (0.2 and 0.6 if not given).
-// calm: by night, how much of what glows behind the words (the screen's dock, its pill) is taken down with it.
-// corner: how much more of the page at the foot of the words' side, so that what lies at the front of the desk there does not show through as a smudge.
+// lies; rings: how the gauges are arranged; labels: the gauges carry their names; night, lamp: the light; m: what differs when the
+// world is the strip.
+// Only the first part's words lie on the room itself (every other part's are on a sheet of the page), and for them alone:
+// wash: how much the side the words are on is lifted toward the page; full, from: how far across the picture, counted from the words'
+// side, that stays whole and where it is gone (0.2 and 0.6 if not given); edge: how much further it runs out by the picture's own edge;
+// corner: how much more of it at the foot of that side; calm: by night, how much of what glows behind the words is taken down with it.
 // sit: how far down its slot the cat stands (the camera rises or sinks to put it there); low: how much of the room's own night light is taken away.
 export const SHOTS = {
-  hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
+  hero:      {az: -15, el: 10.5, fov: 29, frame: 5.95, wide: 6.05, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.2, full: 0.16, from: 0.4, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.45, full: 0.24, from: 0.5, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
-  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.86, full: 0.36, from: 0.62, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
-  usage:     {az: 26, el: 46, fov: 28, frame: 2.85, wide: 3.25, lift: 0.38, look: [0.22, 0, 0.35], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, lamp: 0.35, t: {az: 27, el: 52, frame: 3.15, wide: 3.35, look: [0.26, 0, 0.66], corner: 0.6}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62], bubble: 'over'}},
-  reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
-  alerts:    {az: -16, el: 8, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, uw: {corner: 0.7}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
-  connect:   {az: -24, el: 22, fov: 27, frame: 2.5, wide: 3.8, lift: 0.62, look: [0.7, 0, 0.65], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.0, 0, 0.65], wash: 0.86, full: 0.38, from: 0.6}, uw: {frame: 2.35, wide: 3.65, look: [0.88, 0, 0.42]}, m: {az: -14, el: 21, frame: 2.6, wide: 3.75, lift: 0.56, look: [1.0, 0, 0.6]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, the cat stands behind the switches' near end, and the shelf with its five stands is behind them both
-  pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.05, range: 0.9, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, el: 18, frame: 2.8, wide: 4.9, lift: 1.26, look: [2.0, 0, -0.2], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
-  walk:      {az: 24, el: 21, fov: 27, frame: 4.05, wide: 4.55, lift: 1.45, look: [0.95, 0, -1.15], deep: 0.45, k: 0.018, range: 2.4, wash: 0.74, calm: 0.9, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.8}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
-  releases:  {az: -15, el: 18, fov: 26, frame: 2.15, wide: 3.15, lift: 0.84, look: [0.95, 0, -0.6], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.45, wide: 3.35, lift: 0.82, look: [1.15, 0, -0.55], bubble: 'none'}},   // (in the strip the slip's head stands clear of the header)
-  download:  {az: -14, el: 18, fov: 28, frame: 2.3, wide: 3.25, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
+  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
+  usage:     {az: 26, el: 46, fov: 28, frame: 2.85, wide: 3.25, lift: 0.38, look: [0.22, 0, 0.35], k: 0.02, range: 1.4, rings: 'dial', labels: true, lamp: 0.35, t: {az: 27, el: 52, frame: 3.15, wide: 3.35, look: [0.26, 0, 0.66]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62], bubble: 'over'}},
+  reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},
+  alerts:    {az: -16, el: 8, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
+  connect:   {az: -24, el: 22, fov: 27, frame: 2.5, wide: 3.8, lift: 0.62, look: [0.7, 0, 0.65], k: 0.038, range: 0.9, t: {wide: 4.0, look: [1.0, 0, 0.65]}, uw: {frame: 2.35, wide: 3.65, look: [0.88, 0, 0.42]}, m: {az: -14, el: 21, frame: 2.6, wide: 3.75, lift: 0.56, look: [1.0, 0, 0.6]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, the cat stands behind the switches' near end, and the shelf with its five stands is behind them both
+  pets:      {az: -22, el: 17, fov: 24, frame: 3.3, wide: 5.6, lift: 1.3, look: [1.6, 0, -0.35], k: 0.036, range: 1.0, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6}, m: {az: -14, el: 18, frame: 2.8, wide: 4.9, lift: 1.26, look: [2.0, 0, -0.2], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
+  walk:      {az: 24, el: 21, fov: 27, frame: 4.05, wide: 4.55, lift: 1.45, look: [0.95, 0, -1.15], deep: 0.45, k: 0.018, range: 2.4, t: {look: [1.35, 0, -1.35], wide: 5.3}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
+  releases:  {az: -15, el: 13, fov: 26, frame: 2.6, wide: 3.6, lift: 1.15, look: [0.7, 0, -0.9], k: 0.03, range: 1.0, bubble: 'over', m: {az: -30, el: 30, frame: 2.45, wide: 3.35, lift: 0.82, look: [1.15, 0, -0.55], bubble: 'none'}},   // (in the strip the slip's head stands clear of the header)
+  download:  {az: -14, el: 18, fov: 28, frame: 2.3, wide: 3.25, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null, open: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
+// While a part is held and the page goes on scrolling under it, the camera goes this far round what it looks at (degrees from the hold's beginning to its end), this far down, and this much nearer.
+const HOLD = {az: 5, el: -1.6, dist: -0.035};
 // The opening is the room's: it is seen from wall to wall, and then the first words are laid over it. len: how long the camera takes to come in (seconds);
 // words: when their ground starts to come in, ground: by when it lies there; slide: from when to when the picture goes from the middle of the window to
 // its slot; hello: when the cat, which was watching the screen, has turned round and waves
@@ -189,8 +191,12 @@ class World {
   }
   read(){
     const S = this.spans, y = scrollY, n = S.length; let p = Math.max(0, n - 1);
-    for (let i = 0; i < n; i++) if (y <= S[i][1]){ p = i === 0 || y >= S[i][0] ? i : i - 1 + (y - S[i - 1][1]) / Math.max(1, S[i][0] - S[i - 1][1]); break; }
-    this.exact = p; this.dirty = true;
+    // (while a part is held the page still scrolls, and the camera goes a little way round what it looks at with it: lean says how far through that hold the page is,
+    // from -0.5 to 0.5, less where the hold is short; between two parts it goes from the one's end to the other's beginning)
+    const amp = i => clamp((S[i][1] - S[i][0]) / 420, 0, 1) * 0.5; let lean = n ? amp(n - 1) : 0;
+    for (let i = 0; i < n; i++) if (y <= S[i][1]){ const held = i === 0 || y >= S[i][0], k = held ? 0 : (y - S[i - 1][1]) / Math.max(1, S[i][0] - S[i - 1][1]); p = held ? i : i - 1 + k;
+      lean = held ? (clamp((y - S[i][0]) / Math.max(1, S[i][1] - S[i][0]), 0, 1) * 2 - 1) * amp(i) : lerp(amp(i - 1), -amp(i), k); break; }
+    this.exact = p; this.lean = lean; this.dirty = true;
     const idx = Math.round(p); if (idx !== this.active && this.slots[idx]){ this.active = idx; if (this.o.onChapter) this.o.onChapter(this.slots[idx].key); }
   }
   progress(){ return this.slots.length > 1 ? this.exact / (this.slots.length - 1) : 0; }
@@ -345,8 +351,10 @@ class World {
     const cam = this.camera, fov = mix('fov', 28), frame = mix('frame', 3.3), wide = mix('wide', frame * 0.86), tanH = Math.tan(fov * DEG / 2);
     if (this.fine && !this.reduced){ this.par.x = damp(this.par.x, this.pointer.x, 3, dt); this.par.y = damp(this.par.y, this.pointer.y, 3, dt); }
     const introK = 1 - this.intro;
-    const az = (mix('az', 0) + this.par.x * 1.8 + introK * OPEN.az) * DEG, el = (mix('el', 10) - this.par.y * 1.1 + introK * OPEN.el) * DEG;
-    let dist = Math.max(frame * this.H / (Rc.h * 2 * tanH), wide * this.H / (Rc.w * 2 * tanH)) * (1 + introK * OPEN.back);
+    // it is never quite still: it leans with the page while a part is held (HOLD), and breathes a little by itself
+    this.leanS = this.reduced ? 0 : damp(this.leanS || 0, this.lean || 0, 4.2, dt); const ls = this.leanS * this.intro, br = this.reduced ? 0 : this.intro;
+    const az = (mix('az', 0) + this.par.x * 1.8 + introK * OPEN.az + ls * HOLD.az + Math.sin(this.t * 0.23) * 0.22 * br) * DEG, el = (mix('el', 10) - this.par.y * 1.1 + introK * OPEN.el + ls * HOLD.el + Math.sin(this.t * 0.31 + 1.3) * 0.1 * br) * DEG;
+    let dist = Math.max(frame * this.H / (Rc.h * 2 * tanH), wide * this.H / (Rc.w * 2 * tanH)) * (1 + introK * OPEN.back) * (1 + ls * HOLD.dist);
     const la = a.look || [0, 0, 0], lb = b.look || [0, 0, 0];
     const T = _T.set(at.x + lerp(la[0], lb[0], e), base + mix('lift', 0.7), pz + lerp(la[2], lb[2], e));
     if (j !== i && B.mark.ahead){ const ah = B.mark.ahead * (this.strip ? 0.76 : 1) * sstep(this.strip ? 0.62 : 0.55, 0.82, e); T.x += (B.mark.at[0] - at.x) * ah; T.z += (B.mark.at[1] - at.z) * ah; }
@@ -415,8 +423,8 @@ class World {
     cam.getWorldDirection(_v5); const dCat = cat.anchor(_v6, 'mid').sub(P).dot(_v5), dScr = room.screen.getWorldPosition(_v3).sub(P).dot(_v5);
     let focus = lerp(dCat, dScr, mix('deep', 0)); focus = lerp(dScr, focus, sstep(0.25, 0.9, this.intro));
     if (this.term.w > 0 && this.term.i >= 0) focus = lerp(focus, this.props.termWorld(this.term.i, _v3).sub(P).dot(_v5), this.term.w);
-    // the side of the picture the words are read on is lifted toward the page's colour, so the type keeps its contrast over the room
-    const side = r => this.strip || r === full ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sa = side(fa), sb = side(fb), WL = this._wl, WR = this._wr, dim = lerp(1, 0.85, this.night);   // less by night, when the page is dark already and the wood should keep its warmth
+    // where a part's words lie on the room itself (the first part's do; every other part has a sheet for them), that side of the picture is lifted a little toward the page's colour, so the type keeps its contrast over it
+    const side = (r, S) => this.strip || r === full || S.sheets ? 0 : (r.left + r.width / 2 - cr.left > this.W / 2 ? -1 : 1), sa = side(fa, A), sb = side(fb, B), WL = this._wl, WR = this._wr, dim = lerp(1, 0.85, this.night);   // less by night, when the page is dark already and the wood should keep its warmth
     const lay = (s, sh, k, both = 0) => { if (!s) return; const o = s < 0 ? WL : WR, v = (key, d) => sh ? (sh[key] == null ? d : sh[key]) : mix(key, d), f0 = Math.max(clamp(v('full', 0.2), 0.02, 0.9), this.fold ? 0.4 : 0), f = lerp(f0, Math.min(f0, 0.34), both), x = lerp(Math.max(v('from', 0.6), f0 + 0.05), Math.min(Math.max(v('from', 0.6), f0 + 0.05), 0.52), both);   // both: the other side is lifted too, and then each keeps to its own half, so the middle of the picture stays clear
       o[0] = s < 0 ? f : 1 - f; o[1] = s < 0 ? x : 1 - x; o[2] = Math.max(v('wash', 0.45), this.fold ? v('fw', 0) : 0) * dim * k; o[3] = v('edge', 0) * k; o[4] = v('calm', 0) * this.night * k; o[5] = v('corner', 0) * k; };
     WL[2] = WL[3] = WL[4] = WL[5] = 0; WR[2] = WR[3] = WR[4] = WR[5] = 0;
@@ -532,10 +540,11 @@ class World {
   }
   quality(){ this.resize(); this.glow = this.q.bloom && this.steps <= this.drops; this.dirty = true; }
   // how much of a part's words is there: all of them at rest, none while the camera is between two parts
-  // The sheets of the page that the room is seen through (a window, a panel of controls, a download card). What lies under one is softened as frosted glass would soften it,
-  // so the room stays behind the words on the sheet and does not show through them as a ghost. Each: where it is on the page, how round its corners are, since when it has been shown.
-  findSheets(){ for (const s of this.slots){ const els = this.strip || !s.words ? [] : [...s.words.querySelectorAll('.window, .trio, .controls, .plat')].slice(0, 2);
-      s.sheets = els.length ? els.map(el => ({el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16})) : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
+  // The sheet of the page a part's words are on: it stands before the room, which is whole and sharp all round it (the first part has none: its few large words lie on the wall itself).
+  // What lies under a sheet is softened as frosted glass would soften it, so the room stays behind the words and does not show through them as a ghost.
+  // Each: where it is on the page, how round its corners are.
+  findSheets(){ for (const s of this.slots){ const el = this.strip || !s.words || s.section.classList.contains('hero') ? null : s.words;
+      s.sheets = el ? [{el, r: [0, 0, 0, 0], rad: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16}] : null; if (s.sheets) for (const o of s.sheets) this.readSheet(o); } }
   readSheet(o){ const r = o.el.getBoundingClientRect(), sy = scrollY; o.r[0] = r.left; o.r[1] = r.top + sy; o.r[2] = r.right; o.r[3] = r.bottom + sy; }
   // those in or near the window are read again in every frame: a sheet comes up into its place as its part is first come to
   syncSheets(){ const sy = scrollY, H = this.H; for (const s of this.slots) if (s.sheets) for (const o of s.sheets) if (o.r[3] - sy > -80 && o.r[1] - sy < H + 80) this.readSheet(o); }
