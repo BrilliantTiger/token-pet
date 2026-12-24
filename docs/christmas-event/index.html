@@ -72,6 +72,11 @@ button:disabled,select:disabled{cursor:default}
 button:disabled{background:#e9e5d8;color:#67685e}
 .buttons{display:grid;grid-template-columns:1fr 1.16fr;gap:8px;margin:10px 0}
 #gift:enabled{background:var(--pine)}
+.from-app label,.from-app select,.from-app #app{display:none}
+.from-app .buttons{grid-template-columns:1fr}
+.from-app #gift:enabled{background:var(--red)}
+.newcomer{margin-top:10px;font-size:13px;color:#4f5d52}
+.newcomer a{text-decoration:underline}
 #status{font-size:14px;min-height:23px;font-weight:bold}
 #retry{width:auto;background:none;color:var(--red);font-size:14px;text-decoration:underline;padding:0;height:30px}
 progress{width:100%;accent-color:var(--red)}
@@ -139,6 +144,7 @@ footer{font-size:12px;gap:16px}
     <progress id="progress" hidden aria-label="파일 다운로드"></progress>
     <p id="status" role="status">이벤트 기간을 확인하고 있어요.</p>
     <button id="retry" hidden>다시 확인하기</button>
+    <p class="newcomer" hidden>Token Pet이 아직 없나요? <a href="./">Token Pet과 함께 받기</a></p>
     <noscript>다운로드하려면 자바스크립트를 켜 주세요.</noscript>
   </div>
   <div class="choices" role="group" aria-label="전신 펫 선택">
@@ -195,8 +201,20 @@ const progress=document.querySelector('#progress'), retry=document.querySelector
 const motion=document.querySelector('#motion'), pets=document.querySelectorAll('.pet');
 const choices=document.querySelectorAll('.choice');
 let selected=document.querySelector('#santa-pet-1');
+// Token Pet 앱의 이벤트 말풍선에서 온 방문(?from=app)은 이미 Token Pet 을 쓰는 사람이다 — Token Pet 받기 단계 없이
+// 펫 받기 버튼 하나만 둔다. 받을 자격은 그 버튼을 누를 때 Token Pet 응답의 머리에서 받고, 본문은 받지 않는다.
+const fromApp=new URLSearchParams(location.search).get('from')==='app';
+function giftText(){
+  return (fromApp?'':'2. ')+selected.querySelector('.name').textContent+' 받기';
+}
+if(fromApp){
+  document.documentElement.classList.add('from-app');
+  document.querySelector('.intro').innerHTML='바탕화면에 초대할 펫을 골라 보세요.<br>Token Pet을 쓰고 계시니 두 가지 전신 펫을 바로 받을 수 있어요.';
+  gift.textContent=giftText();
+  document.querySelector('.newcomer').hidden=false;
+}
 function track(event){
-  gtag('event',event,{pet_id:selected.id,platform:platform.value});
+  gtag('event',event,{pet_id:selected.id,pet:selected.id,platform:platform.value});
 }
 function readyText(){
   return selected.id==='santa-pet-2'?'이제 산타남 펫을 받을 수 있어요.':'이제 산타녀 펫을 받을 수 있어요.';
@@ -207,8 +225,8 @@ for(const choice of choices){
     selected.setAttribute('aria-pressed','false');
     selected=choice;
     selected.setAttribute('aria-pressed','true');
-    gift.textContent='2. '+choice.querySelector('.name').textContent+' 받기';
-    if(ticket&&phase==='open')message.textContent=readyText();
+    gift.textContent=giftText();
+    if((ticket||fromApp)&&phase==='open')message.textContent=readyText();
     track('event_pet_select');
   };
 }
@@ -228,7 +246,7 @@ function setTicket(value){
 }
 function paint(){
   app.disabled=busy||phase!=='open';
-  gift.disabled=app.disabled||!ticket;
+  gift.disabled=app.disabled||!(ticket||fromApp);
   platform.disabled=busy;
   for(const choice of choices)choice.disabled=busy;
   retry.hidden=phase!=='offline'||busy;
@@ -252,20 +270,27 @@ async function check(){
     message.textContent={
       before:'12월 25일 0시부터 다운로드할 수 있어요.',
       ended:'이벤트가 종료되었습니다. 함께해 주셔서 감사합니다.',
-      open:ticket?readyText():'Token Pet을 먼저 받아 주세요.',
+      open:ticket||fromApp?readyText():'Token Pet을 먼저 받아 주세요.',
       offline:'이벤트 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
     }[phase];
     paint();
   }
 }
 async function download(isGift){
-  if(busy||phase!=='open'||(isGift&&!ticket))return;
+  if(busy||phase!=='open'||(isGift&&!ticket&&!fromApp))return;
   busy=true;
   paint();
   progress.removeAttribute('value');
   progress.hidden=false;
   message.textContent='다운로드를 준비하고 있어요.';
   try{
+    if(isGift&&!ticket){
+      const pre=await fetch(API+'/app/'+platform.value,{cache:'no-store',signal:AbortSignal.timeout(30000)});
+      const pass=pre.ok?pre.headers.get('X-Event-Ticket'):'';
+      try {await pre.body.cancel()} catch {}
+      if(!pass)throw Error();
+      setTicket(pass);
+    }
     const path=selected.id==='santa-pet-2'?'/gift/2':'/gift';
     const res=await fetch(API+(isGift?path:'/app/'+platform.value),{
       cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket}:{},
@@ -300,7 +325,7 @@ async function download(isGift){
     track(isGift?'event_pet_download':'event_app_download');
   }catch{
     track('event_download_error');
-    message.textContent=isGift&&!ticket?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
+    message.textContent=isGift&&!ticket&&!fromApp?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
   }finally{
     busy=false;
     progress.hidden=true;

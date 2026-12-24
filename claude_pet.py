@@ -1219,7 +1219,7 @@ TR = {
     "s_mode_sub": "Subscription", "s_mode_api": "API (Admin API cost)",
     "s_spike_sens": "Spike alert sensitivity", "s_sens_high": "High (alert on small use)",
     "s_sens_normal": "Normal", "s_sens_low": "Low (alert only on heavy use)",
-    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_usage_bubble": "Speak up when tokens burn faster than usual", "s_usage_bubble_mult": "Times the usual", "s_err_bubble": "The multiple must be above 1 and at most 10.", "bubble_fast": "{provider} is burning tokens faster than usual", "s_admin_key": "Admin API key",
+    "s_greet": "Wave when the mouse comes close", "s_sec_alerts": "Alerts", "s_reset_react": "Also react to weekly and per-model resets", "s_leftover_alert": "Wave once when a lot is left before a reset", "s_leftover_hours": "Hours before reset", "s_leftover_pct": "Used at most (%)", "s_err_leftover": "Hours before reset must be above 0 and at most 168, and the percentage between 0 and 100.", "s_usage_bubble": "Speak up when tokens burn faster than usual", "s_usage_bubble_mult": "Times the usual", "s_err_bubble": "The multiple must be above 1 and at most 10.", "bubble_fast": "{provider} is burning tokens faster than usual", "bubble_santa": "Get your Santa pet", "menu_santa": "🎅 Get your Santa pet", "s_admin_key": "Admin API key",
     "s_wait_sec": "Beta", "s_session_beta": "Claude Code session alerts (Beta)", "s_wait_alert": "Alert when a session waits for approval",
     "s_done_alert": "Alert when a task finishes",
     "s_wait_note": "Adds the Token Pet lines below to \"hooks\" in ~/.claude/settings.json and your Orca profiles ({n} files); turning it off removes only those lines. They send this app the event type, a session ID and where the session runs.",
@@ -1362,7 +1362,7 @@ TR = {
     "s_mode_sub": "구독 (로그인 계정)", "s_mode_api": "API (Admin API 비용)",
     "s_spike_sens": "급증 알림 민감도", "s_sens_high": "민감 (조금만 써도 경보)",
     "s_sens_normal": "보통", "s_sens_low": "둔감 (많이 써야 경보)",
-    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_usage_bubble": "토큰 소비가 평소보다 빠르면 말풍선으로 알리기", "s_usage_bubble_mult": "평소의 몇 배부터", "s_err_bubble": "배수는 1 보다 크고 10 이하여야 합니다.", "bubble_fast": "{provider} 토큰 소비가 평소보다 빨라요", "s_admin_key": "Admin API 키",
+    "s_greet": "마우스가 가까이 오면 인사하기", "s_sec_alerts": "알림", "s_reset_react": "주간·모델별 리셋에도 반응", "s_leftover_alert": "리셋 전에 한도가 많이 남았으면 한 번 손 흔들기", "s_leftover_hours": "리셋 몇 시간 전", "s_leftover_pct": "사용률 몇 % 이하", "s_err_leftover": "리셋 몇 시간 전은 0 보다 크고 168 이하, 사용률은 0~100 이어야 합니다.", "s_usage_bubble": "토큰 소비가 평소보다 빠르면 말풍선으로 알리기", "s_usage_bubble_mult": "평소의 몇 배부터", "s_err_bubble": "배수는 1 보다 크고 10 이하여야 합니다.", "bubble_fast": "{provider} 토큰 소비가 평소보다 빨라요", "bubble_santa": "산타 펫 받으러 가기", "menu_santa": "🎅 산타 펫 받으러 가기", "s_admin_key": "Admin API 키",
     "s_wait_sec": "베타", "s_session_beta": "Claude Code 세션 알림 (Beta)", "s_wait_alert": "승인 대기 알림",
     "s_done_alert": "작업 끝 알림",
     "s_wait_note": "켜면 ~/.claude/settings.json 과 Orca 프로필 설정(모두 {n}개)의 \"hooks\" 에 아래 Token Pet 줄을 넣고, 끄면 그 줄만 뺍니다. 이 앱에는 이벤트 종류, 세션 구분 값, 세션이 도는 곳만 보냅니다.",
@@ -1503,7 +1503,7 @@ TR = {
     "s_mode_sub": "サブスク (ログイン中)", "s_mode_api": "API (Admin API コスト)",
     "s_spike_sens": "急増アラート感度", "s_sens_high": "高 (少しの使用でも警告)",
     "s_sens_normal": "普通", "s_sens_low": "低 (大量使用時のみ警告)",
-    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_usage_bubble": "トークン消費がいつもより速いと吹き出しで知らせる", "s_usage_bubble_mult": "いつもの何倍から", "s_err_bubble": "倍率は1より大きく10以下にしてください。", "bubble_fast": "{provider}のトークン消費がいつもより速いです", "s_admin_key": "Admin API キー",
+    "s_greet": "マウスが近づいたら手を振る", "s_sec_alerts": "通知", "s_reset_react": "週間・モデル別のリセットにも反応", "s_leftover_alert": "リセット前に上限が多く残っていたら一度手を振る", "s_leftover_hours": "リセットの何時間前", "s_leftover_pct": "使用率が何%以下", "s_err_leftover": "リセットの何時間前は0より大きく168以下、使用率は0〜100にしてください。", "s_usage_bubble": "トークン消費がいつもより速いと吹き出しで知らせる", "s_usage_bubble_mult": "いつもの何倍から", "s_err_bubble": "倍率は1より大きく10以下にしてください。", "bubble_fast": "{provider}のトークン消費がいつもより速いです", "bubble_santa": "サンタペットをもらいに行く", "menu_santa": "🎅 サンタペットをもらいに行く", "s_admin_key": "Admin API キー",
     "s_wait_sec": "ベータ", "s_session_beta": "Claude Code セッション通知 (Beta)", "s_wait_alert": "承認待ちを知らせる",
     "s_done_alert": "作業の完了を知らせる",
     "s_wait_note": "オンにすると ~/.claude/settings.json と Orca プロファイル(計{n}件)の \"hooks\" に下の Token Pet の行を追加し、オフにするとその行だけを削除します。このアプリにはイベントの種類、セッション識別子、実行場所だけを送ります。",
@@ -1646,7 +1646,7 @@ TR = {
     "s_mode_sub": "Suscripción", "s_mode_api": "API (coste de Admin API)",
     "s_spike_sens": "Sensibilidad de picos", "s_sens_high": "Alta (alerta con poco uso)",
     "s_sens_normal": "Normal", "s_sens_low": "Baja (alerta solo con uso alto)",
-    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_usage_bubble": "Avisar con un bocadillo si el gasto de tokens se acelera", "s_usage_bubble_mult": "Veces lo habitual", "s_err_bubble": "El múltiplo debe ser mayor que 1 y como máximo 10.", "bubble_fast": "{provider} gasta tokens más rápido de lo habitual", "s_admin_key": "Clave de Admin API",
+    "s_greet": "Saludar cuando el ratón se acerca", "s_sec_alerts": "Avisos", "s_reset_react": "Reaccionar también a reinicios semanales y por modelo", "s_leftover_alert": "Saludar una vez si queda mucho antes del reinicio", "s_leftover_hours": "Horas antes del reinicio", "s_leftover_pct": "Uso máximo (%)", "s_err_leftover": "Las horas antes del reinicio deben ser mayores que 0 y como máximo 168, y el porcentaje entre 0 y 100.", "s_usage_bubble": "Avisar con un bocadillo si el gasto de tokens se acelera", "s_usage_bubble_mult": "Veces lo habitual", "s_err_bubble": "El múltiplo debe ser mayor que 1 y como máximo 10.", "bubble_fast": "{provider} gasta tokens más rápido de lo habitual", "bubble_santa": "Consigue tu mascota Santa", "menu_santa": "🎅 Conseguir tu mascota Santa", "s_admin_key": "Clave de Admin API",
     "s_wait_sec": "Beta", "s_session_beta": "Avisos de sesión de Claude Code (Beta)", "s_wait_alert": "Avisar cuando espera aprobación",
     "s_done_alert": "Avisar cuando termina una tarea",
     "s_wait_note": "Añade las líneas de abajo a \"hooks\" en ~/.claude/settings.json y los perfiles de Orca ({n} archivos); al apagarlo se quitan solo esas. Envían a esta app el evento, el ID de sesión y dónde corre.",
@@ -13399,7 +13399,8 @@ BUBBLE_FG = "#1C1C1F"
 
 
 def bubble_show(state, text, now, sec=None, kind=None):
-    """state 에 말풍선 하나를 띄운다(앞의 것은 바뀐다). now 는 단조 시계. kind="sessions" 면 누를 때 그 세션으로 간다."""
+    """state 에 말풍선 하나를 띄운다(앞의 것은 바뀐다). now 는 단조 시계. kind="sessions" 면 누를 때 그 세션으로,
+    kind="event" 면 이벤트 페이지로 간다."""
     state["bubble"] = {"text": str(text), "until": float(now) + float(BUBBLE_SHOW_SEC if sec is None else sec),
                        "kind": kind}
 
@@ -13414,6 +13415,126 @@ def bubble_segment(state, now):
 
 def bubble_dismiss(state):
     state["bubble"] = None
+
+
+# ── 이벤트 말풍선(TOK-176) — 크리스마스 이벤트 동안 펫이 "산타 펫 받으러 가기"를 말한다. 누르면 브라우저로 이벤트 페이지가
+# 열리고, 거기서 버튼 한 번으로 펫을 받는다. 앱은 어디에도 접속하지 않는다: 기간은 이벤트 서비스와 같은 두 시각을 이
+# 컴퓨터의 시계로만 본다(시계가 틀리면 페이지가 "아직"·"끝났다"를 말한다). 한 번 받으러 갔거나 산타 펫이 이미 들어와 있으면
+# 더 말하지 않는다. 우클릭 메뉴의 같은 항목은 말풍선을 놓친 사람이 가는 길이고, 산타 펫 둘을 다 넣기 전까지 있다.
+_EVENT_KST = timezone(timedelta(hours=9))
+EVENT_SANTA_START = datetime(2026, 12, 25, tzinfo=_EVENT_KST).timestamp()   # 12월 25일 0시(한국 시간)부터
+EVENT_SANTA_END = datetime(2027, 1, 2, tzinfo=_EVENT_KST).timestamp()       # 1월 1일까지 — 1월 2일 0시가 되기 전
+EVENT_SANTA_PETS = ("santa-pet-1", "santa-pet-2")   # 선물 ZIP 둘(산타녀 펫·산타남 펫)의 폴더 이름이자 pet.json 의 id
+EVENT_SANTA_PAGE = "https://token-pet.brillianttiger.io/christmas-event/"
+EVENT_SANTA_SHOWN_KEY = "santa2026_shown"   # 설정 파일: 마지막으로 말한 시각 — 앱을 다시 켜도 간격을 지킨다
+EVENT_SANTA_DONE_KEY = "santa2026_done"     # 설정 파일: 받으러 간(또는 펫이 이미 있던) 시각 — 있으면 더 말하지 않는다
+EVENT_BUBBLE_FIRST_SEC = 20.0               # 앱이 뜨고 이만큼 지나서부터
+EVENT_BUBBLE_EVERY_SEC = 4 * 3600.0         # 누르지 않으면 이 간격으로 다시
+EVENT_BUBBLE_SHOW_SEC = 12.0                # 다른 말풍선(BUBBLE_SHOW_SEC)보다 길게 — 보고 누를 시간
+EVENT_BUBBLE_HOVER_SEC = 3.0                # 마우스가 펫 위에 있는 동안은 이만큼씩 늘려 누르기 전에 사라지지 않게
+
+
+def event_santa_url(medium="bubble"):
+    """앱이 브라우저로 여는 이벤트 페이지 주소. from=app 이면 페이지가 Token Pet 받기 단계를 건너뛴다.
+    나머지는 어디서 눌렀는지(말풍선·메뉴)뿐이다 — 사용자나 이 컴퓨터에 대한 값은 싣지 않는다."""
+    return (EVENT_SANTA_PAGE + "?from=app&utm_source=token_pet_app&utm_medium=%s&utm_campaign=christmas_2026"
+            % ("menu" if medium == "menu" else "bubble"))
+
+
+def event_santa_open(now_epoch):
+    """지금이 이벤트 기간인가 — 시작 시각은 들어가고 끝 시각은 빠진다(이벤트 서비스와 같다)."""
+    try:
+        return EVENT_SANTA_START <= float(now_epoch) < EVENT_SANTA_END
+    except (TypeError, ValueError):
+        return False
+
+
+def event_santa_have(pets_dir=None):
+    """pets/ 에 들어와 있는 산타 펫의 id 들(set) — 그 이름의 펫 폴더이거나, 이름을 바꾼 폴더라도 pet.json 의 id 가 그것이다.
+    폴더를 보는 규칙은 discover_pets 와 같다(점 폴더·__MACOSX 제외, 한 단계 아래까지)."""
+    root = USER_PETS_DIR if pets_dir is None else pets_dir
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return set()
+    have = set()
+    for name in names:
+        if name.startswith(".") or name in _PET_JUNK_DIRS:
+            continue
+        d = os.path.join(root, name)
+        if not _is_pet_dir(d):
+            d = _nested_pet_dir(d)
+            if d is None:
+                continue
+        for pid in (name, (_read_pet_json(d) or {}).get("id")):
+            if pid in EVENT_SANTA_PETS:
+                have.add(pid)
+    return have
+
+
+def event_santa_installed(pets_dir=None):
+    """산타 펫을 하나라도 받아 넣었는가 — 그러면 말풍선은 더 묻지 않는다."""
+    return bool(event_santa_have(pets_dir))
+
+
+def event_santa_menu_on(now_epoch, pets_dir=None):
+    """우클릭 메뉴에 "산타 펫 받으러 가기"를 둘 때인가 — 기간 안이고 아직 받지 않은 산타 펫이 있다. 받으러 간 적이 있어도 둔다:
+    다 받지 못했거나, 남은 한 마리도 받거나, 넣는 법을 다시 보려는 사람이 돌아갈 길이다."""
+    return event_santa_open(now_epoch) and len(event_santa_have(pets_dir)) < len(EVENT_SANTA_PETS)
+
+
+def _event_santa_note(cfg, key, now_epoch, save):
+    """설정에 시각 하나를 적는다 — 메모리의 cfg 와 파일(이 키만 얹는다). 파일을 못 써도 이번 실행에서는 지켜진다."""
+    cfg[key] = int(now_epoch)
+    try:
+        (merge_config_updates if save is None else save)({key: cfg[key]})
+    except Exception:
+        pass
+
+
+def event_bubble_step(state, cfg, now_epoch, now_mono, hover=False, pets_dir=None, save=None):
+    """이벤트 말풍선의 한 박자(0.5초마다) → 방금 띄웠으면 True(포트가 손을 흔들고 다시 그린다).
+
+    싼 것부터 본다: 기간 안 → 아직 받으러 가지 않음 → 앱이 뜬 지 EVENT_BUBBLE_FIRST_SEC → 마지막으로 말한 지
+    EVENT_BUBBLE_EVERY_SEC(설정 파일에 적어 두어 다시 켜도 지킨다) → 다른 말풍선이 없음 → 산타 펫이 하나도 없음(폴더를 읽는다).
+    펫이 이미 있으면 받은 것으로 적고 다시 보지 않는다. 떠 있는 동안 마우스가 펫 위에 있으면 사라지지 않게 늘린다.
+    now_epoch 는 벽시계(기간·간격), now_mono 는 단조 시계(말풍선이 떠 있는 시간)다.
+    """
+    now_mono = float(now_mono)
+    ready = state.setdefault("event_ready_at", now_mono + EVENT_BUBBLE_FIRST_SEC)   # 첫 박자 = 앱이 뜬 때
+    b = state.get("bubble")
+    if b and b.get("kind") == "event" and now_mono < float(b.get("until", 0.0)):
+        if hover:
+            b["until"] = max(float(b["until"]), now_mono + EVENT_BUBBLE_HOVER_SEC)
+        return False
+    if not event_santa_open(now_epoch) or cfg.get(EVENT_SANTA_DONE_KEY) or now_mono < ready:
+        return False
+    try:
+        last = float(cfg.get(EVENT_SANTA_SHOWN_KEY) or 0.0)
+    except (TypeError, ValueError):
+        last = 0.0
+    if 0.0 <= float(now_epoch) - last < EVENT_BUBBLE_EVERY_SEC:
+        return False
+    if bubble_segment(state, now_mono):
+        return False                        # 한 번에 하나 — 지금 떠 있는 말풍선이 끝난 뒤의 박자에 다시 본다
+    if event_santa_installed(pets_dir):
+        _event_santa_note(cfg, EVENT_SANTA_DONE_KEY, now_epoch, save)
+        return False
+    bubble_show(state, t("bubble_santa"), now_mono, sec=EVENT_BUBBLE_SHOW_SEC, kind="event")
+    _event_santa_note(cfg, EVENT_SANTA_SHOWN_KEY, now_epoch, save)
+    return True
+
+
+def event_bubble_go(cfg, now_epoch, opener, medium="bubble", save=None):
+    """말풍선(또는 메뉴의 같은 항목)을 눌렀다 → opener 로 이벤트 페이지를 연다 → 열었으면 True.
+    열었으면 받으러 간 것으로 적어 말풍선을 더 띄우지 않는다. 못 열었으면 적지 않는다(다음에 다시 말한다)."""
+    try:
+        opener(event_santa_url(medium))
+    except Exception as e:
+        _dbg("event page: %s" % type(e).__name__)
+        return False
+    _event_santa_note(cfg, EVENT_SANTA_DONE_KEY, now_epoch, save)
+    return True
 
 
 def settings_cache_resets(prev, new):
@@ -14524,6 +14645,8 @@ def run_gui():
                 self.setNeedsDisplay_(True)
                 if kind == "sessions" and state.get("session_jump") is not None:
                     state["session_jump"]()
+                elif kind == "event" and state.get("event_go") is not None:
+                    state["event_go"]()             # 이벤트 말풍선(TOK-176) — 브라우저로 이벤트 페이지
                 return
             if on_pill and any(state.get("wait_counts") or ()) and state.get("session_jump") is not None:
                 state["session_jump"]()
@@ -14679,6 +14802,14 @@ def run_gui():
                 top.setTarget_(handler)
                 menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
                 menu.insertItem_atIndex_(top, 0)
+            # 이벤트(TOK-176) — 기간 동안, 아직 받지 않은 산타 펫이 있을 때만. 말풍선을 놓친 사람이 가는 길이다. 훅은 state 에
+            # 있다(창 없는 시험에선 없고, 그때는 아무것도 없다).
+            ev_menu = state.get("event_menu")
+            if ev_menu is not None and ev_menu():
+                ei = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(t("menu_santa"), "openEvent:", "")
+                ei.setTarget_(handler)
+                menu.insertItem_atIndex_(NSMenuItem.separatorItem(), 0)
+                menu.insertItem_atIndex_(ei, 0)
             # 승인을 기다리는 세션의 폴더 이름(TOK-115) — 가장 나중에 0 번에 끼워 맨 위에 놓는다. 누를 수 없는
             # 안내다. 훅은 state 에 있다(autostart_read 와 같은 모양): 창 없는 시험에선 없고, 그때는 아무것도 없다.
             folders = state.get("wait_folders")
@@ -15449,6 +15580,20 @@ def run_gui():
     # 우클릭 메뉴 맨 위의 폴더 이름(TOK-115) — 메뉴를 열 때만 판에 묻는다. 이름은 판(메모리)에만 있다.
     state["wait_folders"] = lambda: wait_folder_menu_titles(wait_board.waiting_folders(
         _time.monotonic(), wait_on=session_alerts_on(RUNTIME)[0]))
+
+    # 이벤트 말풍선(TOK-176) — 기간 동안 "산타 펫 받으러 가기". 누르면 브라우저가 이벤트 페이지를 연다(앱은 접속하지 않는다).
+    def event_go(medium="bubble"):
+        event_bubble_go(cfg, time.time(), lambda url: subprocess.Popen(["/usr/bin/open", url]), medium)
+    state["event_go"] = event_go
+    state["event_menu"] = lambda: event_santa_menu_on(time.time())
+
+    def event_tick():
+        """이벤트 말풍선을 띄울 차례면 띄우고 손을 흔든다 → 다시 그릴지."""
+        if not event_bubble_step(state, cfg, time.time(), _time.monotonic(), hover=bool(state.get("hover"))):
+            return False
+        if state["override"] is None or state["override"] == state.get("roam_anim"):
+            set_override("waving")
+        return True
 
     def _visible_sessions():
         on_wait, on_done = session_alerts_on(RUNTIME)
@@ -16236,6 +16381,9 @@ def run_gui():
         def addPet_(self, sender):
             open_user_pets_dir()
 
+        def openEvent_(self, sender):
+            event_go("menu")
+
         def quitApp_(self, sender):
             NSApplication.sharedApplication().terminate_(None)
 
@@ -16531,6 +16679,9 @@ def run_gui():
             # Claude Code 세션 알림(TOK-95) — 0.5초에 한 번 판을 읽는다
             state["wait_tick_n"] = state.get("wait_tick_n", 0) + 1
             if state["wait_tick_n"] % 10 == 0 and wait_tick():
+                dirty = True
+            # 이벤트 말풍선(TOK-176) — 같은 0.5초 박자에 본다
+            if state["wait_tick_n"] % 10 == 0 and event_tick():
                 dirty = True
             # 말풍선(TOK-118)이 떴다 사라지는 순간 다시 그린다
             _bub = bool((state.get("bubble_summary") or (lambda: None))())

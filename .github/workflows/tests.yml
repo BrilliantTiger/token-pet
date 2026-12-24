@@ -190,6 +190,10 @@ jobs:
       # 들어가는지 진짜 Windows 의 Qt 로 번들 글꼴을 재어 본다(위에서 깐 PySide6).
       - name: Run gating contract — token-burn speech bubble
         run: python -m unittest discover -s tests -v -p "test_usage_bubble.py"
+      # 이벤트 말풍선(TOK-176) — 기간·간격·한 번 받으러 가면 끝·설정 파일에 남는 두 값, 그리고 "산타 펫 받으러 가기"가
+      # 네 언어에서 한 줄 자리에 들어가는지 진짜 Windows 의 Qt 로 번들 글꼴을 재어 본다(위에서 깐 PySide6).
+      - name: Run gating contract — event speech bubble
+        run: python -m unittest discover -s tests -v -p "test_event_bubble.py"
       # 승인 대기·작업 끝 — 짧은 필 글자·말풍선 문구가 들어가는지(Qt 실측), 누르면 그 세션으로 가는 명령 조립(TOK-118).
       - name: Run gating contract — session alerts, bubble and jump
         run: python -m unittest discover -s tests -v -p "test_session_jump.py"
