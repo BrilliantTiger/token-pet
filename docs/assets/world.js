@@ -26,7 +26,7 @@ export const MARKS = {
   pets:      {at: [5.45, -0.3], face: -0.4},
   walk:      {at: [KEYBOARD.x, KEYBOARD.z], face: 0.25, via: [[3.2, 0.35], [2.0, 0.95]], hops: [[0.57, 0.7, 0.36]]},
   releases:  {at: [2.55, -0.95], face: -0.05, via: [[1.6, 0.1]], hops: [[0.29, 0.44, 0.3]]},
-  download:  {at: [BOX.x, BOX.z], face: BOX.turn, via: [[4.6, 0.1], [4.85, 2.3], [6.9, 2.8]], hops: [[0.82, 0.985, 1.3]], ahead: 0.55},
+  download:  {at: [BOX.x, BOX.z], face: -0.3, via: [[4.6, 0.1], [4.85, 2.3], [6.9, 2.8]], hops: [[0.82, 0.985, 1.3]], ahead: 0.55},
 };
 // How the camera sees each part. az, el: degrees round and above what it looks at; look, lift: what it looks at, from the
 // cat's feet; frame: world height that fills the slot; wide: world width that has to fit across it; k, range: how fast things
@@ -41,15 +41,15 @@ export const MARKS = {
 export const SHOTS = {
   hero:      {az: -15, el: 10.5, fov: 29, frame: 6.1, wide: 6.2, lift: 2.02, look: [-0.67, 0, -2.75], k: 0.015, range: 3.2, deep: 0.5, wash: 0.88, full: 0.24, from: 0.43, edge: 0.9, corner: 1, calm: 0.85, t: {el: 17, frame: 6.5, lift: 2.15, look: [-1.1, 0, -2.75], wide: 6.5, wash: 0.9, full: 0.28, from: 0.52, edge: 0.98, calm: 0.98},
               m: {az: -10, el: 8, frame: 3.4, wide: 3.5, lift: 1.3, look: [-0.75, 0, -1.4], k: 0.03, range: 1.2, deep: 0.15}},
-  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.58, full: 0.2, from: 0.5, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, uw: {wash: 0.8, full: 0.34, from: 0.6}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
+  providers: {az: 24, el: 27, fov: 26, frame: 2.35, wide: 3.25, lift: 0.56, look: [0.35, 0, 0.55], k: 0.04, range: 0.8, wash: 0.86, full: 0.36, from: 0.62, calm: 0.75, t: {wash: 0.88, full: 0.38, from: 0.66, calm: 0.85}, m: {frame: 2.5, wide: 3.3, look: [0.8, 0, 0.45], bubble: 'none'}},   // in the strip the pill has a line for each AI: that says it
   usage:     {az: 26, el: 46, fov: 28, frame: 2.85, wide: 3.25, lift: 0.38, look: [0.22, 0, 0.35], k: 0.02, range: 1.4, wash: 0.72, calm: 0.82, rings: 'dial', labels: true, lamp: 0.35, t: {az: 27, el: 52, frame: 3.15, wide: 3.35, look: [0.26, 0, 0.66]}, m: {az: 22, el: 68, frame: 4.2, wide: 4.4, look: [0.25, 0, -0.62], bubble: 'over'}},
   reset:     {az: 17, el: 14.5, fov: 28, frame: 2.4, wide: 3.7, lift: 0.72, sit: 0.97, low: 1, look: [-1.18, 0, -0.42], night: 1, lamp: 1, tall: 4.1, k: 0.036, range: 0.9, wash: 0.14, fw: 0.62, calm: 0.92, t: {wash: 0.3, full: 0.44, from: 0.6, calm: 0.95}, lw: {az: 36, look: [-1.3, 0, -0.42]}, uw: {az: 44, look: [-1.45, 0, -0.42]}, m: {frame: 2.5, wide: 3.6, bubble: 'none'}},   // the one part that is the room from edge to edge: its words are few and light, the wall behind them is dark already, and only what is lit there is taken down
-  alerts:    {az: -16, el: 8, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
+  alerts:    {az: -16, el: 8, fov: 25, frame: 5.3, wide: 5.6, lift: 2.55, look: [-1.46, 0, -2.2], k: 0.024, range: 1.6, deep: 0.85, wash: 0.62, full: 0.2, from: 0.47, edge: 0, calm: 0.92, lamp: 0.15, bubble: 'side', t: {look: [-2.0, 0, -2.2], wide: 6.2, wash: 0.86, full: 0.34, from: 0.5, edge: 0.9, calm: 0.96}, uw: {corner: 0.7}, m: {frame: 4.1, wide: 6.15, lift: 2.5, look: [-1.34, 0, -2.1]}},
   connect:   {az: -24, el: 22, fov: 27, frame: 2.5, wide: 3.8, lift: 0.62, look: [0.7, 0, 0.65], k: 0.038, range: 0.9, wash: 0.76, full: 0.27, from: 0.53, calm: 0.96, t: {wide: 4.0, look: [1.0, 0, 0.65], wash: 0.86, full: 0.38, from: 0.6}, uw: {frame: 2.35, wide: 3.65, look: [0.88, 0, 0.42]}, m: {az: -14, el: 21, frame: 2.6, wide: 3.75, lift: 0.56, look: [1.0, 0, 0.6]}},   // from the left, so what is behind the words is the bare end of the desk and the wall, the cat stands behind the switches' near end, and the shelf with its five stands is behind them both
   pets:      {az: -22, el: 20, fov: 24, frame: 3.0, wide: 4.9, lift: 1.05, look: [2.05, 0, -0.15], k: 0.05, range: 0.9, wash: 0.84, full: 0.32, from: 0.52, calm: 0.94, t: {az: -27, look: [1.9, 0, -0.15], wide: 5.6, wash: 0.9, full: 0.4, from: 0.6}, m: {az: -14, el: 18, frame: 2.8, wide: 4.9, lift: 1.26, look: [2.0, 0, -0.2], bubble: 'none'}},   // in the strip the five fill the picture, and a line over the cat would stand before them
   walk:      {az: 24, el: 21, fov: 27, frame: 4.05, wide: 4.55, lift: 1.45, look: [0.95, 0, -1.15], deep: 0.45, k: 0.018, range: 2.4, wash: 0.74, calm: 0.9, t: {look: [1.35, 0, -1.35], wide: 5.3, wash: 0.8}, m: {az: 14, el: 16, fov: 31, frame: 2.4, wide: 3.6, lift: 0.6, look: [0, 0, -0.1], deep: 0, k: 0.04, range: 0.8}},   // the screen and the desk in one picture: the pet on the screen walks its lower edge while the cat walks the keyboard
   releases:  {az: -15, el: 18, fov: 26, frame: 2.15, wide: 3.15, lift: 0.84, look: [0.95, 0, -0.6], k: 0.036, range: 0.95, wash: 0.9, full: 0.42, from: 0.6, calm: 0.92, bubble: 'over', m: {az: -30, el: 30, frame: 2.45, wide: 3.35, lift: 0.82, look: [1.15, 0, -0.55], bubble: 'none'}},   // (in the strip the slip's head stands clear of the header)
-  download:  {az: -14, el: 15, fov: 28, frame: 2.25, wide: 3.2, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
+  download:  {az: -14, el: 18, fov: 28, frame: 2.3, wide: 3.25, lift: 0.82, look: [0.25, 0, 0.25], k: 0.075, range: 0.7, wash: 0.7, full: 0.3, from: 0.6, calm: 0, corner: 0.65, t: {wash: 0.88, full: 0.4, from: 0.68, calm: 0.85}, uw: {full: 0.4, from: 0.66}, m: {el: 17, frame: 2.5, lift: 0.75}},
 };
 export const DEV = {world: null, open: null};   // for looking at the world from a console while it is being made
 const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment of rest at each end
@@ -62,7 +62,7 @@ const EDGE = [0.06, 0.94];   // of the way from one part to the next: a moment o
 // screen's lower edge and back, the way the app's pet wanders a desktop (these are the places, in the screen's own measure: both
 // are on the open desktop, since the pet and its pill are dark and the windows are too)
 const STROLL = [2.42, -1.9], AWAY = -2.25;
-const OPEN = {len: 2.8, wash: 0.7, words: 1.0, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -18, el: 7, back: 0.32}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
+const OPEN = {len: 2.8, wash: 0.7, words: 1.0, ground: 1.4, slide: [0.15, 1.65], hello: 1.5, turn: 1.0, az: -22, el: 8, back: 0.34}, openEase = k => 1 - Math.pow(1 - k, 2.4);   // (quick at first, under the fade, and slow into its place)
 DEV.open = OPEN;
 // Past the last part the page goes on (questions, a word of thanks, the foot). The picture does not leave with its part: it
 // stays, low on the side away from the words, and the camera comes round for a last look at the cat in its box.
@@ -132,7 +132,7 @@ class World {
     try { const r = this.renderer; if (typeof r.compileAsync === 'function'){ r.setRenderTarget(this.post.scene); r.compileAsync(this.scene, this.camera).catch(() => {}); r.setRenderTarget(null); } } catch (e) {}
     this.raf = requestAnimationFrame(this.loop);
     // the opening: the cat is watching the screen; the camera comes in, it turns round and says hello
-    if (!this.reduced){ this.tweens.add(OPEN.len, k => { this.introL = k; this.intro = openEase(k); }, ease.lin); this.tweens.add(0.9, k => { this.fade = 1 - k; }, ease.out3);
+    if (!this.reduced){ this.tweens.add(OPEN.len, k => { this.introL = k; this.intro = openEase(k); }, ease.lin); this.tweens.add(0.6, k => { this.fade = 1 - k; }, ease.out3);
       this.tweens.add(OPEN.hello, () => {}, ease.lin, () => { if (!this.alive) return; if (this.exact < 0.3) this.cat.hello(); if (this.o.onHello) this.o.onHello(); }); }
   }
   words(){ if (this.opened) return; this.opened = true; if (this.o.onOpen) this.o.onOpen(); }   // the page may bring its first words out
@@ -197,7 +197,7 @@ class World {
   // ── what the page asks for ──
   setTheme(dark){ this.dark = !!dark; this.dirty = true; }
   // the page has cut to another part behind its own dip: the world is simply there, with no walk and no blink
-  snap(){ this.measure(); this.read(); this.smooth = this.exact; if (this.blinkTw){ this.tweens.cancel(this.blinkTw); this.blinkTw = null; } this.blink = 0; this.dirty = true; }
+  snap(){ this.measure(); this.read(); this.smooth = this.exact; this.cutTail = true; if (this.blinkTw){ this.tweens.cancel(this.blinkTw); this.blinkTw = null; } this.blink = 0; this.dirty = true; }
   // The cat is the guide whichever pet is chosen: the choice is the pet on the screen, as in the app, and its stand-up steps forward.
   setPet(key){ if (key === this.petKey) return; this.petKey = key; this.props.choose(key); this.room.setScreenPet(key); this.cat.poke(); if (this.slots && this.slots[this.active] && this.slots[this.active].key === 'pets') this.cat.hello(); this.dirty = true; }
   play(name){ if (name === 'waving') this.cat.hello(); else if (name === 'jumping') this.cat.jump(); }
@@ -259,7 +259,7 @@ class World {
     if (cr.bottom < -40 || cr.top > innerHeight + 40){ if (!this.away){ this.away = true; this.hideOverlay(); this.dropFloor(); } this.words(); this.first(); return; }   // the strip has scrolled out with the page
     this.away = false; this.dirty = false; this.t += this.reduced ? 0 : dt; this.tweens.update(dt);
     // a jump across the page (a link to a part far away, a dragged scrollbar) is a cut: the world lands just short of the place, behind a blink of the page's own colour
-    if (!this.reduced && Math.abs(this.exact - this.smooth) > 1.5){ this.smooth = this.exact - Math.sign(this.exact - this.smooth) * 0.5;
+    if (!this.reduced && Math.abs(this.exact - this.smooth) > 1.5){ this.smooth = this.exact - Math.sign(this.exact - this.smooth) * 0.5; this.cutTail = true;
       if (this.blinkTw) this.tweens.cancel(this.blinkTw); this.blink = 1; this.blinkTw = this.tweens.add(0.6, k => { this.blink = 1 - k; }, ease.inOut); }
     const prev = this.smooth; this.smooth = this.reduced ? this.exact : damp(this.smooth, this.exact, 4.6, dt); if (Math.abs(this.smooth - this.exact) < 1e-4) this.smooth = this.exact;
     const i = clamp(Math.floor(this.smooth), 0, n - 1), j = Math.min(n - 1, i + 1), f = j === i ? 0 : this.smooth - i, e = sstep(EDGE[0], EDGE[1], f);
@@ -273,7 +273,8 @@ class World {
     // after the last part: how far the page has pushed that part's picture out of its place, of the way to the page's end
     let push = 0, tail = 0, asked = 0; if (!this.strip && this.smooth > n - 1.02){ const L = this.slots[n - 1]; push = Math.max(0, L.stick - L.stage.getBoundingClientRect().top); const room = this.maxY - (scrollY - push); tail = room > 200 ? clamp(push / room, 0, 1) : 0;
       if (this.faq) asked = clamp((this.H * 0.96 - this.faq.getBoundingClientRect().top) / (this.H * 0.36), 0, 1); }   // the questions under the last part's words run wider than those words did
-    this.tailK = this.reduced ? (tail > 0.45 ? 1 : 0) : damp(this.tailK, tail, 7, dt); this.askK = this.reduced ? asked : damp(this.askK, asked, 9, dt);
+    { const cutT = this.cutTail; this.cutTail = false;   // (a cut to another part does not wait for the last part's picture to come back from the page's end: it is where the page is at once)
+      this.tailK = this.reduced ? (tail > 0.45 ? 1 : 0) : cutT ? tail : damp(this.tailK, tail, 7, dt); this.askK = this.reduced || cutT ? asked : damp(this.askK, asked, 9, dt); }
     const tk = this.tailK > 0.001 ? this.tailK : 0, qk = this.askK > 0.001 ? sstep(0, 1, this.askK) : 0, O = tk || qk ? OUTRO.shot : null, ok = sstep(0.08, 0.92, tk), mix = O ? (k, d) => O[k] == null ? mix0(k, d) : lerp(mix0(k, d), O[k], LIFT[k] ? Math.max(ok, qk) : ok) : mix0;
     // the light: the theme's, or the hour a part asks for (the page goes through an evening and comes out the other side)
     this.themeNight = damp(this.themeNight, this.dark ? 1 : 0, 3.2, dt); if (Math.abs(this.themeNight - (this.dark ? 1 : 0)) < 0.012) this.themeNight = this.dark ? 1 : 0;
@@ -320,7 +321,7 @@ class World {
       if (s > 0){ _kp.copy(d).multiplyScalar(s).add(o); if (Math.abs(_kp.x - KEYBOARD.x) < KEYBOARD.w / 2 && Math.abs(_kp.z - KEYBOARD.z) < KEYBOARD.d / 2) kp.push(_kp); } }
     if (kp.length){ room.pressKeys(kp, dt); this.keysBusy = true; } else if (this.keysBusy) this.keysBusy = room.pressKeys([], dt);
     // the dark under its feet stays on the ground when it jumps
-    const U = room.under, up = clamp((py - base) / 1.3, 0, 1); U.position.set(px, base + 0.008, pz); U.rotation.z = cat.facing; U.scale.setScalar(size * (1 - 0.3 * up)); U.material.uniforms.uA.value = 0.5 * (1 - up);
+    this.leap = py - base; const U = room.under, up = clamp((py - base) / 1.3, 0, 1); U.position.set(px, base + 0.008, pz); U.rotation.z = cat.facing; U.scale.setScalar(size * (1 - 0.3 * up)); U.material.uniforms.uA.value = 0.5 * (1 - up);
     // the slot the picture should land in on screen, between the two parts' slots; in the strip, the strip itself
     const full = {left: cr.left + this.W * 0.05, top: cr.top + (this.strip ? this.hud + 2 : this.H * 0.12), width: this.W * 0.9, height: Math.max(80, this.strip ? this.H - this.hud - lerp(A.foot || 56, B.foot || 56, e) : this.H * 0.76)};
     // (a slot rides the page: it lies under the place it is held at while its part is still coming up, and over it once the part's end has
@@ -368,6 +369,10 @@ class World {
     { const ovk = lerp(a.bubble === 'over' ? 1 : 0, b.bubble === 'over' ? 1 : 0, e), up = ovk > 0 ? this.props.over((a.bubble === 'over' ? A : B).key, _v5) : null;
       if (up){ const fwd = (T.x - up.x) * Math.sin(az) + (T.z - up.z) * Math.cos(az), hh = up.y - T.y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh);
         const short = this.hud + (this.strip ? 94 : 68) - (Rc.cy - (fwd * Math.sin(el) + hh * Math.cos(el)) * pu); if (short > 0){ const d = ovk * short / pu; T.x -= Math.sin(az) * Math.sin(el) * d; T.y += Math.cos(el) * d; T.z -= Math.cos(az) * Math.sin(el) * d; } } }
+    // a leap higher than the cat is (into the box) would take its head out over the header and out of the window: the camera goes up with it, as far as its
+    // ears need to stay under the header, and comes down with it as it lands
+    if (!this.strip && py - base > 0.02){ const fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az), hh = py + 1.2 * size - T.y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh);
+      const short = this.hud + 12 - (Rc.cy - (fwd * Math.sin(el) + hh * Math.cos(el)) * pu), r = 40, up = short <= -r ? 0 : short >= r ? short : (short + r) * (short + r) / (4 * r); if (up > 0) T.y += up / (pu * Math.cos(el)); }
     const P = _P.set(T.x + Math.sin(az) * Math.cos(el) * dist, T.y + Math.sin(el) * dist, T.z + Math.cos(az) * Math.cos(el) * dist);
     if (this.term.w > 0 && this.term.i >= 0){   // a session's window comes forward (props.js), and the camera leans in a little, level with it: the screen fills its
       const k = this.term.w * 0.13, tp = this.props.termWorld(this.term.i, _v2), nrm = this.props.termNormal(_v4); tp.x = T.x;   // slot already, so it does not go sideways, where the words are
@@ -399,7 +404,9 @@ class World {
     room.update(this.t, this.night, this.lamp, dt, w.download || 0, mix('low', 0)); this.scene.environmentIntensity = room.envIntensity;
     const shot = e < 0.5 ? a : b;
     this.rings.group.position.set(px, base, pz); this.rings.setMode(shot.rings || 'off'); { const v = w.usage || 0; this.rings.live = this.reduced || (v > 0.62 ? true : v < 0.4 ? false : this.rings.live); } this.rings.update(dt, this.t, this.night, Math.atan2(cam.position.x - px, cam.position.z - pz), this.reduced);
-    this.props.boxDrop = B.key === 'download' ? (j === i ? 1 : clamp((e - 0.68) / 0.2, 0, 1)) : 0;   // the box comes down ahead of the cat, in the last stretch of its way there, and lands as it gets ready to jump
+    // the box comes down ahead of the cat, in the last stretch of its way there, and lands as it gets ready to jump. Going back it stays where it landed
+    // until the picture has left it behind: a box does not fall upward
+    { const dn = B.key === 'download' ? (j === i ? 1 : clamp((e - 0.68) / 0.2, 0, 1)) : 0; if (dn >= 1) this.boxLanded = true; else if (B.key !== 'download' || e < 0.45) this.boxLanded = false; this.props.boxDrop = this.boxLanded ? 1 : dn; }
     this.props.update(dt, this.t, w, this.night);
     { const gl = this.catGlow; gl.visible = this.night > 0.02;   // the glow of its trim, a little in front of it: on the desk and on its own front, and not a lamp under its chin
       if (gl.visible){ gl.position.set(px + Math.sin(cat.facing) * 0.55, py + 0.42 * size, pz + Math.cos(cat.facing) * 0.55); gl.color.copy(cat.mats.mint.color); gl.intensity = this.night * 0.5 * (1 - 0.4 * (w.download || 0)); } }
@@ -453,11 +460,12 @@ class World {
       let side = 0, room = 0; if (this.bubFor !== nk){ this.bubFor = nk; this.bubSide = 0; }
       if (say === 'side'){ const cp = this.slots[nk] && this.slots[nk].words, r = cp ? cp.getBoundingClientRect() : null, has = !!r && r.width > 2;
         const right = (has && r.left > cx ? r.left - 14 : innerWidth - 26) - (cx + half + 20), left = cx - half - 20 - (has && r.right < cx ? r.right + 14 : 26), kept = this.bubSide > 0 ? right : this.bubSide < 0 ? left : 0;
-        if (kept >= 150){ side = this.bubSide; room = kept; } else if (right >= 180){ side = 1; room = right; } else if (left >= 180){ side = -1; room = left; } }
+        const mk = this.slots[nk] && this.slots[nk].mark, me = cam.matrixWorld.elements, first = mk && mk.ask != null && Math.sin(mk.ask) * me[0] + Math.cos(mk.ask) * me[2] < 0 ? -1 : 1;   // (where it turns to ask, its line is on the side it has turned to, if there is room there)
+        if (kept >= 150){ side = this.bubSide; room = kept; } else if ((first > 0 ? right : left) >= 180){ side = first; room = first > 0 ? right : left; } else if ((first > 0 ? left : right) >= 180){ side = -first; room = first > 0 ? left : right; } }
       if (side !== this.bubSide || Math.abs(room - (this.bubRoom || 0)) > 3){ this.bubSide = side; this.bubRoom = room; ov.bubble.style.setProperty('--room', side ? Math.floor(room) + 'px' : '999px'); }
       const up = say === 'over' && this.slots[nk] ? this.props.over(this.slots[nk].key, _v5) : null, us = up ? toScreen(up) : null;   // from above, its line goes over the thing it stands on
       let bx = side ? cx + side * (half + 6) : clamp(X + (us ? us[0] : hx), hb, Math.max(hb, innerWidth - hb));
-      const by0 = side ? clamp(Y + hy + (my - hy) * 0.7, this.hud + 10 + bh / 2, Math.max(this.hud + 10 + bh / 2, (this.strip ? Y + this.H : innerHeight) - 10 - bh / 2)) : Math.max(Y + (us ? us[1] : hy) - 10, this.hud + bh + 22);
+      const by0 = side ? clamp(Y + hy + (my - hy) * (this.strip ? 1.25 : 0.7), this.hud + 10 + bh / 2, Math.max(this.hud + 10 + bh / 2, (this.strip ? Y + this.H : innerHeight) - 10 - bh / 2)) : Math.max(Y + (us ? us[1] : hy) - 10, this.hud + bh + 22);
       const sl = this.slots[nk]; let lo = -1e9, hi = 1e9, by = by0;
       if (!side && sl && sl.lines && sl.lines.length){ const o = sl.section.getBoundingClientRect().top, t0 = by - bh - 22 - o, t1 = by - 6 - o;   // over its head, but never over the words: it moves along, past the lines level with it
         for (const L of sl.lines) if (L[3] > t0 && L[1] < t1){ if (L[0] + L[2] < cx * 2) lo = Math.max(lo, L[2] + 14 + bw / 2); else hi = Math.min(hi, L[0] - 14 - bw / 2); }
@@ -466,7 +474,7 @@ class World {
       const kp = !side && sl ? this.props.clear(sl.key, _v6) : null;
       if (kp){ const ks = toScreen(kp), edge = X + ks[0] - 12 - bw / 2; if (bx > edge && by > Y + ks[1] - 4){ if (edge >= lo && edge >= hb && X + hx - edge <= hb - 30) bx = edge; else by = Math.max(Y + ks[1] - 6, this.hud + bh + 22); } }
       ov.bubble.classList.toggle('side', side !== 0); ov.bubble.classList.toggle('l', side < 0); ov.bubble.style.setProperty('--x', bx.toFixed(1) + 'px'); ov.bubble.style.setProperty('--y', by.toFixed(1) + 'px');
-      ov.bubble.style.setProperty('--tail', clamp(X + hx - bx, -hb + 30, hb - 30).toFixed(1) + 'px'); ov.bubble.classList.toggle('away', !seen || say === 'none'); }
+      ov.bubble.style.setProperty('--tail', clamp(X + hx - bx, -hb + 30, hb - 30).toFixed(1) + 'px'); ov.bubble.classList.toggle('away', !seen || say === 'none' || this.leap > 0.5); }   // (nor does it speak in the middle of a leap as high as itself)
     const placed = [];
     if (ov.labels) ov.labels.forEach((el, k) => { if (!el) return; const show = seen && labels && !moving && this.rings.shown(k);
       el.classList.toggle('on', !!show); if (!show) return; let [x, y] = toScreen(this.rings.end(k, _v)); const hw = half * 0.92, hh = tall * 0.56;

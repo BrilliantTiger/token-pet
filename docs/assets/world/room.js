@@ -127,7 +127,7 @@ export class Room {
       brass: std({color: 0xC09A5E, roughness: 0.28, metalness: 1}), enamel: phys({color: 0x1D4A3A, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2}),
       lampIn: std({color: 0xF4EEE2, roughness: 0.7, side: THREE.BackSide, emissive: 0xFFC98A, emissiveIntensity: 0}), bulb: std({color: 0xFFF3DD, roughness: 0.4, emissive: 0xFFD9A8, emissiveIntensity: 0}),
       coral: phys({color: 0xE2674A, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12}), coffee: std({color: 0x24160C, roughness: 0.18}),
-      pot: phys({color: 0xF0E9DB, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.14}), soil: std({color: 0x2A211A, roughness: 1}), leaf: std({vertexColors: true, roughness: 0.5, side: THREE.DoubleSide}),
+      pot: phys({color: 0x254536, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2}), soil: std({color: 0x2A211A, roughness: 1}), leaf: std({vertexColors: true, roughness: 0.5, side: THREE.DoubleSide}),
       paper: std({color: 0xF6F1E6, roughness: 0.92}), bookA: std({color: 0x1F5C46, roughness: 0.8}), bookB: std({color: 0xD9CBB0, roughness: 0.85}), bookC: std({color: 0x2B2C2F, roughness: 0.8}),
     };
     // the desk, what holds it up, the wall behind and the floor far below
@@ -164,8 +164,22 @@ export class Room {
         keys.setColorAt(k, _c.setHex(r === 0 && c === 0 ? 0xE2573F : r === 3 && c === row.length - 1 ? 0x5FD3AE : mod ? 0xA3B8A8 : 0xF4EFE4)); k++; }); });
       keys.instanceMatrix.needsUpdate = true; keys.instanceColor.needsUpdate = true; kb.add(keys);
       shade(KEYBOARD.w, KEYBOARD.d, 0.1, 0.28, 0.5, KEYBOARD.x, MAT.h, KEYBOARD.z); }
-    // the mouse
-    { const ms = add(g, new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI * 0.5), M.mouse, 3.85, MAT.h, 1.4); ms.scale.set(0.31, 0.2, 0.5); ms.rotation.y = -0.12; shade(0.56, 0.94, 0.28, 0.2, 0.5, 3.85, MAT.h, 1.4); }
+    // the mouse: a shell that is higher under the palm than at the buttons, on a dark foot a hair smaller than itself, with the split between its two
+    // buttons, the line where they end, and a wheel
+    { const ms = grp(g, 3.85, MAT.h, 1.4); ms.rotation.y = -0.12; const HP = Math.PI / 2, sq = u => Math.pow(Math.pow(Math.abs(Math.cos(u)), 2.6) + Math.pow(Math.abs(Math.sin(u)), 2.6), -1 / 2.6);   // (its plan is squarer than an ellipse)
+      const S = (u, v, o) => { const r = Math.cos(v * HP) * sq(u), z = clamp(r * Math.sin(u), -1, 1); return o.set(r * Math.cos(u) * 0.3 * (1 + 0.05 * z - 0.1 * z * z), 0.03 + Math.pow(Math.sin(v * HP), 0.8) * 0.31 * (0.66 + 0.34 * Math.cos((z - 0.25) * 1.7)), z * 0.52); };
+      const NU = 56, NV = 18, pos = [], nor = [], idx = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++){ const u = i / NU * TAU, v = j / NV, vv = Math.min(v, 0.985) + 0.004; S(u, v, a); pos.push(a.x, a.y, a.z);
+        S(u + 0.004, vv, b).sub(S(u - 0.004, vv, c)); S(u, vv + 0.004, c).sub(S(u, vv - 0.004, a)); b.cross(c).normalize(); if (j === NV) b.set(0, -1, 0); nor.push(-b.x, -b.y, -b.z); }
+      for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++){ const p = j * (NU + 1) + i; idx.push(p, p + NU + 1, p + 1, p + 1, p + NU + 1, p + NU + 2); }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); sg.setIndex(idx); add(ms, sg, M.mouse);
+      const fs = new THREE.Shape(); for (let i = 0; i < 48; i++){ S(i / 48 * TAU, 0, a); fs[i ? 'lineTo' : 'moveTo'](a.x * 0.955, -a.z * 0.972); } fs.closePath();
+      const fg = new THREE.ExtrudeGeometry(fs, {depth: 0.03, bevelEnabled: false, curveSegments: 1}); fg.rotateX(-HP); add(ms, fg, M.graphite, 0, 0.002, 0);
+      const seamM = std({color: 0x6F685C, roughness: 0.9}), line = pts => { add(ms, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 3, 0.0045, 5), seamM).castShadow = false; };
+      const Z0 = -0.2, U0 = 1.5 * Math.PI; line(Array.from({length: 14}, (_, i) => S(U0, lerp(0.04, Math.acos(-Z0) / HP, i / 13), new THREE.Vector3())));
+      { const pts = []; for (let i = 0; i <= 44; i++){ const u = Math.PI + i / 44 * Math.PI, k = Z0 / (Math.sin(u) * sq(u) - 1e-9); if (k <= 1) pts.push(S(u, Math.acos(k) / HP, new THREE.Vector3())); } line(pts); }
+      S(U0, Math.acos(0.52) / HP, a); const wh = add(ms, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 20), M.graphite, 0, a.y - 0.026, a.z); wh.rotation.z = HP;
+      shade(0.6, 1.0, 0.28, 0.22, 0.5, 3.85, MAT.h, 1.4); }
     // the lamp: an enamel shade on a brass arc
     { const L = this.lampGroup = grp(g, LAMP.x, 0, LAMP.z); add(L, lathe([[0, 0], [0.74, 0], [0.78, 0.03], [0.77, 0.09], [0.7, 0.13], [0, 0.14]]), M.enamel);
       const arc = new THREE.CatmullRomCurve3([[0, 0.1, 0], [0, 1.36, 0], [0.12, 2.52, 0.05], [0.7, 3.32, 0.3], [1.45, 3.53, 0.6]].map(p => new THREE.Vector3(p[0], p[1], p[2])));
@@ -177,7 +191,7 @@ export class Room {
     { const mug = grp(g, 5.45, 0, -2.55); mug.rotation.y = -0.6; add(mug, lathe([[0, 0], [0.4, 0], [0.44, 0.04], [0.46, 0.92], [0.42, 0.96], [0.39, 0.92], [0.38, 0.1], [0, 0.08]]), M.coral);
       const hd = add(mug, new THREE.TorusGeometry(0.24, 0.055, 12, 32, Math.PI), M.coral, 0.44, 0.5, 0); hd.rotation.z = -Math.PI / 2;
       const cf = new THREE.Mesh(new THREE.CircleGeometry(0.385, 40), M.coffee); cf.rotation.x = -Math.PI / 2; cf.position.y = 0.82; mug.add(cf); shade(0.86, 0.86, 0.43, 0.3, 0.55, 5.45, 0, -2.55); }
-    // a snake plant in a white pot
+    // a snake plant in a pot glazed the lamp's green (the pets' clear stands are seen in front of it, and before a white pot they were not seen at all)
     { const pl = grp(g, 8.6, 0.9, -2.45); add(pl, lathe([[0, 0], [0.6, 0], [0.68, 0.08], [0.82, 1.04], [0.86, 1.12], [0.8, 1.16], [0.74, 1.08], [0, 1.04]]), M.pot);
       const so = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), M.soil); so.rotation.x = -Math.PI / 2; so.position.y = 1.06; pl.add(so);
       const N = 12, pos = [], colr = [], idx = [], dark = new THREE.Color(0x2C6A49), edge = new THREE.Color(0xA9C97F), mid = new THREE.Color(0x3F8559);

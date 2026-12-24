@@ -218,7 +218,7 @@
         "@id": "https://token-pet.brillianttiger.io/#app"
       },
       "primaryImageOfPage": "https://token-pet.brillianttiger.io/assets/social-preview-room.jpg",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "inLanguage": "en",
       "speakable": {
         "@type": "SpeakableSpecification",
@@ -885,6 +885,11 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 .world .bubble.side.show .in{transform:translateY(-50%) scale(1)}
 .world .bubble.side .in::after{left:-5px;bottom:auto;top:50%;transform:translateY(-50%) rotate(45deg);border-radius:0 0 0 3px}
 .world .bubble.side.l .in::after{left:auto;right:-5px;border-radius:0 3px 0 0}
+/* in the strip the picture is short: what the cat asks is set a size smaller there (and stands lower beside it, world.js), so it is not over the screen it is about */
+@media (max-width: 820px){
+  .world .bubble.side.act .in{padding:8px 11px;font-size:13px}
+  .world .bubble.side.act .go{margin-top:5px;height:24px}
+}
 .world .ringlab{visibility:visible;opacity:0;transition:opacity .25s}
 .world .ringlab.on{opacity:1}
 .ringlab .k.warn{color:var(--pill-warn)}
