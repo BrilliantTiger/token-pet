@@ -4,16 +4,19 @@ import * as THREE from 'three';
 
 const VS = 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const FS = `
-uniform sampler2D uMap; uniform vec3 uCol; uniform float uShift; uniform float uAlpha; uniform float uGain; uniform float uK; uniform float uMirror; uniform vec2 uFoot; varying vec2 vUv; varying vec3 vW;
-void main(){ float y = vUv.y - uShift; if (y < 0.0) discard; float a = texture2D(uMap, vec2(vUv.x, y)).r;
+uniform sampler2D uMap; uniform vec3 uCol; uniform float uShift; uniform float uAlpha; uniform float uGain; uniform float uK; uniform float uMirror; uniform vec2 uFoot; uniform float uBlur; uniform float uSoft; varying vec2 vUv; varying vec3 vW;
+void main(){ float y = vUv.y - uShift; if (y < 0.0) discard; float b = uBlur + uSoft;
+  // out of focus: the smaller copies of the picture, two of them so that the blur has no steps
+  float a = b < 0.01 ? texture2D(uMap, vec2(vUv.x, y)).r : mix(texture2D(uMap, vec2(vUv.x, y), b).r, texture2D(uMap, vec2(vUv.x, y), b + 1.0).r, 0.5);
   a *= uAlpha * smoothstep(0.0, 0.06, y);
   a *= mix(1.0, 1.0 - smoothstep(0.0, uFoot.y, vW.y - uFoot.x), uMirror);          // in the floor's mirror only what is near the floor is seen
   if (a < 0.004) discard;
   gl_FragColor = vec4(uCol * uGain * uK * a, a * mix(0.55, 1.0, uK)); }`;
 
-// every headline at once: the picture the floor mirrors is drawn with its brightness turned down (TYPE_K) and with the
-// letters fading out upward from the floor (TYPE_MIRROR 1), the way a polished floor loses a thing that stands away from it
-export const TYPE_K = {value: 1}, TYPE_MIRROR = {value: 0};
+// every headline at once: the picture the floor mirrors is drawn with its brightness turned down (TYPE_K), out of focus
+// (TYPE_SOFT) and with the letters fading out upward from the floor (TYPE_MIRROR 1), the way a polished floor loses a thing
+// that stands away from it
+export const TYPE_K = {value: 1}, TYPE_MIRROR = {value: 0}, TYPE_SOFT = {value: 0};
 export const FAMILY = {display: '"Bricolage Grotesque Variable", "Pretendard Variable", "Pretendard JP Variable", system-ui, sans-serif'};
 let meter = null;
 // one line of type as a picture of its coverage; ink: 'fill' or 'line' (an outline)
@@ -44,7 +47,7 @@ export function makeType(opt) {
   let size = opt.size; const widest = Math.max(...drawn.map(d => d.em - d.pad * 2));
   if (opt.maxW && widest * size > opt.maxW) size = opt.maxW / widest;
   const lead = (opt.lead || 0.98) * size, n = drawn.length, bend = opt.bend || 0, align = opt.align == null ? -1 : opt.align, W = widest * size;
-  const foot = {value: new THREE.Vector2(0, size * 1.25)};   // x: the height the wall stands at, y: the height above it at which its mirror image is gone
+  const foot = {value: new THREE.Vector2(0, size * 1.25)}, blur = {value: 0};   // blur: how far out of focus the whole headline is (0: sharp)   // x: the height the wall stands at, y: the height above it at which its mirror image is gone
   const drop = drawn[n - 1].desc * size;            // the last line's tails (g, p, y, a comma) reach below its feet: the wall stands on them
   drawn.forEach((d, i) => {
     const w = d.em * size, h = 1.3 * size, inner = (d.em - d.pad * 2) * size;
@@ -54,12 +57,12 @@ export function makeType(opt) {
     for (let k = 0; k < pos.count; k++) { const u = pos.getX(k) + w / 2 + x0, y = pos.getY(k) + h / 2 + yb;
       if (bend) pos.setXYZ(k, Math.sin(u / bend) * bend, y, (1 - Math.cos(u / bend)) * bend); else pos.setXYZ(k, u, y, 0); }
     pos.needsUpdate = true; geo.computeBoundingSphere();
-    const u = {uMap: {value: d.tex}, uCol: {value: new THREE.Color(opt.color == null ? 0xf2f4ee : opt.color)}, uShift: {value: 1}, uAlpha: {value: 1}, uK: TYPE_K, uMirror: TYPE_MIRROR, uFoot: foot, uGain: {value: opt.gain == null ? 1.5 : opt.gain}};
+    const u = {uMap: {value: d.tex}, uCol: {value: new THREE.Color(opt.color == null ? 0xf2f4ee : opt.color)}, uShift: {value: 1}, uAlpha: {value: 1}, uK: TYPE_K, uMirror: TYPE_MIRROR, uSoft: TYPE_SOFT, uBlur: blur, uFoot: foot, uGain: {value: opt.gain == null ? 1.5 : opt.gain}};
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor}));
     m.renderOrder = 2; m.frustumCulled = false; g.add(m); lines.push({m, u, tex: d.tex});
   });
-  g.userData = {size, width: W, height: (n - 1) * lead + size + drop, lines, foot};
+  g.userData = {size, width: W, height: (n - 1) * lead + size + drop, lines, foot, blur};
   // v: 0 hidden … 1 standing; the lines follow one another
   g.userData.reveal = (v, alpha) => { lines.forEach((l, i) => { const s = Math.min(1, Math.max(0, v * (1 + 0.22 * (n - 1)) - 0.22 * i)), e = 1 - Math.pow(1 - s, 3);
     l.u.uShift.value = (1 - e) * 0.86; l.u.uAlpha.value = (alpha == null ? 1 : alpha) * Math.min(1, s * 3); l.m.visible = s > 0.001; }); };

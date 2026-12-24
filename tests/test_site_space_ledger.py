@@ -12,7 +12,11 @@ and only a reader would notice when they part:
   and by a browser that shows the page without the room;
 * a headline told to stand ``above`` a piece, or a camera told to ``fit`` one, that is not placed in that view reads no box
   and falls back to a guess;
-* a headline whose words are not in the page's tables stands in the room as its bare key.
+* a headline whose words are not in the page's tables stands in the room as its bare key;
+* a chapter's light (``mood``) written with a word the room does not read changes nothing, and nothing says so; the
+  doorway of light is the room's way out and is opened by the chapter where the pet is taken home;
+* a chapter's smaller print is folded away in the room until its button is pressed: print with no button can never be
+  read there, and outside the room nothing may be folded.
 
 The ledger is data, so it is read by running it under node.  Stdlib only.
 """
@@ -35,8 +39,8 @@ VIEWS = ("wide", "tall")
 HARNESS = r"""
 const fs = require("fs");
 const code = fs.readFileSync(process.argv[2], "utf8").replace(/^export /gm, "");
-const {CHAPTERS, STAGE} = new Function(code + "\nreturn {CHAPTERS, STAGE};")();
-process.stdout.write(JSON.stringify({chapters: CHAPTERS, stage: STAGE}));
+const {CHAPTERS, STAGE, ROOM, MOOD} = new Function(code + "\nreturn {CHAPTERS, STAGE, ROOM, MOOD};")();
+process.stdout.write(JSON.stringify({chapters: CHAPTERS, stage: STAGE, room: ROOM, mood: MOOD}));
 """
 _read = {}
 
@@ -54,8 +58,15 @@ def _ledger(case):
             harness.write_text(HARNESS, encoding="utf-8")
             done = subprocess.run([node, str(harness), str(LEDGER)], capture_output=True, text=True, timeout=30, cwd=d)
         case.assertEqual(done.returncode, 0, "chapters.js failed under node:\n" + done.stderr[-800:])
-        _read["got"] = json.loads(done.stdout)["chapters"]
+        _read["all"] = json.loads(done.stdout)
+        _read["got"] = _read["all"]["chapters"]
     return _read["got"]
+
+
+def _room(case):
+    """The room beyond the plinth and the light every chapter starts from: (ROOM, MOOD)."""
+    _ledger(case)
+    return _read["all"]["room"], _read["all"]["mood"]
 
 
 def _sections():
@@ -135,6 +146,75 @@ class LedgerAndPage(unittest.TestCase):
         self.assertGreater(len(can), 5, "no ring arrangements found: the pattern no longer reads space.js")
         for chapter in _ledger(self):
             self.assertIn(chapter["rings"], can, f"{chapter['id']}: the rings do not know '{chapter['rings']}'")
+
+
+class LightAndRoom(unittest.TestCase):
+    def test_a_chapter_changes_only_light_the_room_has(self):
+        _, base = _room(self)
+        self.assertGreater(len(base), 3, "the light every chapter starts from is no longer read")
+        for key in base:
+            self.assertRegex(SPACE, r"\bm\." + key + r"\b", f"the room never reads the light '{key}'")
+        for chapter in _ledger(self):
+            self.assertEqual(sorted(set(chapter.get("mood", {})) - set(base)), [], f"{chapter['id']}: light the room does not have")
+
+    def test_the_doorway_stands_inside_the_far_edge_and_the_download_chapter_opens_it(self):
+        room, base = _room(self)
+        self.assertLess(room["door"]["far"], room["edge"] - 4, "the doorway stands at the far edge or beyond it: the hours are drawn over its frame")
+        self.assertGreater(room["door"]["far"], 30, "the doorway stands where a camera can stand in a narrow window")
+        self.assertGreater(room["door"]["h"], room["door"]["w"] * 2, "the doorway is not the tall opening its light is drawn for")
+        self.assertEqual(base["door"], 0, "the doorway is lit everywhere: it is no longer the way out that opens at the end")
+        lit = [c["id"] for c in _ledger(self) if c.get("mood", {}).get("door", 0) > 0]
+        self.assertIn("download", lit, "nothing opens the doorway where the pet is taken home")
+
+    def test_a_headline_lies_on_the_floor_only_where_the_camera_looks_down_on_it(self):
+        for chapter in _ledger(self):
+            for view in VIEWS:
+                head, pose = chapter["type"].get(view) or {}, chapter["pose"].get(view) or {}
+                if head.get("lay"):
+                    self.assertGreaterEqual(pose.get("el", 0), 30, f"{chapter['id']} ({view}): letters on the floor seen from {pose.get('el')} degrees are too flat to read")
+
+
+class FoldedPrint(unittest.TestCase):
+    """A chapter's smaller print is folded in the room behind a button; a narrow window folds a little more of it."""
+
+    def test_folded_print_has_a_button_in_its_chapter_and_every_button_has_print(self):
+        found = 0
+        for name, _, start, end in _sections():
+            part = MARKUP[start:end]
+            more = len(re.findall(r'class="[^"]*\bmore\b(?!-)[^"]*"', part))
+            narrow = len(re.findall(r'class="[^"]*\bmore-t\b[^"]*"', part))
+            buttons = re.findall(r'<button\b[^>]*\bclass="morebtn(?: t-only)?"[^>]*>', part)
+            always = [b for b in buttons if "t-only" not in b]
+            found += more + narrow
+            self.assertEqual(bool(more), bool(always), f"{name}: {more} folded, {len(always)} buttons that always show")
+            self.assertEqual(bool(more or narrow), bool(buttons), f"{name}: {more + narrow} folded, {len(buttons)} buttons")
+            for button in buttons:
+                self.assertIn('aria-expanded="false"', button, f"{name}: the button does not say that the print is folded")
+        self.assertGreater(found, 8, "no folded print found: the pattern no longer reads the markup")
+
+    def test_a_piece_with_print_folded_in_a_narrow_window_has_a_button_inside_it(self):
+        # in a narrow window a chapter's pieces are stacked and some are left out, so the button has to be in the piece itself
+        pieces = re.split(r'(?=<(?:div|button)\b[^>]*\bdata-pc=")', MARKUP)
+        seen = 0
+        for piece in pieces[1:]:
+            name = re.search(r'data-pc="([^"]+)"', piece).group(1)
+            if re.search(r'class="[^"]*\bmore-t\b', piece):
+                seen += 1
+                self.assertRegex(piece, r'class="morebtn(?: t-only)?"', f"{name}: print folded in a narrow window, and no button in the piece")
+        self.assertGreater(seen, 2, "no piece folds print in a narrow window: the pattern no longer reads the markup")
+
+    def test_nothing_is_folded_and_no_button_shows_outside_the_room(self):
+        css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
+        self.assertIn(".morebtn{display:none}", css, "the button shows where there is nothing to unfold")
+        folds = [m.group(1).strip() for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css)
+                 if re.search(r"\.more(?:-t)?(?![\w-])", m.group(1)) and "display:none" in m.group(2) and ":not(.more)" not in m.group(1)]
+        self.assertGreater(len(folds), 1, "nothing folds the smaller print: the pattern no longer reads the page's style")
+        for selector in folds:
+            for one in selector.split(","):
+                self.assertIn(".space", one, f"'{one.strip()}' folds print outside the room")
+                if ".more-t" in one:
+                    self.assertIn("[data-view=tall]", one, f"'{one.strip()}' folds a narrow window's print in a wide one")
+                    self.assertIn(":not(.mine)", one, f"'{one.strip()}' can fold away the file for this computer")
 
 
 if __name__ == "__main__":

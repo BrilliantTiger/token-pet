@@ -104,7 +104,7 @@
       "name": "Token Pet",
       "url": "https://token-pet.brillianttiger.io/",
       "description": "A free, open-source desktop pet for macOS and Windows. See your Claude Code, Codex and Gemini usage in one small pill, and get a nudge when a session needs you.",
-      "softwareVersion": "1.4.2",
+      "softwareVersion": "1.5.0",
       "operatingSystem": "macOS 12+ (Apple Silicon and Intel); Windows 10/11 (x64)",
       "applicationCategory": "UtilitiesApplication",
       "softwareRequirements": "A Claude Code, Codex or Gemini (Antigravity CLI) login on this computer",
@@ -120,7 +120,7 @@
         "https://github.com/BrilliantTiger/token-pet/releases/latest/download/claude-pet-win-setup.exe",
         "https://github.com/BrilliantTiger/token-pet/releases/latest/download/claude-pet-win.zip"
       ],
-      "releaseNotes": "https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.2",
+      "releaseNotes": "https://github.com/BrilliantTiger/token-pet/releases/tag/v1.5.0",
       "author": {
         "@id": "https://token-pet.brillianttiger.io/#author"
       },
@@ -535,7 +535,7 @@ html.space{overscroll-behavior-y:none}
 .space .foot-h{display:none} .space .foot .links{margin:0;font-size:13px} .space .foot small{flex:1 1 420px;max-width:880px}
 
 .bubble{position:absolute;left:0;top:0;margin:0;border:0;padding:9px 13px 9px;border-radius:14px 14px 14px 4px;background:var(--ink);color:#0a0c0c;font:600 13.5px/1.4 var(--sans);max-width:250px;text-align:left;pointer-events:auto;translate:-22px calc(-100% - 8px);transform-origin:0 100%;transition:opacity .25s,scale .3s var(--ease)}
-.bubble.gone,.bubble.mute{opacity:0;pointer-events:none;scale:.86} .bubble em{font-style:normal;color:#00875a} .bubble u{text-decoration-color:var(--coral)}
+.bubble.gone,.bubble.mute,.space[data-view=tall].unfolded .bubble{opacity:0;pointer-events:none;scale:.86} .bubble em{font-style:normal;color:#00875a} .bubble u{text-decoration-color:var(--coral)}
 .bubble.act{background:var(--amber)} .bubble.act::after{content:" →"}
 .rlab{position:absolute;left:0;top:0;translate:12px -50%;display:flex;align-items:baseline;gap:7px;font:500 11px/1.2 var(--mono);letter-spacing:.05em;color:var(--dim);white-space:nowrap;transition:opacity .3s;text-shadow:0 0 5px #050606,0 0 12px #050606,0 0 20px #050606}
 .rlab b{font:700 17px/1 var(--sans);letter-spacing:-.01em;color:var(--c,var(--mint));font-variant-numeric:tabular-nums} .rlab.gone{opacity:0}
@@ -571,7 +571,22 @@ html.space{overscroll-behavior-y:none}
 .space .rel-step{display:inline-flex}
 .space .rel-nav{margin-top:18px}
 
-[data-view=tall] .x-tall{display:none}
+/* The smaller print of a chapter is folded away in the room until it is asked for: a chapter shows one thought and one thing to try. In the plain column of words everything is simply there. */
+.morebtn{display:none}
+.space .morebtn{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:0 0 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--dim);font:600 13px/1.3 var(--sans);cursor:pointer;transition:color .2s,border-color .2s}
+.space .morebtn:hover{color:var(--ink);border-color:var(--mint)} .space .morebtn::before{content:"";position:absolute;inset:-12px -10px}   /* a finger's width to press */
+.space[data-view=wide] .morebtn.t-only{display:none}
+.morebtn i{position:relative;flex:none;width:9px;height:9px} .morebtn i::before,.morebtn i::after{content:"";position:absolute;left:0;top:4px;width:9px;height:1px;background:currentColor;transition:rotate .3s var(--ease)}
+.morebtn i::after{rotate:90deg} .morebtn[aria-expanded=true] i::after{rotate:0deg}
+.morebtn .m-hide,.morebtn[aria-expanded=true] .m-show{display:none} .morebtn[aria-expanded=true] .m-hide{display:inline}
+.space .pc:not(.more-open) .more{display:none}
+.space[data-view=tall] .pc:not(.more-open) .more-t:not(.mine){display:none}   /* a narrow window folds more, so the stage keeps its room; never the file for this computer */
+.space .more-open .more,.space[data-view=tall] .more-open .more-t{animation:more-in .4s var(--ease) both}
+@keyframes more-in{from{opacity:0;translate:0 8px}}
+@media (prefers-reduced-motion:reduce){.space .more-open .more,.space .more-open .more-t{animation:none}}
+[data-view=tall] .x-tall:not(.more){display:none}
+/* unfolded in a narrow window, a piece reaches up over the stage: it is given a ground of its own to be read on */
+.space[data-view=tall] .pc.more-open>.in{background:rgba(5,6,6,.86);box-shadow:0 0 0 14px rgba(5,6,6,.86),0 -26px 40px 6px rgba(5,6,6,.5);border-radius:2px}
 [data-view=tall] .o-tall{display:block}
 [data-view=tall] .hud{height:54px} [data-view=tall] .verchip{display:none} [data-view=tall] .brand{font-size:17px}
 [data-view=tall] .dial{left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));top:52px;translate:none}
@@ -611,7 +626,7 @@ html.space{overscroll-behavior-y:none}
 <header class="hud">
   <a class="brand" href="#top"><i aria-hidden="true"></i>Token Pet</a>
   <span class="spacer"></span>
-  <a class="verchip" id="verChip" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.2" title="Latest release on GitHub" data-i18n-attr="title:chip.latestTitle"><span data-i18n="chip.latest">Latest</span> <b id="ver">v1.4.2</b></a>
+  <a class="verchip" id="verChip" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.5.0" title="Latest release on GitHub" data-i18n-attr="title:chip.latestTitle"><span data-i18n="chip.latest">Latest</span> <b id="ver">v1.5.0</b></a>
   <span class="langsel"><select id="language" aria-label="Language" data-i18n-attr="aria-label:lang.label"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="es">Español</option></select></span>
   <a class="btn primary sm dlbtn" href="#download" data-i18n="nav.download">Download</a>
 </header>
@@ -662,12 +677,13 @@ html.space{overscroll-behavior-y:none}
   <div class="pc copy" data-pc="prov-copy"><div class="in">
     <p class="kick"><b>01</b><span data-i18n="prov.kicker">One pill, every provider</span><em class="tag"><span data-i18n="tag.new">New</span> · v1.2</em></p>
     <p data-i18n="prov.p1">Use one, two or all three. Whatever you’re signed in to on this computer gets its own line in the same pill, marked with its logo.</p>
-    <p class="x-tall" data-i18n="prov.p2">The numbers are the ones each provider reports for your account: session and weekly usage, and the time left until each resets. No API key, nothing to set up.</p>
     <div class="toggles ctl" id="provToggles" role="group" aria-label="Switch a provider on or off" data-i18n-attr="aria-label:prov.try">
       <button type="button" class="tog" data-prov="claude" aria-pressed="true"><svg aria-hidden="true"><use href="#m-claude"/></svg>Claude Code</button>
       <button type="button" class="tog" data-prov="codex" aria-pressed="true"><svg aria-hidden="true"><use href="#m-openai"/></svg>Codex</button>
       <button type="button" class="tog" data-prov="gemini" aria-pressed="true"><svg aria-hidden="true"><use href="#m-gemini"/></svg>Gemini</button>
     </div>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <p class="x-tall more" data-i18n="prov.p2">The numbers are the ones each provider reports for your account: session and weekly usage, and the time left until each resets. No API key, nothing to set up.</p>
     <p class="note"><span data-i18n="prov.gem">Gemini usage is read through the Antigravity CLI (agy).</span> <span data-i18n="ex.values">Example screen · Numbers are for illustration</span></p>
   </div></div>
 </section>
@@ -683,7 +699,8 @@ html.space{overscroll-behavior-y:none}
       <label class="sl"><span data-i18n="usage.s3">Per model</span><input type="range" id="uRangeM" min="0" max="100" value="12"><output id="uOutM">12%</output></label>
     </div>
     <button type="button" class="btn ghost sm ctl" id="spikeBtn" data-i18n="usage.spike">Simulate a spike</button>
-    <ul class="legend x-tall"><li data-i18n="usage.lg1">Numbers come from the provider’s server — never a local estimate</li><li data-i18n="usage.lg3">Labels turn yellow from <span class="chip warn">50%</span> and red from <span class="chip bad">85%</span></li></ul>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <ul class="legend x-tall more"><li data-i18n="usage.lg1">Numbers come from the provider’s server — never a local estimate</li><li data-i18n="usage.lg3">Labels turn yellow from <span class="chip warn">50%</span> and red from <span class="chip bad">85%</span></li></ul>
     <p class="note" data-i18n="usage.note">Example screen · Colors and the 50%/85% thresholds match the app</p>
   </div></div>
 </section>
@@ -703,7 +720,8 @@ html.space{overscroll-behavior-y:none}
   <div class="pc copy" data-pc="alerts-copy"><div class="in">
     <p class="kick"><b>04</b><span data-i18n="alerts.kicker">Session alerts</span><em class="tag"><span data-i18n="tag.beta">Beta</span></em></p>
     <p data-i18n="alerts.p">Turn on session alerts and the pet speaks up when a Claude Code session is waiting for your approval or has finished its task. Click the bubble and you land where that session runs: its terminal, a tab inside Orca, or the Claude desktop app.</p>
-    <dl class="feat x-tall"><div><dt data-i18n="alerts.f1h">Waiting for approval</dt><dd data-i18n="alerts.f1p">The pet waves, and the session’s folder name goes to the top of the right-click menu.</dd></div><div><dt data-i18n="alerts.f2h">Task finished</dt><dd data-i18n="alerts.f2p">One bubble when the work is done, so you can stop checking the terminal.</dd></div><div><dt data-i18n="alerts.f3h">Burning fast</dt><dd data-i18n="alerts.f3p">When tokens go faster than your usual pace, the pet says so before the limit does.</dd></div></dl>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <dl class="feat x-tall more"><div><dt data-i18n="alerts.f1h">Waiting for approval</dt><dd data-i18n="alerts.f1p">The pet waves, and the session’s folder name goes to the top of the right-click menu.</dd></div><div><dt data-i18n="alerts.f2h">Task finished</dt><dd data-i18n="alerts.f2p">One bubble when the work is done, so you can stop checking the terminal.</dd></div><div><dt data-i18n="alerts.f3h">Burning fast</dt><dd data-i18n="alerts.f3p">When tokens go faster than your usual pace, the pet says so before the limit does.</dd></div></dl>
     <p class="note" data-i18n="alerts.note">Example screen · Session alerts are in beta and start switched off. Turn on “Claude Code session alerts (Beta)” in Settings → Alerts.</p>
   </div></div>
   <div class="deck ctl" role="group" aria-label="The three sessions in this demo" data-i18n-attr="aria-label:alerts.deckAria">
@@ -718,10 +736,11 @@ html.space{overscroll-behavior-y:none}
   <div class="pc copy" data-pc="conn-copy"><div class="in">
     <p class="kick"><b>05</b><span data-i18n="conn.kicker">AI connections</span></p>
     <p data-i18n="conn.p">On first launch, choose which of Claude, ChatGPT and Gemini you use. Token Pet installs the official CLI for just those and walks you straight into each sign-in. Already set up? You won’t see the screen at all.</p>
-    <ul class="legend"><li data-i18n="conn.li1">The same Install button, one per provider, stays in Settings → AI connections (there since v1.2)</li><li data-i18n="conn.li2">Downloaded from the vendor’s own server, with its hash and code signature checked</li><li data-i18n="conn.li3">Kept in an app-private folder — your PATH and shell files stay as they are</li></ul>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <ul class="legend more"><li data-i18n="conn.li1">The same Install button, one per provider, stays in Settings → AI connections (there since v1.2)</li><li data-i18n="conn.li2">Downloaded from the vendor’s own server, with its hash and code signature checked</li><li data-i18n="conn.li3">Kept in an app-private folder — your PATH and shell files stay as they are</li></ul>
   </div></div>
   <div class="pc panel" data-pc="conn-panel"><div class="in">
-    <p class="lead o-tall" data-i18n="conn.p">On first launch, choose which of Claude, ChatGPT and Gemini you use. Token Pet installs the official CLI for just those and walks you straight into each sign-in. Already set up? You won’t see the screen at all.</p>
+    <p class="lead o-tall more-t" data-i18n="conn.p">On first launch, choose which of Claude, ChatGPT and Gemini you use. Token Pet installs the official CLI for just those and walks you straight into each sign-in. Already set up? You won’t see the screen at all.</p>
     <div class="win ctl" role="group" aria-labelledby="aiTitle">
       <p class="win-bar" aria-hidden="true"><i></i><i></i><i></i></p>
       <h3 id="aiTitle" data-i18n="conn.title">Welcome to Token Pet</h3>
@@ -733,6 +752,7 @@ html.space{overscroll-behavior-y:none}
       </ul>
       <div class="win-act"><button type="button" class="btn ghost sm" id="aiLater" data-i18n="conn.later">Later</button><button type="button" class="btn primary sm" id="aiStart" data-i18n="conn.start">Start</button></div>
     </div>
+    <button type="button" class="morebtn t-only" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
     <p class="note" data-i18n="conn.note">Example screen · Nothing is installed from this page</p>
   </div></div>
 </section>
@@ -753,10 +773,11 @@ html.space{overscroll-behavior-y:none}
   <div class="pc copy" data-pc="walk-copy"><div class="in">
     <p class="kick"><b>07</b><span data-i18n="walk.kicker">Little movements, close by</span></p>
     <div class="trio">
-      <div><h3 data-i18n="walk.h1">Wander, then settle.</h3><p class="x-tall" data-i18n="walk.p1">It strolls around the screen, walking over windows and the desktop or crossing to another monitor. Turn roaming off when you want it to stay put.</p><label class="switch ctl"><input type="checkbox" id="roam" checked><i aria-hidden="true"></i><span data-i18n="walk.roam">Roam</span></label></div>
-      <div><h3 data-i18n="walk.h2">Make a little room.</h3><p class="x-tall" data-i18n="walk.p2">Drag the pet to a new spot. Scroll over it to make it bigger or smaller, and choose Reset size in the right-click menu to put it back. Here, the slider does the same.</p><label class="sl ctl"><span data-i18n="walk.size">Size</span><input type="range" id="petSize" min="60" max="150" value="100"><output id="petSizeOut">100%</output></label></div>
-      <div><h3 data-i18n="walk.h3">It says hi when your cursor comes by.</h3><p class="x-tall" data-i18n="walk.p3">Bring your cursor close and it waves. While it roams, it sometimes trails a moving cursor for a few seconds, at a polite distance.</p><p class="note ctl" data-i18n="walk.try">Try it: bring your cursor close</p></div>
+      <div><h3 data-i18n="walk.h1">Wander, then settle.</h3><p class="x-tall more" data-i18n="walk.p1">It strolls around the screen, walking over windows and the desktop or crossing to another monitor. Turn roaming off when you want it to stay put.</p><label class="switch ctl"><input type="checkbox" id="roam" checked><i aria-hidden="true"></i><span data-i18n="walk.roam">Roam</span></label></div>
+      <div><h3 data-i18n="walk.h2">Make a little room.</h3><p class="x-tall more" data-i18n="walk.p2">Drag the pet to a new spot. Scroll over it to make it bigger or smaller, and choose Reset size in the right-click menu to put it back. Here, the slider does the same.</p><label class="sl ctl"><span data-i18n="walk.size">Size</span><input type="range" id="petSize" min="60" max="150" value="100"><output id="petSizeOut">100%</output></label></div>
+      <div><h3 data-i18n="walk.h3">It says hi when your cursor comes by.</h3><p class="x-tall more" data-i18n="walk.p3">Bring your cursor close and it waves. While it roams, it sometimes trails a moving cursor for a few seconds, at a polite distance.</p><p class="note ctl" data-i18n="walk.try">Try it: bring your cursor close</p></div>
     </div>
+<button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
   </div></div>
 </section>
 
@@ -770,6 +791,12 @@ html.space{overscroll-behavior-y:none}
   <div class="pc rels" data-pc="rel-list"><div class="in">
 <!-- releases:start — written by ci/site_sync.py from GitHub Releases. Edit the release on GitHub, not this block. -->
       <ol class="rel-list" id="relList">
+        <li class="rel" data-tag="v1.5.0">
+          <div class="rel-meta"><a class="rel-tag" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.5.0">v1.5.0</a><time datetime="2026-12-24">2026-12-24</time></div>
+          <ul class="rel-notes" lang="ko">
+            <li>이벤트 기능을 추가했습니다.</li>
+          </ul>
+        </li>
         <li class="rel" data-tag="v1.4.2">
           <div class="rel-meta"><a class="rel-tag" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.2">v1.4.2</a><time datetime="2026-12-22">2026-12-22</time></div>
           <ul class="rel-notes" lang="ko">
@@ -810,14 +837,6 @@ html.space{overscroll-behavior-y:none}
             <li>macOS와 Windows가 같은 1.2.2로 나옵니다.</li>
           </ul>
         </li>
-        <li class="rel" data-tag="v1.2.1">
-          <div class="rel-meta"><a class="rel-tag" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.2.1">v1.2.1</a><time datetime="2026-11-19">2026-11-19</time></div>
-          <ul class="rel-notes" lang="ko">
-            <li>앱 이름이 Token Pet으로 바뀌었습니다. 메뉴·설정·설치 화면에 새 이름이 보이고, 설정과 로그인은 그대로라 업데이트만 받으면 됩니다.</li>
-            <li>Gemini에 이미 로그인돼 있으면 로그인 안내 없이 바로 사용량을 표시합니다. 앱이 연 Gemini가 인증서 오류로 멈추던 문제를 고쳤습니다.</li>
-            <li>macOS와 Windows가 같은 1.2.1로 나옵니다. Windows에서는 시작 메뉴에 옛 이름의 바로 가기가 남지 않습니다.</li>
-          </ul>
-        </li>
       </ol>
 <!-- releases:end -->
     <div class="rel-nav">
@@ -831,21 +850,23 @@ html.space{overscroll-behavior-y:none}
 <section class="ch" id="download" data-ch="download" aria-labelledby="h-dl">
   <h2 class="head" id="h-dl" data-i18n="dl.h">Bring home<br>a new friend.</h2>
   <div class="pc plat" data-pc="dl-mac" data-os="mac"><div class="in">
-    <p class="kick"><b>09</b><span data-i18n="dl.latest">Latest version</span> <b class="num" id="ver2">v1.4.2</b><a id="relnotes" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.4.2" data-i18n="dl.notes">Release notes</a></p>
+    <p class="kick"><b>09</b><span data-i18n="dl.latest">Latest version</span> <b class="num" id="ver2">v1.5.0</b><a id="relnotes" href="https://github.com/BrilliantTiger/token-pet/releases/tag/v1.5.0" data-i18n="dl.notes">Release notes</a></p>
     <h3><svg aria-hidden="true"><use href="#i-apple"/></svg>macOS</h3>
     <div class="chips">
       <a class="chiprow" data-arch="arm" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet.dmg"><span><b>Apple Silicon</b><small data-i18n="dl.armSub">macOS 12 or later · M1, M2, M3, M4 and later · arm64 only</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
-      <a class="chiprow" data-arch="x86" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet-universal.dmg"><span><b>Intel</b><small data-i18n="dl.intelSub">macOS 12 or later · Universal build · runs on both Intel and Apple Silicon</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
+      <a class="chiprow more-t" data-arch="x86" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/ClaudePet-universal.dmg"><span><b>Intel</b><small data-i18n="dl.intelSub">macOS 12 or later · Universal build · runs on both Intel and Apple Silicon</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
     </div>
-    <ul class="legend x-tall"><li data-i18n="dl.mac1">Signed with a Developer ID and notarized by Apple</li><li data-i18n="dl.mac2">All you need is a Claude Code, Codex or Gemini login. If you’re asked for access to the Claude Code credential, allow it</li><li data-i18n="dl.mac3">Find your chip under Apple menu ▸ About This Mac</li></ul>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <ul class="legend x-tall more"><li data-i18n="dl.mac1">Signed with a Developer ID and notarized by Apple</li><li data-i18n="dl.mac2">All you need is a Claude Code, Codex or Gemini login. If you’re asked for access to the Claude Code credential, allow it</li><li data-i18n="dl.mac3">Find your chip under Apple menu ▸ About This Mac</li></ul>
   </div></div>
   <div class="pc plat" data-pc="dl-win" data-os="win"><div class="in">
     <h3><svg aria-hidden="true"><use href="#i-win"/></svg>Windows <small>10 · 11</small></h3>
     <div class="chips">
       <a class="chiprow" data-arch="x64" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/claude-pet-win-setup.exe"><span><b data-i18n="dl.winInst">x64 · Installer</b><small data-i18n="dl.winInstSub">Includes a Start menu entry and a start-at-sign-in option</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
-      <a class="chiprow" data-arch="x64zip" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/claude-pet-win.zip"><span><b data-i18n="dl.winZip">x64 · Portable ZIP</b><small data-i18n="dl.winZipSub">Extract and run</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
+      <a class="chiprow more-t" data-arch="x64zip" data-mine="This computer" data-i18n-attr="data-mine:dl.mine" href="https://github.com/BrilliantTiger/token-pet/releases/latest/download/claude-pet-win.zip"><span><b data-i18n="dl.winZip">x64 · Portable ZIP</b><small data-i18n="dl.winZipSub">Extract and run</small></span><span class="get"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
     </div>
-    <ul class="legend x-tall"><li data-i18n="dl.win1">There is one Windows build, for x64. There is no separate build for ARM devices</li><li data-i18n="dl.win2">It is unsigned, so SmartScreen or other security warnings may appear</li><li data-i18n="dl.win3">Sign in to Claude Code, Codex or Gemini first — or do it from the app’s AI connections</li></ul>
+    <button type="button" class="morebtn" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
+    <ul class="legend x-tall more"><li data-i18n="dl.win1">There is one Windows build, for x64. There is no separate build for ARM devices</li><li data-i18n="dl.win2">It is unsigned, so SmartScreen or other security warnings may appear</li><li data-i18n="dl.win3">Sign in to Claude Code, Codex or Gemini first — or do it from the app’s AI connections</li></ul>
     <p class="note detect" id="detectBox" hidden></p>
   </div></div>
 </section>
@@ -858,10 +879,11 @@ html.space{overscroll-behavior-y:none}
     <details name="faq"><summary data-i18n="faq.q2">Where does the usage come from?</summary><p data-i18n="faq.a2">From each provider’s server, using the login on this computer. Numbers are never estimated from logs; local logs are read only to catch sudden spikes.</p></details>
     <details name="faq"><summary data-i18n="faq.q3">Is it free?</summary><p data-i18n="faq.a3">It’s free to download and open source. You don’t need to sponsor to use the app.</p></details>
     <details name="faq"><summary data-i18n="faq.q4">Which computers does it run on?</summary><p data-i18n="faq.a4">macOS 12 or later on Apple Silicon and Intel Macs, and Windows 10 or 11 on x64. There is no separate Windows ARM build.</p></details>
-    <details name="faq"><summary data-i18n="faq.q5">Does it upload my prompts or code?</summary><p data-i18n="faq.a5">No. Local logs are read only on your computer, to catch usage spikes. Your existing Claude Code or Codex login is sent only to Anthropic or OpenAI to ask for your usage, Gemini usage is read by the Antigravity CLI itself, and update checks contact GitHub. Prompts, transcripts and source code are never uploaded.</p></details>
-    <details name="faq"><summary data-i18n="faq.q6">Why does Windows show a security warning?</summary><p data-i18n="faq.a6">The Windows builds are not code-signed, so SmartScreen or another security warning may appear, depending on your system settings and policies. The Mac builds are Developer ID signed and notarized by Apple.</p></details>
-    <details name="faq"><summary data-i18n="faq.q7">How does it update?</summary><p data-i18n="faq.a7">On both macOS and Windows, the app checks for a new release every hour after launch, and “Check for updates…” in the right-click menu downloads and installs it inside the app.</p></details>
-    <details name="faq"><summary data-i18n="faq.q8">Can I add my own pet?</summary><p data-i18n="faq.a8">Yes. Put a compatible pet.json and sprite-sheet folder in ~/.claude_pet/pets on a Mac, or %USERPROFILE%\.claude_pet\pets on Windows, and it appears in the right-click menu.</p></details>
+    <details name="faq" class="more-t"><summary data-i18n="faq.q5">Does it upload my prompts or code?</summary><p data-i18n="faq.a5">No. Local logs are read only on your computer, to catch usage spikes. Your existing Claude Code or Codex login is sent only to Anthropic or OpenAI to ask for your usage, Gemini usage is read by the Antigravity CLI itself, and update checks contact GitHub. Prompts, transcripts and source code are never uploaded.</p></details>
+    <details name="faq" class="more-t"><summary data-i18n="faq.q6">Why does Windows show a security warning?</summary><p data-i18n="faq.a6">The Windows builds are not code-signed, so SmartScreen or another security warning may appear, depending on your system settings and policies. The Mac builds are Developer ID signed and notarized by Apple.</p></details>
+    <details name="faq" class="more-t"><summary data-i18n="faq.q7">How does it update?</summary><p data-i18n="faq.a7">On both macOS and Windows, the app checks for a new release every hour after launch, and “Check for updates…” in the right-click menu downloads and installs it inside the app.</p></details>
+    <details name="faq" class="more-t"><summary data-i18n="faq.q8">Can I add my own pet?</summary><p data-i18n="faq.a8">Yes. Put a compatible pet.json and sprite-sheet folder in ~/.claude_pet/pets on a Mac, or %USERPROFILE%\.claude_pet\pets on Windows, and it appears in the right-click menu.</p></details>
+    <button type="button" class="morebtn t-only" aria-expanded="false"><span class="m-show" data-i18n="more.show">More</span><span class="m-hide" data-i18n="more.hide">Less</span><i aria-hidden="true"></i></button>
   </div></div>
 </section>
 
@@ -889,7 +911,7 @@ html.space{overscroll-behavior-y:none}
 
 <footer class="foot" id="foot">
   <p class="foot-h" data-i18n="foot.h">Make your desktop<br>a little less ordinary.</p>
-  <div class="links"><span class="foot-ver">Token Pet <b class="verx">v1.4.2</b></span><a class="textlink" href="https://github.com/BrilliantTiger/token-pet" data-i18n="foot.source">View the source on GitHub</a><a class="textlink" href="https://github.com/sponsors/uygnoey" data-i18n="foot.sponsor">♥ Sponsor on GitHub</a><a class="textlink" href="privacy.html" data-i18n="foot.privacy">Privacy</a></div>
+  <div class="links"><span class="foot-ver">Token Pet <b class="verx">v1.5.0</b></span><a class="textlink" href="https://github.com/BrilliantTiger/token-pet" data-i18n="foot.source">View the source on GitHub</a><a class="textlink" href="https://github.com/sponsors/uygnoey" data-i18n="foot.sponsor">♥ Sponsor on GitHub</a><a class="textlink" href="privacy.html" data-i18n="foot.privacy">Privacy</a></div>
   <small><span data-i18n="foot.d1">An independent project by Yeongyu Yang.</span> <span data-i18n="foot.d2">Not affiliated with or endorsed by Anthropic, OpenAI or Google.</span> <span data-i18n="foot.d3">Claude is a trademark of Anthropic PBC; Codex and ChatGPT are trademarks of OpenAI; Gemini and Antigravity are trademarks of Google LLC.</span></small>
 </footer>
 
@@ -1110,7 +1132,9 @@ html.space{overscroll-behavior-y:none}
     "step.sp": "Support",
     "rel.prev": "Newer release",
     "rel.next": "Older release",
-    "prov.one": "One has to stay on."
+    "prov.one": "One has to stay on.",
+    "more.show": "More",
+    "more.hide": "Less"
   },
   "ko": {
     "meta.title": "Token Pet — macOS·Windows용 Claude Code·Codex·Gemini 사용량 모니터",
@@ -1309,7 +1333,9 @@ html.space{overscroll-behavior-y:none}
     "step.sp": "후원",
     "rel.prev": "더 새 릴리스",
     "rel.next": "이전 릴리스",
-    "prov.one": "하나는 켜 둬야 해."
+    "prov.one": "하나는 켜 둬야 해.",
+    "more.show": "자세히",
+    "more.hide": "접기"
   },
   "ja": {
     "meta.title": "Token Pet — macOS・Windows 向け Claude Code・Codex・Gemini 使用量モニター",
@@ -1508,7 +1534,9 @@ html.space{overscroll-behavior-y:none}
     "step.sp": "支援",
     "rel.prev": "新しいリリース",
     "rel.next": "前のリリース",
-    "prov.one": "ひとつは残しておいてね。"
+    "prov.one": "ひとつは残しておいてね。",
+    "more.show": "詳しく",
+    "more.hide": "閉じる"
   },
   "es": {
     "meta.title": "Token Pet — monitor de uso de Claude Code, Codex y Gemini para macOS y Windows",
@@ -1707,7 +1735,9 @@ html.space{overscroll-behavior-y:none}
     "step.sp": "Apoyo",
     "rel.prev": "Versión más reciente",
     "rel.next": "Versión anterior",
-    "prov.one": "Una tiene que quedarse."
+    "prov.one": "Una tiene que quedarse.",
+    "more.show": "Más",
+    "more.hide": "Menos"
   }
   };
   const LANGS = Object.keys(I18N), LOCALE = {en: "en-US", ko: "ko-KR", ja: "ja-JP", es: "es-ES"};
@@ -1753,6 +1783,16 @@ html.space{overscroll-behavior-y:none}
 
   // ── the room: the page as one 3D place (assets/space.js). Without WebGL the page is one column of words. ──
   let stage = null, latestTag = $("ver").textContent, pet = "cat";
+  // a chapter's smaller print: folded in the room until its button is pressed; the room is then laid out again around it.
+  // A wide window unfolds the whole chapter; a narrow one only the piece whose button it was, and folds the others, so it still fits.
+  const chs = [...document.querySelectorAll(".ch")]; let curCh = 0;
+  const unfold = (p, on) => { p.classList.toggle("more-open", on); p.querySelectorAll(".morebtn").forEach(x => x.setAttribute("aria-expanded", String(on))); };
+  // unfolded in a narrow window, a piece stands over the pet: the pet keeps its words until the piece is folded again
+  const unfolded = () => root.classList.toggle("unfolded", !!(chs[curCh] && chs[curCh].querySelector(".pc.more-open")));
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".morebtn"); if (!b) return;
+    const pc = b.closest(".pc"), open = !pc.classList.contains("more-open"), alone = root.dataset.view === "tall";
+    b.closest(".ch").querySelectorAll(".pc").forEach(p => unfold(p, alone ? p === pc && open : open));
+    unfolded(); if (stage) stage.relayout(); });
   const steps = [...document.querySelectorAll("#steps a")];
   const flat = () => { root.classList.remove("space", "loading"); root.classList.add("flat", "ready", "opened"); stage = null; };
   const load = v => $("veil").style.setProperty("--load", String(v));
@@ -1768,7 +1808,10 @@ html.space{overscroll-behavior-y:none}
     onReady(){ load(100); root.classList.remove("loading"); root.classList.add("ready"); },
     onOpened(){ root.classList.add("opened"); },
     onChapter(i, id){ steps.forEach((a, k) => { if (k === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); a.classList.toggle("done", k < i); });
-      partSeen(id); try { history.replaceState(null, "", i ? "#" + id : location.pathname + location.search); } catch (e) {} },
+      partSeen(id); try { history.replaceState(null, "", i ? "#" + id : location.pathname + location.search); } catch (e) {}
+      // what was unfolded two chapters back is folded again (its place in the room is not in use then), so a chapter is met as it was made
+      curCh = i; let any = false; chs.forEach((c, k) => { if (Math.abs(k - i) > 1) c.querySelectorAll(".pc.more-open").forEach(p => { unfold(p, false); any = true; }); });
+      unfolded(); if (any) setTimeout(() => { if (stage) stage.relayout(); }, 0); },
     onPet(action){ petTouched(action); },
     onPetPick(name){ pet = name; },
     onMode(m){ root.classList.toggle("space", m === "space"); root.classList.toggle("flat", m === "flat"); if (m === "flat"){ root.classList.remove("loading"); root.classList.add("ready", "opened"); }

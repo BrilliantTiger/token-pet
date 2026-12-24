@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import {makePost} from './space/post.js';
 import {PX, makeCss3d, poseToCamera, mixPose, matrixCss} from './space/rig.js';
-import {INK, levelColor, makeEnv, makeRing, makePlinth, makeFloor, makeMirror, makeBeam, makePet, makeDust} from './space/parts.js';
-import {makeType, TYPE_K, TYPE_MIRROR} from './space/type.js';
-import {STAGE, CHAPTERS, TRAVEL, ARRIVE} from './space/chapters.js';
+import {INK, levelColor, makeEnv, makeRing, makePlinth, makeFloor, makeMirror, makeBeam, makePet, makeDust, makeSkyline, makeDoor} from './space/parts.js';
+import {makeType, TYPE_K, TYPE_MIRROR, TYPE_SOFT} from './space/type.js';
+import {STAGE, ROOM, MOOD, CHAPTERS, TRAVEL, ARRIVE} from './space/chapters.js';
 import {makeActs} from './space/acts.js';
 
 const DEG = Math.PI / 180;
@@ -36,6 +36,16 @@ export async function boot(host) {
   const beam = makeBeam(STAGE.H, 9.5, 2.0, 0.75); scene.add(beam);
   const dust = makeDust(small ? 50 : 90); scene.add(dust);
   const pet = makePet(STAGE.pet); scene.add(pet);
+  // beyond the plinth: the far edge and, in its one gap, the doorway of light
+  const skyline = makeSkyline(ROOM.edge, ROOM.door.at), door = makeDoor(ROOM.door.w, ROOM.door.h); scene.add(skyline, door);
+  const doorAt = new THREE.Vector3(Math.sin(ROOM.door.at * DEG) * ROOM.door.far, ROOM.door.h * 0.5, Math.cos(ROOM.door.at * DEG) * ROOM.door.far);
+  door.position.set(doorAt.x, 0, doorAt.z); door.rotation.y = ROOM.door.at * DEG + Math.PI;
+  // every chapter's light: the ledger's words turned into colours once
+  const moods = CHAPTERS.map(c => { const m = Object.assign({}, MOOD, c.mood || {}); return {tint: new THREE.Color(m.tint[0], m.tint[1], m.tint[2]), bg: new THREE.Color(m.bg), door: m.door, sky: m.sky, pool: m.pool, exp: m.exp}; });
+  const mood = {tint: moods[0].tint.clone(), bg: moods[0].bg.clone(), door: MOOD.door, sky: MOOD.sky, pool: MOOD.pool, exp: MOOD.exp};
+  // the floor is told where the doorway stands and which way its light falls: toward the plinth
+  { const fu = floor.userData.u, dl = Math.hypot(doorAt.x, doorAt.z) || 1;
+    fu.uDoor.value.set(doorAt.x, doorAt.z, -doorAt.x / dl, -doorAt.z / dl); fu.uDoorCol.value.copy(door.userData.u.uCol.value); }
   const typeRoot = new THREE.Group(); scene.add(typeRoot);
   const shade = plinth.userData.shade;
   const post = makePost(renderer, {levels: small ? 4 : 5}), mirror = makeMirror(small ? 0.4 : 0.5), css = makeCss3d([layer]);
@@ -59,7 +69,8 @@ export async function boot(host) {
     const r = (2 * STAGE.ball.r / dia) * S.H / (2 * th), az = P.az * DEG, el = P.el * DEG;
     vDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); vRight.set(Math.cos(az), 0, -Math.sin(az)); vUp.crossVectors(vDir, vRight);
     const vh = 2 * r * th, vw = vh * S.W / S.H, dx = (cx - 0.5) * vw, dy = (cy - 0.5) * vh;
-    return {az: P.az, el: P.el, r, fov: P.fov, at: [-vRight.x * dx + vUp.x * dy, STAGE.ball.y - vRight.y * dx + vUp.y * dy, -vRight.z * dx + vUp.z * dy]};
+    // sx, dia: where the stage is seen in the window (its middle and its width in px), for what must be kept clear of it
+    return {az: P.az, el: P.el, r, fov: P.fov, sx: cx * S.W, dia, at: [-vRight.x * dx + vUp.x * dy, STAGE.ball.y - vRight.y * dx + vUp.y * dy, -vRight.z * dx + vUp.z * dy]};
   }
   function frameOf(pose) {
     tmpCam.aspect = S.W / S.H; tmpCam.fov = pose.fov; tmpCam.updateProjectionMatrix(); poseToCamera(tmpCam, pose);
@@ -97,6 +108,9 @@ export async function boot(host) {
         if (!s.free && (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)) { pc.rect.l += dx; pc.rect.t += dy; pc.rect.y += dy; place(fr, s.x + dx / S.W, pc.rect.y / S.H, depth, mP); }
         mM.compose(mP, mQ, mS.setScalar(PX / k * pc.rect.sc));
         pc.el.style.transformOrigin = (s.ax * 100) + '% ' + (s.ay * 100) + '%'; pc.el.style.transform = matrixCss(mM, s.ax, s.ay);
+        // its four corners in the room, for the floor to keep still under it
+        const wc = pc.world || (pc.world = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]); let ci = 0;
+        for (const cx of [-s.ax * w0, (1 - s.ax) * w0]) for (const cy of [-s.ay * h0, (1 - s.ay) * h0]) wc[ci++].set(cx * u, -cy * u, 0).applyQuaternion(mQ).add(mP);
       } }
   }
   function measure() {
@@ -106,7 +120,7 @@ export async function boot(host) {
   function layout() {
     if (S.flat) return;
     S.ks = S.variant === 'tall' ? 1 : clamp(Math.min((S.H - S.dock) / 880, S.W / 1400), 0.72, 1.3);
-    acts.prepare(); boxPieces();
+    acts.prepare(); boxPieces(); S.footH = host.footH ? host.footH() : 0;
     for (let i = 0; i < n; i++) { poses[i] = resolvePose(i); frames[i] = frameOf(poses[i]); }
     placePieces(); acts.layout();
     S.typeStamp = [S.variant, S.W, S.H, S.dock, host.lang(), S.rev].join('|') + '|' + Object.keys(pieces).map(k => (pieces[k].rect ? Math.round(pieces[k].rect.t) : '')).join(',');
@@ -157,27 +171,31 @@ export async function boot(host) {
       const tx = (T.x - 0.5) * 2 * fr.th * S.W / S.H, ty = (0.5 - yf / S.H) * 2 * fr.th;
       vDir.copy(fr.fwd).addScaledVector(fr.right, tx).addScaledVector(fr.up, ty);        // its part along the camera's own axis is 1, so a step along it is a depth
       let depth = pose.r + (T.back == null ? 16 : T.back); const hit = vDir.y < -1e-4 ? (fr.pos.y - 0.02) / -vDir.y : Infinity;
-      afloat = hit > depth + 0.05 || T.mirror === false; depth = Math.min(depth, hit);            // a wall whose foot is seen above the horizon hangs in the air, and the floor does not mirror it
+      afloat = hit > depth + 0.05 || T.mirror === false || !!T.lay; depth = Math.min(depth, hit);  // a wall whose foot is seen above the horizon hangs in the air, and the floor does not mirror it (nor one that lies on it)
       mP.copy(fr.pos).addScaledVector(vDir, depth);
       const k = S.H / (2 * depth * fr.th), room = Math.max(40, yf - hudH());
-      size = Math.min(clamp(T.hpx[0] * S.H, T.hpx[1], T.hpx[2]), room / (nl * 0.98)) / k; maxW = T.maxW * S.W / k; }
+      const graze = T.lay ? clamp(-vDir.y / vDir.length(), 0.3, 1) : 1;                       // letters that lie on the floor are seen shortened: they are written taller by that much
+      size = Math.min(clamp(T.hpx[0] * S.H, T.hpx[1], T.hpx[2]), room / (nl * 0.98)) / k / graze; maxW = T.maxW * S.W / k; }
     const g = makeType({lines: lines.map((text, j) => ({text, ink: spec.inks[Math.min(j, spec.inks.length - 1)]})), size, maxW, bend: T.bend || 0, align: al,
       maxTex: small ? 2048 : 4096, px: small ? 240 : 400, color: spec.color, gain: spec.gain, weight: spec.weight});
     const Wd = g.userData.width, Ht = g.userData.height, sh = -al * Wd / 2, bend = T.bend || 0;
     for (const m of g.children) m.position.x = sh;                                         // the group's own origin is the anchor: the left end, the middle or the right end of the foot
-    g.position.copy(mP); g.rotation.y = (pose.az + (T.yaw || 0)) * DEG;
+    g.position.copy(mP); g.rotation.order = 'YXZ'; g.rotation.y = (pose.az + (T.yaw || 0)) * DEG;
+    if (T.lay) { g.rotation.x = -Math.PI / 2; g.position.y = 0.012; }                      // written on the floor, its head away from the reader
     if (!T.stage) {   // a turned or bent wall is seen larger at its near end: make it fit the room it was given
       const cam = restCam(i); g.updateMatrixWorld(true); let minX = 1e9, maxX = -1e9, minY = 1e9;
       for (const u of [-Wd / 2, 0, Wd / 2]) for (const y of [0, Ht]) {
         vA.set((bend ? Math.sin(u / bend) * bend : u) + sh, y, bend ? (1 - Math.cos(u / bend)) * bend : 0).applyMatrix4(g.matrixWorld).project(cam);
         const px = (vA.x + 1) / 2 * S.W, py = (1 - vA.y) / 2 * S.H; minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); }
-      const ax = T.x * S.W, L = (al < 0 ? T.x : al > 0 ? T.x - T.maxW : T.x - T.maxW / 2) * S.W, R = L + T.maxW * S.W; let sc = 1;
+      const ax = T.x * S.W, L = (al < 0 ? T.x : al > 0 ? T.x - T.maxW : T.x - T.maxW / 2) * S.W; let R = L + T.maxW * S.W, sc = 1;
+      // written on the floor beside the stage, it ends short of the outermost ring however narrow the window is
+      if (T.lay && al < 0 && pose.sx > ax) R = Math.min(R, pose.sx - STAGE.rings[2] / STAGE.ball.r * pose.dia / 2 - 0.022 * S.W);
       if (maxX > R + 1 && maxX - ax > 1) sc = Math.min(sc, (R - ax) / (maxX - ax));
       if (minX < L - 1 && ax - minX > 1 && ax - L > 1) sc = Math.min(sc, (ax - L) / (ax - minX));
       if (minY < hudH() && yf - minY > 1) sc = Math.min(sc, (yf - hudH()) / (yf - minY));
       g.scale.setScalar(clamp(sc, 0.4, 1)); }
     g.userData.foot.value.set(g.position.y, g.userData.size * g.scale.y * 1.25);
-    g.userData.key = key; g.userData.afloat = afloat; typeRoot.add(g); return g;
+    g.userData.key = key; g.userData.afloat = afloat; g.userData.box = T.lay || T.stage ? null : [sh - Wd / 2, sh + Wd / 2, Ht]; typeRoot.add(g); return g;
   }
   function dropType(id) { const g = types.get(id); if (!g) return; typeRoot.remove(g); g.userData.dispose(); types.delete(id); }
   function tendTypes() {
@@ -193,7 +211,7 @@ export async function boot(host) {
   }
 
   // ── the pet: its drawings, which cell is shown, where it stands ──
-  const P = {name: 'cat', row: 'idle', frame: 0, acc: 0, loop: true, then: null, still: true, pos: new THREE.Vector3(0, STAGE.H, 0), to: new THREE.Vector3(0, STAGE.H, 0), scale: 1, scaleTo: 1, hop: 0, hopV: 0, sq: 0, flip: 0, turn: 1, swap: null, alpha: 1, face: 0, rim: INK.mint.clone()};
+  const P = {name: 'cat', row: 'idle', frame: 0, acc: 0, loop: true, then: null, still: true, pos: new THREE.Vector3(0, STAGE.H, 0), to: new THREE.Vector3(0, STAGE.H, 0), scale: 1, scaleTo: 1, hop: 0, hopV: 0, sq: 0, flip: 0, turn: 1, sink: 0, swap: null, alpha: 1, face: 0, rim: INK.mint.clone()};
   const sheets = {}, stills = {}, loader = new THREE.TextureLoader(), counts = host.sprites.pets;
   const loadTex = (url, mip) => new Promise((ok, no) => loader.load(url, t => { t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; ok(t); }, undefined, no));
   const loadPet = name => (sheets[name] && stills[name]) ? Promise.resolve() : Promise.all([loadTex(host.base + 'sprites/' + name + '.webp', false).then(t => { sheets[name] = t; }), loadTex(host.base + 'sprites/portraits/' + name + '.webp', true).then(t => { stills[name] = t; })]);
@@ -212,18 +230,31 @@ export async function boot(host) {
       while (P.acc >= ms) { P.acc -= ms; P.frame++;
         if (P.frame >= cnt) { if (P.loop || --P.times > 0) P.frame = 0; else { const next = P.then; P.then = null; play(next || 'idle', next && next !== 'idle' ? {loop: true} : {}); break; } } }
       showCell(); }
-    if (P.swap) { P.swap.t += dt / 0.42; const t = P.swap.t;   // a new friend: the card turns edge-on, the drawing changes, it turns back
-      if (t >= 0.5 && !P.swap.done) { P.swap.done = true; P.name = P.swap.name; P.rim.copy(P.swap.rim); play('waving', {times: 2}); hop(2.6); }
-      P.turn = Math.abs(Math.cos(Math.min(1, t) * Math.PI)); if (t >= 1) { P.swap = null; P.turn = 1; } }
+    if (P.swap) { P.swap.t += dt / 0.7; const t = P.swap.t;   // a new friend: the pet goes down into what it stands on, and the other comes up out of it
+      if (t >= 0.5 && !P.swap.done) { P.swap.done = true; P.name = P.swap.name; P.rim.copy(P.swap.rim); play('waving', {times: 2}); RT.forEach(r => { r.flash = 0.9; }); shockT = 0; shockG = 0.2; }
+      const k = Math.min(1, t) < 0.5 ? Math.min(1, t) * 2 : 2 - Math.min(1, t) * 2;        // 0 … 1 … 0
+      P.sink = t < 0.5 ? k * k : k * k * k;                                                 // down slowly at first, up fast and settling
+      if (t >= 1) { P.swap = null; P.sink = 0; hop(2.4); } }
     P.hopV -= 9.5 * dt; P.hop = Math.max(0, P.hop + P.hopV * dt); if (P.hop <= 0 && P.hopV < 0) { if (P.hopV < -1.2) P.sq = Math.min(0.22, -P.hopV * 0.05); P.hopV = 0; }
     P.sq = damp(P.sq, 0, 9, dt);
     P.pos.lerp(P.to, 1 - Math.exp(-6 * dt)); P.scale = damp(P.scale, P.scaleTo, 7, dt);
     const breathe = P.still && !reduced ? Math.sin(S.time * 1.7) * 0.008 : 0;
-    pet.position.set(P.pos.x, P.pos.y + P.hop, P.pos.z);
-    pet.scale.set(P.scale * P.turn * (1 + P.sq * 0.7 - breathe * 0.6), P.scale * (1 - P.sq + breathe + Math.min(0.12, Math.max(0, P.hopV) * 0.02)), 1);
+    pet.position.set(P.pos.x, P.pos.y + P.hop - P.sink * STAGE.pet * P.scale * 1.05, P.pos.z); pu.uCutY.value = P.sink > 0.001 ? P.pos.y + 0.004 : -1e3;
+    pet.scale.set(P.scale * (1 + P.sq * 0.7 - breathe * 0.6), P.scale * (1 - P.sq + breathe + Math.min(0.12, Math.max(0, P.hopV) * 0.02)), 1);
     pet.rotation.y = Math.atan2(camera.position.x - pet.position.x, camera.position.z - pet.position.z);
+    // seen from above, the drawing leans back toward the reader so that it is not seen squashed
+    pet.rotation.x = -clamp(Math.atan2(camera.position.y - (pet.position.y + STAGE.pet * 0.5), Math.hypot(camera.position.x - pet.position.x, camera.position.z - pet.position.z)) * 0.8, 0, 0.72);
     pu.uFlip.value = P.flip; pu.uAlpha.value = P.alpha; pu.uRim.value.lerp(P.rim, 1 - Math.exp(-5 * dt));
-    plinth.userData.shade.material.opacity = clamp(1 - P.hop * 1.4, 0.15, 1) * (Math.hypot(P.pos.x, P.pos.z) < 0.5 ? 1 : 0);
+    // which edge of the drawing the room's lights catch: the small light behind the plinth (in the friend's colour) and the doorway
+    vRight.setFromMatrixColumn(camera.matrixWorld, 0); vUp.setFromMatrixColumn(camera.matrixWorld, 1); vDir.setFromMatrixColumn(camera.matrixWorld, 2).negate();
+    vC.set(pet.position.x, pet.position.y + STAGE.pet * 0.5 * P.scale, pet.position.z);
+    vA.copy(back.position).sub(vC).normalize(); vB.copy(doorAt).sub(vC).normalize();
+    const la = Math.hypot(vA.dot(vRight), vA.dot(vUp)) || 1, lb = Math.hypot(vB.dot(vRight), vB.dot(vUp)) || 1;
+    pu.uSideDir.value.set(vA.dot(vRight) / la, vA.dot(vUp) / la, vB.dot(vRight) / lb, vB.dot(vUp) / lb);
+    pu.uSideA.value.copy(pu.uRim.value).multiplyScalar(1.5 * clamp(0.3 + 0.7 * vA.dot(vDir), 0, 1) * la);
+    pu.uSideB.value.copy(door.userData.u.uCol.value).multiplyScalar(0.9 * mood.door * clamp(0.3 + 0.7 * vB.dot(vDir), 0, 1) * lb);
+    pu.uBody.value.set(la * clamp(0.3 + 0.7 * vA.dot(vDir), 0, 1), lb * clamp(mood.door / 2.3, 0, 1));   // how much each light is to the side of the pet as seen from here
+    plinth.userData.shade.material.opacity = clamp(1 - P.hop * 1.4, 0.15, 1) * (1 - P.sink) * (Math.hypot(P.pos.x, P.pos.z) < 0.5 ? 1 : 0);
   }
   const petApi = {state: P, play, hop, load: loadPet,
     swap(name, rim) { if (name === P.name && !P.swap) return Promise.resolve(); return loadPet(name).then(() => { P.swap = {name, rim: rim || INK.mint, t: 0, done: false}; }); },
@@ -328,7 +359,8 @@ export async function boot(host) {
     const i = Math.min(n - 2, Math.floor(S.c)), t = S.c - i, e = t, cur = clamp(Math.round(S.c), 0, n - 1);
     if (cur !== S.cur) { const was = S.cur; S.cur = cur; if (was >= 0) acts.leave(was); acts.enter(cur); host.onChapter && host.onChapter(cur, CHAPTERS[cur].id); }
     const io = 1 - Math.pow(1 - S.intro, 3);
-    for (const name in pieces) { const pc = pieces[name], on = pc.ch >= 0 && Math.abs(S.c - pc.ch) < 0.3 && S.intro > 0.5; if (on !== pc.on) { pc.on = on; pc.el.classList.toggle('on', on); } }
+    for (const name in pieces) { const pc = pieces[name], on = pc.ch >= 0 && Math.abs(S.c - pc.ch) < 0.3 && S.intro > 0.5 && !pc.out; if (on !== pc.on) { pc.on = on; pc.el.classList.toggle('on', on); }
+      pc.vis = damp(pc.vis || 0, on ? 1 : 0, 5, dt); }
 
     // camera: between the two chapters' places, a little with the pointer, a little with a drag, and the way in at the start
     mixPose(poses[i], poses[i + 1], e, pose);
@@ -351,22 +383,58 @@ export async function boot(host) {
 
     // headlines
     tendTypes();
-    for (const g of types.values()) { const d = Math.abs(S.c - g.userData.ch), v = sstep(0.62, 0.1, d) * sstep(0.2, 0.9, S.intro) * (g.userData.spec.show == null ? 1 : g.userData.spec.show());
-      g.visible = v > 0.001; if (g.visible) g.userData.reveal(reduced ? (d < 0.5 ? 1 : 0) : v); }
+    // a headline is in focus at its own chapter only: on the way to it and away from it, it is a blur that comes up or sinks
+    for (const g of types.values()) { const d = Math.abs(S.c - g.userData.ch), v = sstep(0.44, 0.08, d) * sstep(0.2, 0.9, S.intro) * (g.userData.spec.show == null ? 1 : g.userData.spec.show());
+      g.visible = v > 0.001; g.userData.vis = v; if (g.visible) { g.userData.reveal(reduced ? (d < 0.5 ? 1 : 0) : v); g.userData.blur.value = reduced ? 0 : 4.4 * sstep(0.06, 0.46, d) + 3.2 * (1 - sstep(0.35, 1, S.intro)); } }
 
-    // floor, light, air
+    // floor, light, air: each chapter has its own, and the room goes from one to the next with the camera
+    { const a = moods[i], b = moods[i + 1], ee = sstep(0, 1, e), ta = acts.tint && acts.tint(i), tb = acts.tint && acts.tint(i + 1), kk = 1 - Math.exp(-4 * dt);
+      cA.copy(ta || a.tint).lerp(tb || b.tint, ee); mood.tint.lerp(cA, kk); cA.copy(a.bg).lerp(b.bg, ee); mood.bg.lerp(cA, kk);
+      mood.door = damp(mood.door, lerp(a.door, b.door, ee), 4, dt); mood.sky = damp(mood.sky, lerp(a.sky, b.sky, ee), 4, dt); mood.pool = damp(mood.pool, lerp(a.pool, b.pool, ee), 4, dt); mood.exp = damp(mood.exp, lerp(a.exp, b.exp, ee), 4, dt); }
     const fu = floor.userData.u; fu.uCam.value.copy(camera.position);
+    fu.uTint.value.copy(mood.tint); fu.uBg.value.copy(mood.bg); fu.uPool.value = mood.pool; scene.background.copy(mood.bg); post.uniforms.uExposure.value = mood.exp;
+    beam.userData.u.uTint.value.copy(mood.tint).lerp(INK.paper, 0.35); dust.userData.u.uTint.value.copy(beam.userData.u.uTint.value);
+    const grow = reduced ? 1 : sstep(0.15, 1, S.intro); skyline.userData.u.uGrow.value = grow; skyline.userData.u.uGain.value = mood.sky;
+    // the doorway opens as its chapter comes: a slit of light first. A narrow window does not look as far to the side as it stands, so
+    // there the frame is left out and only its light comes in across the floor.
+    { const lit = clamp(mood.door / 2.3, 0, 1), du = door.userData.u, open = reduced ? (lit > 0.5 ? 1 : 0) : sstep(0.12, 0.96, lit);
+      du.uOpen.value = open; du.uGain.value = (1.9 + 0.6 * lit) * sstep(0.02, 0.2, lit) * grow; door.visible = S.variant !== 'tall';
+      fu.uDoorL.value.set(ROOM.door.w / 2 * open, 0.085 * lit * grow, STAGE.R * 1.3); }
     shockT += dt; fu.uShock.value.set(0.6 + shockT * 7.5, 0.22 + shockT * 0.5, shockG * Math.max(0, 1 - shockT / 1.4));
+    // Where the pieces of the page are seen right now. A piece the camera's turn has carried partly out of the window is put away
+    // before it is seen cut off (and comes back only when it is whole again); under the pieces that are there the floor goes quiet.
+    { const hu = fu.uHush.value, hk = fu.uHushK.value; let nH = 0; hk.set(0, 0, 0, 0); fu.uView.value.set(S.W, S.H);
+      for (const name in pieces) { const pc = pieces[name]; if (!pc.world || !pc.rect || pc.ch < 0) { pc.out = false; continue; }
+        const away = Math.abs(S.c - pc.ch); if (away > 0.42) { pc.out = false; continue; }
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, seen = true;
+        for (const c of pc.world) { vA.copy(c).project(camera); if (vA.z > 1) { seen = false; break; }
+          const px = (vA.x + 1) / 2 * S.W, py = (vA.y + 1) / 2 * S.H; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+        if (!seen) { pc.out = true; continue; }
+        const room = Math.min(x0, S.W - x1, y0, S.H - y1);                       // how far inside the window its nearest edge is
+        pc.out = away > 0.05 && room < (pc.out ? 16 : 9);
+        if (nH < 4 && pc.vis > 0.01) { hu[nH].set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2); hk.setComponent(nH, pc.vis); nH++; } }
+      // the page's footer lies along the foot of the window in the last chapter
+      const kf = S.footH ? sstep(0.42, 0.14, Math.abs(S.c - (n - 1))) * sstep(0.5, 1, S.intro) : 0;
+      if (nH < 4 && kf > 0.01) { hu[nH].set(S.W / 2, S.dock + S.footH / 2, S.W / 2, S.footH / 2); hk.setComponent(nH, kf); } }
+    // and behind a headline that stands in the room the far hours stand back, so its letters are read against the dark
+    { const su = skyline.userData.u, hu = su.uHush.value; let nH = 0; su.uHushK.value.set(0, 0); su.uView.value.set(S.W, S.H);
+      for (const [, g] of types) { const bx = g.userData.box, vis = g.userData.vis || 0; if (nH > 1 || !bx || !g.visible || vis < 0.02) continue;
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, seen = true;
+        for (const lx of [bx[0], bx[1]]) for (const ly of [0, bx[2]]) { vA.set(lx, ly, 0).applyMatrix4(g.matrixWorld).project(camera); if (vA.z > 1) { seen = false; break; }
+          const px = (vA.x + 1) / 2 * S.W, py = (vA.y + 1) / 2 * S.H; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+        if (!seen) continue;
+        hu[nH].set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2); su.uHushK.value.setComponent(nH, vis); nH++; } }
     dust.userData.u.uTime.value = S.time; dust.userData.u.uFocus.value = pose.r;
     plinth.userData.lipM.color.lerp(cA.copy(P.rim).multiplyScalar(1.5), 0.08);
     stepPins();
 
     // the picture: first what the floor mirrors, then the room
-    mirror.update(camera); floor.visible = beam.visible = dust.visible = shade.visible = false; TYPE_K.value = 0.42; TYPE_MIRROR.value = 1;
+    mirror.update(camera); floor.visible = beam.visible = dust.visible = shade.visible = false; TYPE_K.value = 0.2; TYPE_MIRROR.value = 1; TYPE_SOFT.value = 1.5;
+    const skyK = skyline.userData.u.uHushK.value, sk0 = skyK.x, sk1 = skyK.y; skyK.set(0, 0);   // the boxes are places in the window, not in its mirror image
     for (const g of types.values()) if (g.userData.afloat) { g.userData.seen = g.visible; g.visible = false; }
-    renderer.setRenderTarget(mirror.rt); renderer.setClearColor(INK.bg, 1); renderer.clear(); renderer.render(scene, mirror.cam);
+    renderer.setRenderTarget(mirror.rt); renderer.setClearColor(mood.bg, 1); renderer.clear(); renderer.render(scene, mirror.cam);
     for (const g of types.values()) if (g.userData.afloat) g.visible = g.userData.seen;
-    floor.visible = beam.visible = dust.visible = shade.visible = true; TYPE_K.value = 1; TYPE_MIRROR.value = 0;
+    floor.visible = beam.visible = dust.visible = shade.visible = true; TYPE_K.value = 1; TYPE_MIRROR.value = 0; TYPE_SOFT.value = 0; skyK.set(sk0, sk1);
     fu.tRefl.value = mirror.rt.texture; fu.uTexMat.value.copy(mirror.mat);
     post.uniforms.uTime.value = S.time; post.render(scene, camera);
     css.sync(camera, S.W, S.H);
@@ -386,7 +454,7 @@ export async function boot(host) {
   fontsOk = true; showCell(); S.snap = true; resize();
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { S.rev++; layout(); });
   frame();
-  if (/[?&]debug=1/.test(location.search)) window.__space = {S, P, RT, poses, tops, pieces, types, camera, acts, scene, pet, plinth, rings, typeRoot, floor, mirror, post, renderer};
+  if (/[?&]debug=1/.test(location.search)) window.__space = {S, P, RT, poses, tops, pieces, types, camera, acts, scene, pet, plinth, rings, typeRoot, floor, mirror, post, renderer, skyline, door, mood};
 
   return {go, chapters: CHAPTERS.map(c => c.id),
     at() { return {i: S.cur, id: CHAPTERS[Math.max(0, S.cur)].id}; },

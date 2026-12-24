@@ -135,6 +135,7 @@ export function makeActs(X) {
       else { el.innerHTML = [t('pill.session'), t('pill.weekly'), t('usage.s3')][k] + '<b>' + Math.round(U[k]) + '%</b>'; el.style.setProperty('--c', bandVar(U[k])); } }); }
 
   const base = () => [U[0] / 100, U[1] / 100, U[2] / 100];
+  const WARM = new THREE.Color(1.0, 0.78, 0.45), HOT = new THREE.Color(1.0, 0.52, 0.44), PALE = new THREE.Color(0.7, 0.95, 0.85), FRIEND = new THREE.Color();
   const api = {
     fills(i) { const id = CHAPTERS[i].id;
       if (id === 'providers') return PROV.map(p => (prov[p] ? PVAL[p] / 100 : 0));
@@ -143,6 +144,11 @@ export function makeActs(X) {
       if (id === 'download') return [1, 1, 1];
       return base(); },
     color(i, k, f) { const id = CHAPTERS[i].id; return id === 'connect' || id === 'download' ? INK.mint : X.levelColor(f); },
+    // the room's own light while a chapter is played with: the usage chapter warms as the fullest of its three gauges passes half,
+    // and goes to coral past 85% — the same two steps the gauges take
+    tint(i) { const c = CHAPTERS[i]; if (!c) return null;
+      if (c.id === 'pets') return FRIEND.copy(accent).lerp(PALE, 0.5);                    // the friends' chapter is lit in the colour of the one who is picked
+      if (c.id !== 'usage') return null; const m = Math.max(U[0], U[1], U[2]); return m >= 85 ? HOT : m >= 50 ? WARM : null; },
     ring(i, k, o) { const id = CHAPTERS[i].id;
       if (id === 'providers') { lift[k] = lift[k] + ((prov[PROV[k]] ? 1 : 0) - lift[k]) * 0.08; if (lift[k] < 0.999) { X.ringPose('park', k, i, tmpPose); o.q.slerp(tmpPose.q, 1 - lift[k]); o.p.lerp(tmpPose.p, 1 - lift[k]); o.s = lerp(tmpPose.s, o.s, lift[k]); } }
       else if (id === 'connect') { const a = ai[k]; if (a.lift > 0.001) { X.ringPose('hoops', k, i, tmpPose); const e = sstep(0, 1, a.lift); o.q.slerp(tmpPose.q, e); o.p.lerp(tmpPose.p, e); o.s = lerp(o.s, tmpPose.s, e); } } },
