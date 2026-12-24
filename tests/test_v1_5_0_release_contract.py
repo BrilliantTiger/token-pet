@@ -5545,13 +5545,13 @@ class PublishedV142NotesContractTests(unittest.TestCase):
 
 
 class StagedV150NotesFormatTests(unittest.TestCase):
-    """The unpublished v1.5.0 section: CLAUDE.md's format, and what it must say — during the
-    Christmas event the pet shows the "산타 펫 받으러 가기" bubble, pressing it opens the event page in
-    the browser where one button gives the pet, it does not come back once taken or once the pet
-    is in, the right-click item is the way back, the app itself connects nowhere for it, nothing
-    to do, and Windows ships the same number (TOK-176).  The two days the notes name are audited
-    against ``EVENT_SANTA_START`` / ``EVENT_SANTA_END``.  The behaviour is gated in
-    tests/test_event_bubble.py."""
+    """The unpublished v1.5.0 section is one line: "이벤트 기능을 추가했습니다."  연규님, 2026-12-24:
+    「릴리즈 노트는 그냥 이벤트 기능 추가로 해」 — so, for this section only and by that instruction,
+    CLAUDE.md's three-bullet shape is not asked.  The rest of the format still is: Korean, no
+    nesting, no number, no internal name.  The notes claim nothing beyond the feature being added;
+    what it does is gated in tests/test_event_bubble.py (TOK-176)."""
+
+    LINE = "이벤트 기능을 추가했습니다."
 
     def setUp(self):
         text = RELEASE_NOTES.read_text(encoding="utf-8")
@@ -5560,51 +5560,26 @@ class StagedV150NotesFormatTests(unittest.TestCase):
         self.top_level, self.nested, self.bullets = _bullet_shape(self.visible)
         self.body = "\n".join(self.bullets)
 
-    def _bullets(self, pattern: str) -> list[str]:
-        return [b for b in self.bullets if re.search(pattern, b)]
-
-    @staticmethod
-    def _event_days() -> str:
-        """The event's first and last day the way the notes write them, from the app's two
-        instants in Korea time (the end instant itself is outside the event)."""
-        import claude_pet
-        from datetime import datetime, timedelta, timezone
-        kst = timezone(timedelta(hours=9))
-        first = datetime.fromtimestamp(claude_pet.EVENT_SANTA_START, kst)
-        last = datetime.fromtimestamp(claude_pet.EVENT_SANTA_END - 1, kst)
-        return f"{first.month}월 {first.day}일부터 {last.month}월 {last.day}일까지"
-
-    def test_v150_notes_follow_the_three_bullet_450_character_format(self):
-        """Numbers: the version, and beyond it only the event's two days, which this tree can
-        audit — the phrase is rebuilt from the app's two instants.  Rivals: days that are not
-        the app's window; a time of day, an interval or a count nobody can check from the
-        release commit."""
+    def test_v150_notes_are_the_one_line_that_was_asked_for(self):
+        """Rivals: a second bullet nobody reviewed, a number or an internal name slipped into the
+        line, another wording than the one asked for."""
         problems: list[str] = []
-        if len(self.top_level) != 3:
-            problems.append(f"v1.5.0 must have exactly 3 top-level bullets, got {len(self.top_level)}")
+        if len(self.top_level) != 1:
+            problems.append(f"v1.5.0 must be exactly 1 top-level bullet, got {len(self.top_level)}")
         if self.nested:
             problems.append("v1.5.0 must not contain nested bullets")
-        normalized_body = " ".join(self.visible.split())
-        if len(normalized_body) > 450:
-            problems.append(f"v1.5.0 Korean body is {len(normalized_body)} Unicode characters; max is 450")
+        said = [re.sub(r"^\s*-\s*", "", b).strip() for b in self.bullets]
+        if said != [self.LINE]:
+            problems.append(f"the section must say {self.LINE!r}; it says {said!r}")
         for index, bullet in enumerate(self.bullets, 1):
-            if not re.search(r"[가-힣]", bullet):
-                problems.append(f"bullet {index} must be Korean")
             count = len(_sentences(bullet))
-            if not 1 <= count <= 2:
-                problems.append(f"bullet {index} has {count} sentences; CLAUDE.md allows 1-2")
+            if count != 1:
+                problems.append(f"bullet {index} has {count} sentences; this section is one sentence")
         for label, pattern in FORBIDDEN_NOTE_PATTERNS.items():
-            match = re.search(pattern, self.body.replace("`", ""), re.I)
+            match = re.search(pattern, self.body.replace("[object Object]", ""), re.I)
             if match:
                 problems.append(f"remove {label}: {match.group(0)!r}")
-        rest = self.body
-        for version in _literal_assignments(APP_SOURCE, "APP_VERSION"):
-            rest = rest.replace(str(version), " ")
-        days = self._event_days()
-        if rest.count(days) != 1:
-            problems.append(f"the notes must name the event's days once, as {days!r}")
-        rest = rest.replace(days, " ")
-        leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", rest)))
+        leftover = sorted(set(re.findall(r"\d+(?:\.\d+)*", self.body)))
         if leftover:
             problems.append(f"the notes carry numbers this tree cannot audit: {leftover!r}")
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
@@ -5616,68 +5591,23 @@ class StagedV150NotesFormatTests(unittest.TestCase):
                          f"the staged heading is v{heading}; APP_VERSION is {versions!r}")
         self.assertEqual(heading, "1.5.0")
 
-    def test_v150_the_event_bubble_matches_the_app(self):
-        """Rivals: notes quoting words the app does not show; notes promising the bubble stops
-        when the app would keep asking; a bubble that opens some other address."""
+    def test_v150_the_event_feature_the_notes_name_is_in_the_app(self):
+        """Rival: notes announcing an event feature this commit does not carry — no bubble text,
+        no event code, or a bubble that opens some other address."""
         import claude_pet
         problems: list[str] = []
         ko = _tr_table()["ko"]
-        for quote in re.findall(r'"([^"]+)"', self.body):
-            if quote not in ko.values():
-                problems.append(f"quoted {quote!r} is not a Korean UI string")
-        bubble, menu = ko.get("bubble_santa", ""), ko.get("menu_santa", "")
-        if not bubble or not self._bullets(r"한국 시간.*말풍선.*" + re.escape(f'"{bubble}"')):
-            problems.append("a bullet must say the pet shows the bubble during the event, in Korea time")
-        if not self._bullets(r"누르면 브라우저에서 이벤트 페이지가 열리고.*버튼 한 번으로 산타 펫을 받"):
-            problems.append("a bullet must say pressing opens the event page and one button gives the pet")
-        if not self._bullets(r"받으러 갔거나.*이미 넣었다면.*다시 뜨지 않"):
-            problems.append("a bullet must say the bubble does not come back once taken or once the pet is in")
-        if not menu or not self._bullets(r"우클릭.*" + re.escape(f'"{menu}"')):
-            problems.append("a bullet must name the right-click item as the way back")
+        for key in ("bubble_santa", "menu_santa"):
+            if not ko.get(key):
+                problems.append(f"the Korean UI string {key!r} is missing")
+        for name in ("event_santa_open", "event_bubble_step", "event_bubble_go"):
+            if not callable(getattr(claude_pet, name, None)):
+                problems.append(f"claude_pet.{name} is missing")
         page = "https://token-pet.brillianttiger.io/christmas-event/"
         if not claude_pet.event_santa_url().startswith(page + "?from=app&"):
             problems.append("the bubble must open the event page marked as coming from the app")
-        inside = (claude_pet.EVENT_SANTA_START + claude_pet.EVENT_SANTA_END) / 2
-        nowhere = str(REPO / "tests" / "no-such-pets-folder")
-        state = {"event_ready_at": 0.0}
-        if claude_pet.event_bubble_step(state, {claude_pet.EVENT_SANTA_DONE_KEY: 1}, inside, 1000.0,
-                                        pets_dir=nowhere, save=lambda updates: None):
-            problems.append("after going once the bubble must stay away, as the notes say")
-        if state.get("bubble"):
-            problems.append("after going once nothing may be on the pill")
         self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
-    def test_v150_the_app_connects_nowhere_for_it_and_nothing_to_do(self):
-        """Rival: notes saying the app stays offline while the event code asks a server whether
-        the event is on, or fetches the pet itself."""
-        problems: list[str] = []
-        if not self._bullets(r"앱이 따로 접속하는 곳은 없"):
-            problems.append("a bullet must say the app itself connects nowhere for this")
-        if not self._bullets(r"할 일도 없"):
-            problems.append("a bullet must say there is nothing for the user to do")
-        event_defs = {name: fn for name, fn in _module_defs(APP_SOURCE).items()
-                      if name.startswith(("event_", "_event_"))}
-        if len(event_defs) < 5:
-            problems.append(f"the event functions moved or were renamed: {sorted(event_defs)!r}")
-        reaching = {"urllib", "urlopen", "Request", "http_get", "_cli_get", "socket", "requests",
-                    "subprocess", "Popen"}
-        for name, fn in sorted(event_defs.items()):
-            used = {n.id if isinstance(n, ast.Name) else n.attr for n in ast.walk(fn)
-                    if isinstance(n, (ast.Name, ast.Attribute))}
-            if used & reaching:
-                problems.append(f"{name} uses {sorted(used & reaching)!r}; the notes say the app connects nowhere")
-        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
-
-    def test_v150_windows_ships_the_same_version(self):
-        problems: list[str] = []
-        windows = self._bullets(r"Windows")
-        versions = _literal_assignments(APP_SOURCE, "APP_VERSION")
-        named = [m.group(1) for b in windows for m in re.finditer(r"(\d+\.\d+(?:\.\d+)?)", b)]
-        if not windows:
-            problems.append("no bullet mentions Windows")
-        elif any([v] != versions for v in named):
-            problems.append(f"the Windows bullet names {named!r}; APP_VERSION is {versions!r}")
-        self.assertFalse(problems, "\n" + "\n".join(f"- {p}" for p in problems))
 
 
 class SummaryMemoContractTests(unittest.TestCase):
