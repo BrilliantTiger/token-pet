@@ -234,13 +234,14 @@ export class Room {
     g.updateMatrixWorld(true); this.lampHead.getWorldPosition(lamp.position); lamp.position.y -= 0.05;
     const glow = this.glow = new THREE.PointLight(0xCFE0FF, 0.5, 11, 2); glow.position.set(MONITOR.x, MONITOR.y, MONITOR.z + 1.3); g.add(glow);
     // dust: motes in the air over the desk, seen only where light passes through it: in the sun's panes by day (the light's own picture and its own
-    // matrix say where those are) and under the lamp by night. Each drifts on a slow loop of its own and sinks, and catches the light as it turns
+    // matrix say where those are) and under the lamp by night. Each drifts on a slow loop of its own and sinks, and catches the light as it turns.
+    // None is drawn over the screen: a bright speck on a dark terminal window is a dead pixel, not dust
     if (q.dust){ const N = q.dust * 2, R = rng(7), pos = new Float32Array(N * 3), seed = new Float32Array(N * 4); this.rr = renderer; this.dustV = new THREE.Vector2();
       for (let i = 0; i < N; i++){ const near = i < N * 0.2; pos[i * 3] = near ? lerp(-11, -6, R()) : lerp(-10.5, 10.5, R()); pos[i * 3 + 1] = lerp(0.3, 6.2, R()); pos[i * 3 + 2] = near ? lerp(-3.6, 1.4, R()) : lerp(-4.1, 4.8, R()); for (let k = 0; k < 4; k++) seed[i * 4 + k] = R(); }   // (one in five is kept near the lamp, or its small pool of light would have none)
       const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
       const dm = new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: {uTime: {value: 0}, uPx: {value: 4}, uDay: {value: 1}, uNight: {value: 0}, uSunMat: {value: sun.shadow.matrix}, uGobo: {value: this.gobo}, uLampAt: {value: lamp.position}, uLampDir: {value: new THREE.Vector3().subVectors(lamp.target.position, lamp.position).normalize()}},
-        vertexShader: `attribute vec4 aSeed; uniform float uTime, uPx, uDay, uNight; uniform mat4 uSunMat; uniform sampler2D uGobo; uniform vec3 uLampAt, uLampDir; varying vec3 vC;
+        uniforms: {uTime: {value: 0}, uPx: {value: 4}, uDay: {value: 1}, uNight: {value: 0}, uSunMat: {value: sun.shadow.matrix}, uGobo: {value: this.gobo}, uLampAt: {value: lamp.position}, uLampDir: {value: new THREE.Vector3().subVectors(lamp.target.position, lamp.position).normalize()}, uMon: {value: new THREE.Vector4(MONITOR.x - MONITOR.w / 2 - 0.2, MONITOR.x + MONITOR.w / 2 + 0.2, MONITOR.y - MONITOR.h / 2 - 0.2, MONITOR.y + MONITOR.h / 2 + 0.2)}, uMonZ: {value: MONITOR.z}},
+        vertexShader: `attribute vec4 aSeed; uniform float uTime, uPx, uDay, uNight; uniform mat4 uSunMat; uniform sampler2D uGobo; uniform vec3 uLampAt, uLampDir; uniform vec4 uMon; uniform float uMonZ; varying vec3 vC;
           void main(){ vec3 p = position; float t = uTime;
             p.x += sin(t * (0.05 + aSeed.x * 0.07) + aSeed.y * 6.283) * 0.55 + sin(t * 0.021 + aSeed.z * 6.283) * 0.8; p.z += cos(t * (0.04 + aSeed.y * 0.06) + aSeed.z * 6.283) * 0.5;
             p.y = 0.3 + mod(p.y - 0.3 - t * (0.012 + aSeed.w * 0.02) + sin(t * 0.11 + aSeed.x * 6.283) * 0.2, 5.9);
@@ -248,7 +249,9 @@ export class Room {
             float sun = sc.w > 0.0 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0 ? smoothstep(0.35, 0.85, texture2D(uGobo, suv).r) : 0.0;
             vec3 dl = wp.xyz - uLampAt; float dn = max(length(dl), 1e-3), cone = smoothstep(0.78, 0.94, dot(dl / dn, uLampDir)) * smoothstep(8.0, 1.2, dn);
             float tw = 0.5 + 0.5 * sin(t * (0.7 + aSeed.z * 1.3) + aSeed.w * 6.283); vec4 mv = viewMatrix * wp; gl_Position = projectionMatrix * mv;
-            vC = (vec3(1.0, 0.93, 0.8) * (0.8 * sun * uDay) + vec3(1.0, 0.72, 0.42) * (0.9 * cone * uNight)) * (0.25 + 0.75 * tw * tw) * smoothstep(1.5, 5.0, -mv.z);
+            mat4 pv = projectionMatrix * viewMatrix; vec4 c0 = pv * vec4(uMon.x, uMon.z, uMonZ, 1.0), c1 = pv * vec4(uMon.y, uMon.z, uMonZ, 1.0), c2 = pv * vec4(uMon.x, uMon.w, uMonZ, 1.0), c3 = pv * vec4(uMon.y, uMon.w, uMonZ, 1.0);
+            float clear = 1.0; if (min(min(c0.w, c1.w), min(c2.w, c3.w)) > 0.0){ vec2 n0 = c0.xy / c0.w, n1 = c1.xy / c1.w, n2 = c2.xy / c2.w, n3 = c3.xy / c3.w, lo = min(min(n0, n1), min(n2, n3)), hi = max(max(n0, n1), max(n2, n3)), n = gl_Position.xy / gl_Position.w, d = max(lo - n, n - hi); clear = smoothstep(0.0, 0.05, max(d.x, d.y)); }
+            vC = (vec3(1.0, 0.93, 0.8) * (0.62 * sun * uDay) + vec3(1.0, 0.72, 0.42) * (0.9 * cone * uNight)) * (0.25 + 0.75 * tw * tw) * smoothstep(1.5, 5.0, -mv.z) * clamp(-mv.z / 15.0, 0.4, 1.0) * clear;
             gl_PointSize = uPx * (0.6 + aSeed.x * 0.9) * 14.0 / max(4.0, -mv.z); }`,
         fragmentShader: `varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(1.0, 0.0, dot(d, d) * 4.0); gl_FragColor = vec4(vC * a * a, 1.0); }`});
       const dust = this.dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.renderOrder = 5; g.add(dust); }
