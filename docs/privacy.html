@@ -44,8 +44,7 @@
     </title>
     <meta name="description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
     <meta name="robots" content="index,follow">
-    <meta name="theme-color" content="#F1EDE4" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0E0E0B" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#050606">
     <link rel="canonical" href="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Token Pet">
@@ -56,64 +55,83 @@
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Token Pet: a small cat on a desk beside a monitor with three coding sessions, and a pill of example usage values. For Claude Code, Codex and Gemini.">
+    <meta property="og:image:alt" content="Token Pet: a small cat on a plinth inside three glowing usage rings, beside the words Good code. Great company. For Claude Code, Codex and Gemini.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" crossorigin>
-    <!-- The colours are chosen before the first paint, so a dark screen never flashes the light page. -->
-    <script>
-      try {
-        var saved = localStorage.getItem('claudepet-theme');
-        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      } catch (e) {}
-    </script>
     <style>
+      /* The same room as the home page: its dark, its ink, its one accent. This page is words to be read, so it is a plain column. */
       :root {
-        --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-        --font-display:"Bricolage Grotesque Variable","Bricolage Grotesque",var(--font-ui);
-        --paper:#F1EDE4;
-        --surface:#FFFDF8;
-        --ink:#18160F;
-        --muted:#5C574B;
-        --line:rgba(24,22,15,.16);
-        --lime:#3BE0A6;
-        --shadow:0 25px 70px rgba(70,54,20,.12);
-        color-scheme:light
-      }
-      html[data-theme=dark] {
-        --paper:#0E0E0B;
-        --surface:#1D1D18;
-        --ink:#F2EEE5;
-        --muted:#B4AFA2;
-        --line:rgba(242,238,229,.16);
-        --shadow:0 25px 70px #0006;
+        --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+        --disp:"Bricolage Grotesque Variable","Bricolage Grotesque",var(--sans);
+        --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+        --bg:#050606;
+        --panel:#0b0d0d;
+        --ink:#f2f4ee;
+        --dim:#b7bcb5;
+        --mute:#8d938d;
+        --line:rgba(242,244,238,.17);
+        --line2:rgba(242,244,238,.08);
+        --mint:#3df2ae;
         color-scheme:dark
-      }
-      html[lang="ko"] body, html[lang="ja"] body {
-        font-family:"Pretendard Variable","Pretendard",var(--font-ui)
-      }
-      :focus-visible {
-        outline:2px solid #07704D;
-        outline-offset:3px;
-        border-radius:6px
-      }
-      html[data-theme=dark] :focus-visible {
-        outline-color:var(--lime)
       }
       * {
         box-sizing:border-box
       }
-      body {
-        margin:0;
-        background:var(--paper);
+      html {
+        overflow-x:hidden;
+        background:var(--bg);
         color:var(--ink);
-        font-family:var(--font-ui);
-        font-size:15px;
-        line-height:1.7;
-        -webkit-font-smoothing:antialiased
+        -webkit-text-size-adjust:100%;
+        text-size-adjust:100%;
+        scrollbar-color:#2c302e var(--bg)
+      }
+      body {
+        position:relative;
+        margin:0;
+        overflow-x:hidden;
+        font:400 15.5px/1.75 var(--sans);
+        -webkit-font-smoothing:antialiased;
+        -moz-osx-font-smoothing:grayscale;
+        word-break:keep-all;
+        overflow-wrap:anywhere
+      }
+      :lang(ja) body {
+        word-break:normal;
+        line-break:strict
+      }
+      ::selection {
+        background:var(--mint);
+        color:#050606
+      }
+      :focus-visible {
+        outline:2px solid var(--mint);
+        outline-offset:3px;
+        border-radius:2px
+      }
+      /* the three gauges of the home page, coming in at the corner of a wide window, clear of the words: example values, not the reader's */
+      .rings {
+        position:absolute;
+        z-index:-1;
+        top:-210px;
+        right:-360px;
+        width:640px;
+        height:640px;
+        pointer-events:none
+      }
+      .rings circle {
+        fill:none;
+        stroke:var(--line2);
+        stroke-width:1.5
+      }
+      .rings .lit {
+        stroke:var(--mint);
+        stroke-width:2.5;
+        stroke-linecap:round;
+        opacity:.5
       }
       .wrap {
         width:100%;
@@ -122,93 +140,123 @@
         padding-inline:24px
       }
       header.bar {
-        border-bottom:1px solid var(--line)
+        border-bottom:1px solid var(--line2)
       }
       .bar-inner {
         display:flex;
         align-items:center;
         justify-content:space-between;
         gap:16px;
-        padding-block:18px
+        padding-block:16px
       }
       .brand {
         display:inline-flex;
         align-items:center;
         gap:10px;
-        font-family:var(--font-display);
-        font-weight:700;
-        font-size:18px;
-        line-height:1;
+        font:700 19px/1 var(--disp);
+        letter-spacing:-.02em;
         color:var(--ink);
         text-decoration:none;
-        letter-spacing:-.03em
+        white-space:nowrap
       }
       .brand i {
-        width:30px;
-        height:30px;
-        background:url(assets/icon-192.png) 50%/cover no-repeat
+        width:15px;
+        height:15px;
+        border-radius:50%;
+        border:2.5px solid var(--line);
+        border-top-color:var(--mint);
+        border-right-color:var(--mint);
+        rotate:-45deg
       }
-      .bar-tools {
-        display:flex;
-        align-items:center;
-        gap:10px
+      .langsel {
+        position:relative;
+        display:inline-flex
       }
-      .bar-tools select, .bar-tools button {
-        min-height:36px;
-        padding:6px 10px;
+      .langsel::after {
+        content:"";
+        position:absolute;
+        right:11px;
+        top:50%;
+        width:6px;
+        height:6px;
+        border:solid var(--dim);
+        border-width:0 1.5px 1.5px 0;
+        translate:0 -70%;
+        rotate:45deg;
+        pointer-events:none
+      }
+      .langsel select {
+        appearance:none;
+        -webkit-appearance:none;
+        height:36px;
+        padding:0 28px 0 11px;
         border:1px solid var(--line);
-        border-radius:99px;
-        background:var(--surface);
+        border-radius:3px;
+        background:rgba(5,6,6,.5);
+        font:500 12px/1 var(--mono);
         color:var(--ink);
-        font-family:inherit;
-        font-size:13px;
         cursor:pointer
       }
+      .langsel select option {
+        background:#111;
+        color:#eee
+      }
       main {
-        padding-block:48px 72px
+        padding-block:64px 80px
       }
       h1 {
-        margin:0 0 6px;
-        font-family:var(--font-display);
-        font-size:52px;
-        line-height:1.02;
-        letter-spacing:-.05em
+        margin:0 0 14px;
+        font:800 clamp(44px,9vw,76px)/.98 var(--disp);
+        letter-spacing:-.045em
       }
       .updated {
-        margin:0 0 40px;
-        color:var(--muted);
-        font-size:13px
+        margin:0 0 44px;
+        font:500 11.5px/1.4 var(--mono);
+        letter-spacing:.07em;
+        text-transform:uppercase;
+        color:var(--mute)
       }
       h2 {
-        margin:44px 0 10px;
-        font-family:var(--font-display);
-        font-size:23px;
-        letter-spacing:-.03em
+        margin:52px 0 12px;
+        padding-top:22px;
+        border-top:1px solid var(--line);
+        font:700 24px/1.2 var(--disp);
+        letter-spacing:-.025em
       }
       p {
         margin:0 0 14px;
-        color:var(--muted)
+        color:var(--dim)
       }
       p strong {
-        color:var(--ink)
+        color:var(--ink);
+        font-weight:600
       }
       a {
-        color:var(--ink)
+        color:var(--ink);
+        text-decoration-color:var(--line);
+        text-underline-offset:3px;
+        transition:color .2s,text-decoration-color .2s
+      }
+      a:hover {
+        color:var(--mint);
+        text-decoration-color:var(--mint)
       }
       ul {
         margin:0 0 14px;
         padding-left:20px;
-        color:var(--muted)
+        color:var(--dim)
       }
       li {
-        margin-bottom:6px
+        margin-bottom:8px
+      }
+      li::marker {
+        color:var(--mute)
       }
       code {
-        font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-        font-size:.92em;
-        background:var(--surface);
-        border:1px solid var(--line);
-        border-radius:4px;
+        font:500 .9em var(--mono);
+        color:var(--ink);
+        background:var(--line2);
+        border-radius:3px;
         padding:1px 5px
       }
       .table-scroll {
@@ -217,88 +265,113 @@
       }
       table {
         width:100%;
+        min-width:320px;
         border-collapse:collapse;
         font-size:14px;
-        min-width:420px
+        line-height:1.6
       }
       th, td {
         text-align:left;
-        padding:10px 12px;
-        border-bottom:1px solid var(--line);
+        padding:11px 12px 11px 0;
+        border-bottom:1px solid var(--line2);
         vertical-align:top
       }
-      th {
-        color:var(--ink);
-        font-weight:700;
+      thead th {
+        border-bottom-color:var(--line);
+        font:500 11.5px/1.4 var(--mono);
+        letter-spacing:.07em;
+        text-transform:uppercase;
+        color:var(--mute);
+        white-space:nowrap
+      }
+      tbody th {
+        font-weight:400;
         white-space:nowrap
       }
       td {
-        color:var(--muted)
+        color:var(--dim)
       }
       .opt-box {
-        margin:18px 0 8px;
-        padding:18px 20px;
-        background:var(--surface);
+        margin:20px 0 12px;
+        padding:18px 20px 20px;
+        background:var(--panel);
         border:1px solid var(--line);
-        border-radius:12px;
-        box-shadow:var(--shadow)
+        border-radius:4px
       }
       .opt-box p {
-        margin:0 0 12px
+        margin:0 0 14px
       }
       .opt-state {
         color:var(--ink);
-        font-weight:700
+        font-weight:600
       }
       .opt-box button {
-        min-height:40px;
-        padding:9px 18px;
-        border-radius:99px;
-        border:1px solid var(--ink);
+        height:40px;
+        padding:0 16px;
+        margin-right:8px;
+        border:1px solid var(--line);
+        border-radius:3px;
         background:transparent;
         color:var(--ink);
-        font-family:inherit;
-        font-size:13px;
-        font-weight:700;
+        font:600 13.5px/1 var(--sans);
         cursor:pointer;
-        margin-right:10px
+        transition:background .2s,color .2s,border-color .2s
+      }
+      .opt-box button:hover {
+        border-color:var(--ink)
       }
       .opt-box button.on {
-        background:var(--lime);
-        border-color:var(--lime);
-        color:#0E1A12
+        background:var(--ink);
+        border-color:var(--ink);
+        color:#050606
       }
       footer.foot {
-        border-top:1px solid var(--line);
-        padding-block:24px 40px;
-        color:var(--muted);
-        font-size:13px
+        border-top:1px solid var(--line2);
+        padding-block:26px 44px;
+        color:var(--mute);
+        font-size:12.5px;
+        line-height:1.6
       }
       footer.foot a {
-        margin-right:16px
+        display:inline-block;
+        margin:0 18px 12px 0;
+        font:600 13.5px/1.3 var(--sans)
       }
-      @media (max-width:560px) {
-        h1 {
-          font-size:38px
+      @media (max-width:1239px) {
+        .rings {
+          display:none
+        }
+      }
+      @media (max-width:760px) {
+        main {
+          padding-block:44px 64px
+        }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        * {
+          transition:none !important
         }
       }
     </style>
   </head>
   <body>
+    <svg class="rings" viewBox="-320 -320 640 640" aria-hidden="true" focusable="false">
+      <circle r="210"/><circle r="252"/><circle r="294"/>
+      <circle class="lit" r="210" pathLength="100" stroke-dasharray="42 100" transform="rotate(104)"/>
+      <circle class="lit" r="252" pathLength="100" stroke-dasharray="17 100" transform="rotate(150)"/>
+      <circle class="lit" r="294" pathLength="100" stroke-dasharray="12 100" transform="rotate(160)"/>
+    </svg>
     <header class="bar">
       <div class="wrap bar-inner">
         <a class="brand" href="./"><i aria-hidden="true"></i>Token Pet</a>
-        <div class="bar-tools">
+        <span class="langsel">
           <select id="language" aria-label="Language">
             <option value="en">English</option>
             <option value="ko">한국어</option>
             <option value="ja">日本語</option>
             <option value="es">Español</option>
           </select>
-          <button type="button" id="theme-toggle" aria-label="Switch color theme" aria-pressed="false">
-            ◐
-          </button>
-        </div>
+        </span>
       </div>
     </header>
     <main class="wrap">
@@ -423,7 +496,6 @@
         "en": {
           "docTitle": "Privacy — Token Pet",
           "language": "Language",
-          "theme": "Switch color theme",
           "title": "Privacy",
           "updated": "Last updated",
           "intro": "This page covers <strong>this website</strong> — token-pet.brillianttiger.io. The Token Pet desktop app is a separate thing and is described further down.",
@@ -473,7 +545,6 @@
         "ko": {
           "docTitle": "개인정보 — Token Pet",
           "language": "언어",
-          "theme": "색 테마 전환",
           "title": "개인정보",
           "updated": "마지막 업데이트",
           "intro": "이 페이지는 <strong>이 웹사이트</strong>(token-pet.brillianttiger.io)에 대한 설명이에요. 데스크톱 앱 Token Pet은 별개이며 아래에서 따로 다룹니다.",
@@ -523,7 +594,6 @@
         "ja": {
           "docTitle": "プライバシー — Token Pet",
           "language": "言語",
-          "theme": "カラーテーマを切り替え",
           "title": "プライバシー",
           "updated": "最終更新",
           "intro": "このページは<strong>このウェブサイト</strong>（token-pet.brillianttiger.io）についての説明です。デスクトップアプリの Token Pet は別物で、下のほうで扱います。",
@@ -573,7 +643,6 @@
         "es": {
           "docTitle": "Privacidad — Token Pet",
           "language": "Idioma",
-          "theme": "Cambiar tema",
           "title": "Privacidad",
           "updated": "Última actualización",
           "intro": "Esta página trata sobre <strong>este sitio web</strong>: token-pet.brillianttiger.io. La app de escritorio Token Pet es otra cosa y se explica más abajo.",
@@ -640,14 +709,9 @@
        document.title=t.docTitle;
        document.querySelectorAll('[data-copy]').forEach(el=>{if(t[el.dataset.copy]!==undefined)el.innerHTML=t[el.dataset.copy]});
        document.getElementById('language').setAttribute('aria-label',t.language);
-       document.getElementById('theme-toggle').setAttribute('aria-label',t.theme);
        renderAds();
        document.getElementById('cookie-table').innerHTML=t.cookies.map(r=>'<tr><th scope="row"><code>'+r[0]+'</code></th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
       }
-      function setTheme(theme){document.documentElement.dataset.theme=theme;document.getElementById('theme-toggle').setAttribute('aria-pressed',String(theme==='dark'))}
-      const savedTheme=stored('claudepet-theme');
-      setTheme(['light','dark'].includes(savedTheme)?savedTheme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-      document.getElementById('theme-toggle').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(theme);persist('claudepet-theme',theme)});
       document.getElementById('language').addEventListener('change',e=>{setLanguage(e.target.value);persist('claudepet-lang',lang)});
       document.getElementById('ads-enable').addEventListener('click',()=>setAds(true));
       document.getElementById('ads-disable').addEventListener('click',()=>setAds(false));

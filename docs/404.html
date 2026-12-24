@@ -42,128 +42,142 @@
     <!-- GitHub Pages serves this page for every address the site does not have, whatever its depth.
          So every address in it starts at the site's root. -->
     <meta name="robots" content="noindex,follow">
-    <meta name="theme-color" content="#F1EDE4" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0E0E0B" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#050606">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" crossorigin>
-    <!-- The colours are chosen before the first paint, so a dark screen never flashes the light page. -->
-    <script>
-      try {
-        var saved = localStorage.getItem('claudepet-theme');
-        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      } catch (e) {}
-    </script>
     <style>
       :root {
-        --bg:#F1EDE4; --raised:#FFFDF8; --ink:#18160F; --ink2:#48443A; --line:rgba(24,22,15,.13); --accent:#07704D;
-        --mat:#274234; --mat-ink:rgba(226,236,228,.16); --mat-mark:rgba(232,228,214,.5); --stand:#F4F0E7; --stand-rim:#D5CFC1;
-        --font-display:"Bricolage Grotesque Variable","Bricolage Grotesque","Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-        --font-body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
-        --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+        --bg:#050606; --ink:#f2f4ee; --dim:#b7bcb5; --line:rgba(242,244,238,.17); --line2:rgba(242,244,238,.08); --mint:#3df2ae;
+        --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+        --disp:"Bricolage Grotesque Variable","Bricolage Grotesque","Pretendard Variable",Pretendard,system-ui,sans-serif;
         --ease:cubic-bezier(.2,.7,.2,1);
-        color-scheme:light
-      }
-      :root[data-theme="dark"] {
-        --bg:#0E0E0B; --raised:#1D1D18; --ink:#F2EEE5; --ink2:#C6C1B4; --line:rgba(242,238,229,.14); --accent:#3BE0A6;
-        --mat:#1F362A; --mat-ink:rgba(226,236,228,.13); --mat-mark:rgba(232,228,214,.42); --stand:#DDD8CC; --stand-rim:#B4AEA0;
+        /* the one length the little stage is built from: it has to fit a low window and a narrow one */
+        --u:min(42vh, 60vw, 420px);
         color-scheme:dark
       }
       :lang(ja) {
-        --font-body:"Pretendard JP Variable","Pretendard Variable","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
-        --font-display:"Bricolage Grotesque Variable","Bricolage Grotesque","Pretendard JP Variable","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif
+        --sans:"Pretendard JP Variable","Pretendard Variable","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+        --disp:"Bricolage Grotesque Variable","Bricolage Grotesque","Pretendard JP Variable","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif
       }
       * { box-sizing:border-box }
-      html { -webkit-text-size-adjust:100% }
+      html { background:var(--bg); overflow-x:hidden; -webkit-text-size-adjust:100% }
       body {
-        margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
-        background:var(--bg); color:var(--ink); font:400 17px/1.6 var(--font-body);
+        margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; overflow-x:hidden;
+        background:radial-gradient(120% 70% at 50% 108%, #101413 0, var(--bg) 62%); color:var(--ink); font:400 16px/1.6 var(--sans);
         -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility
       }
-      :focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px }
-      header { padding:max(22px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)) }
+      :focus-visible { outline:2px solid var(--mint); outline-offset:3px; border-radius:3px }
+      header { padding:max(22px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left)) }
       .brand {
-        display:inline-flex; align-items:center; gap:10px; font:700 18px/1 var(--font-display); letter-spacing:-.02em;
+        display:inline-flex; align-items:center; gap:10px; font:700 19px/1 var(--disp); letter-spacing:-.02em;
         color:var(--ink); text-decoration:none; white-space:nowrap
       }
-      .brand i { width:30px; height:30px; background:url(/assets/icon-192.png) 50%/cover no-repeat }
+      /* the home page's mark: a ring with part of it lit, the way the pet's usage rings are */
+      .brand i { width:15px; height:15px; border-radius:50%; border:2.5px solid var(--line); border-top-color:var(--mint); border-right-color:var(--mint); rotate:-45deg }
       main {
         flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
         padding:24px max(24px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left))
       }
-      /* The desk mat of the home page's 3D world, laid flat with nothing but CSS: its grid, the line inside its edge,
-         and the number printed on it. Here the number is the one this page answers with. */
-      .stage { position:relative; width:min(560px, 100%); height:clamp(150px, 31vh, 300px); perspective:1100px; perspective-origin:50% -10% }
-      .mat {
-        position:absolute; left:4%; right:4%; bottom:0; height:132%; border-radius:30px;
-        transform:rotateX(64deg); transform-origin:50% 100%;
-        background-color:var(--mat);
-        background-image:linear-gradient(var(--mat-ink) 1.5px, transparent 1.5px), linear-gradient(90deg, var(--mat-ink) 1.5px, transparent 1.5px);
-        background-size:44px 44px; background-position:22px 22px;
-        outline:2px solid var(--mat-mark); outline-offset:-16px;
-        box-shadow:0 40px 60px -30px rgba(24,22,15,.45)
+      /* The home page's room, with nothing but CSS: the dark floor and its rings, the plinth, the pet on it, three usage rings
+         turning round it, and the number this page answers with standing behind as the room's headline does. */
+      .stage { position:relative; width:var(--u); height:var(--u); margin-top:calc(var(--u) * .1) }
+      .floor {
+        position:absolute; left:50%; bottom:calc(var(--u) * -.2); width:calc(var(--u) * 2.3); height:calc(var(--u) * .62); translate:-50% 0; border-radius:50%;
+        background:
+          radial-gradient(closest-side, rgba(61,242,174,.2), transparent 38%),
+          repeating-radial-gradient(closest-side, transparent 0 15.5%, rgba(242,244,238,.085) 15.5% 16%);
+        -webkit-mask-image:radial-gradient(closest-side, #000 42%, transparent); mask-image:radial-gradient(closest-side, #000 42%, transparent)
       }
-      .mat b {
-        position:absolute; left:38px; top:24px; font:700 76px/1 var(--font-mono); letter-spacing:.04em;
-        color:transparent; -webkit-text-stroke:2.5px var(--mat-mark)
+      .num {
+        position:absolute; left:50%; bottom:calc(var(--u) * .2); translate:-50% 0; margin:0; white-space:nowrap;
+        font:800 calc(var(--u) * .86)/.74 var(--disp); letter-spacing:-.05em; color:transparent; -webkit-text-stroke:1.5px rgba(242,244,238,.82)
       }
-      /* the round stand the pet has on the home page */
-      .stand {
-        position:absolute; left:58%; bottom:7%; width:clamp(150px, 38%, 212px); aspect-ratio:10/3; transform:translateX(-50%); border-radius:50%;
-        background:var(--stand); box-shadow:0 9px 0 -1px var(--stand-rim), 0 26px 28px -10px rgba(0,0,0,.5)
+      /* the glossy floor gives the number back, fading as it goes away from where the number stands */
+      .num::after {
+        content:"404"; position:absolute; left:0; top:100%; margin-top:calc(var(--u) * .012); transform:scaleY(-1); -webkit-text-stroke-color:rgba(242,244,238,.5);
+        -webkit-mask-image:linear-gradient(to top, rgba(0,0,0,.5), transparent 46%); mask-image:linear-gradient(to top, rgba(0,0,0,.5), transparent 46%)
+      }
+      .plinth {
+        position:absolute; left:50%; bottom:calc(var(--u) * .03); width:calc(var(--u) * .4); height:calc(var(--u) * .25); translate:-50% 0;
+        background:linear-gradient(90deg, #050606, #1c201f 38%, #0c0e0e 66%, #030404); border-radius:0 0 50% 50% / 0 0 22% 22%
+      }
+      .plinth::before {   /* its top, with the lit line round the edge */
+        content:""; position:absolute; left:0; right:0; top:0; height:30%; translate:0 -50%; border-radius:50%;
+        background:radial-gradient(closest-side, #0a0c0c 60%, #151918); box-shadow:inset 0 0 0 1.5px rgba(61,242,174,.6), 0 0 22px rgba(61,242,174,.22)
+      }
+      .plinth::after {    /* the foot it flares into */
+        content:""; position:absolute; left:-24%; right:-24%; bottom:-10%; height:34%; border-radius:50%; z-index:-1;
+        background:linear-gradient(#171a19, #060707); box-shadow:0 14px 30px rgba(0,0,0,.7)
       }
       /* One cell of the pet's sheet: eight across, six down. Row five is "waiting", a paw at its chin; row two is "waving". */
       .pet {
-        position:absolute; left:58%; bottom:14%; width:clamp(104px, 28%, 156px); aspect-ratio:192/208; transform:translateX(-50%);
+        position:absolute; left:50%; bottom:calc(var(--u) * .245); width:calc(var(--u) * .46); aspect-ratio:192/208; translate:-50% 0;
         background:url(/assets/sprites/cat.webp) 28.5714% 80%/800% 600% no-repeat
       }
       main:has(.btn.primary:hover) .pet, main:has(.btn.primary:focus-visible) .pet { background-position:28.5714% 20% }
-      h1 { margin:34px 0 0; font:700 clamp(34px, 6.4vw, 60px)/.95 var(--font-display); letter-spacing:-.045em; text-wrap:balance }
+      /* A ring is a circle seen from the side: an ellipse, tipped a little. Its far half is drawn before the pet and its near half
+         after, so the lit part goes round behind the pet and comes back in front. The lit lengths are the home page's
+         example usage: 42, 17 and 12 percent. */
+      .ring { position:absolute; left:50%; top:46%; width:var(--d); height:var(--d); margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2); rotate:var(--tip); overflow:visible; pointer-events:none }
+      .ring.far { -webkit-clip-path:inset(-8% -8% 50% -8%); clip-path:inset(-8% -8% 50% -8%) }
+      .ring.near { -webkit-clip-path:inset(50% -8% -8% -8%); clip-path:inset(50% -8% -8% -8%) }
+      .ring ellipse { fill:none; stroke:rgba(242,244,238,.22); stroke-width:1.2; vector-effect:non-scaling-stroke }
+      .ring .lit {
+        stroke:var(--mint); stroke-width:2.4; stroke-linecap:round; stroke-dasharray:var(--use) 100;
+        filter:drop-shadow(0 0 3px rgba(61,242,174,.9)); animation:run var(--t) linear infinite
+      }
+      .r1 { --d:calc(var(--u) * .96); --tip:-14deg; --t:9s; --use:42 }
+      .r2 { --d:calc(var(--u) * 1.16); --tip:9deg; --t:13s; --use:17 }
+      .r2 .lit { animation-direction:reverse }
+      .r3 { --d:calc(var(--u) * 1.36); --tip:-4deg; --t:19s; --use:12 }
+      @keyframes run { to { stroke-dashoffset:-100 } }
+      h1 { margin:calc(var(--u) * .16) 0 0; font:700 clamp(32px, 6vw, 58px)/.98 var(--disp); letter-spacing:-.04em; text-wrap:balance }
       /* Korean and Japanese break between phrases, not inside one: the Japanese lines carry their own break points */
       :lang(ko) h1, :lang(ja) h1 { line-height:1.14; letter-spacing:-.03em; word-break:keep-all }
-      main > p { margin:16px 0 0; max-width:30em; color:var(--ink2); text-wrap:pretty }
+      main > p { margin:16px 0 0; max-width:30em; color:var(--dim); text-wrap:pretty }
       :lang(ko) main > p, :lang(ja) main > p { word-break:keep-all }
       .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:28px }
       .btn {
-        display:inline-flex; align-items:center; justify-content:center; height:52px; padding:0 22px; border-radius:14px;
-        border:1px solid transparent; font:600 15.5px/1 var(--font-body); text-decoration:none; white-space:nowrap;
-        transition:transform .25s var(--ease), border-color .2s, box-shadow .25s
+        display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 20px; border-radius:3px;
+        border:1px solid transparent; font:600 15px/1 var(--sans); text-decoration:none; white-space:nowrap;
+        transition:background .2s, color .2s, border-color .2s
       }
-      .btn.primary { background:var(--ink); color:var(--bg); box-shadow:0 14px 28px -16px color-mix(in srgb, var(--ink) 70%, transparent) }
-      .btn.ghost { border-color:var(--line); background:color-mix(in srgb, var(--raised) 60%, var(--bg)); color:var(--ink) }
-      .btn:hover { transform:translateY(-2px) }
-      .btn.ghost:hover { border-color:var(--ink2) }
-      .btn:active { transform:translateY(0) scale(.985) }
-      @media (max-width:480px) {
-        .mat b { left:28px; top:18px; font-size:60px }
-        .actions { width:100% } .btn { flex:1 1 100% }
-      }
+      .btn.primary { background:var(--ink); color:#050606 } .btn.primary:hover { background:var(--mint) }
+      .btn.ghost { border-color:var(--line); color:var(--ink) } .btn.ghost:hover { border-color:var(--ink) }
+      .btn:active { translate:0 1px }
+      @media (max-width:480px) { .actions { width:100% } .btn { flex:1 1 100% } }
       /* the longest Japanese phrase is nine characters: it has to fit the narrowest phone in one piece */
-      @media (max-width:360px) { .mat b { left:24px; top:16px; font-size:44px } .pet, .stand { left:63% } :lang(ja) h1 { font-size:29px } }
-      @media (max-height:600px) { h1 { margin-top:22px } main > p { margin-top:10px } .actions { margin-top:18px } }
+      @media (max-width:360px) { :lang(ja) h1 { font-size:29px } }
+      @media (max-height:600px) { main > p { margin-top:10px } .actions { margin-top:18px } }
       @media (max-height:440px) { .stage { display:none } h1 { margin-top:0 } }
-      @media (prefers-reduced-motion:reduce) { .btn { transition:none } .btn:hover { transform:none } }
+      @media (prefers-reduced-motion:reduce) { .ring .lit { animation:none } .btn { transition:none } }
     </style>
   </head>
   <body>
     <header><a class="brand" href="/"><i aria-hidden="true"></i>Token Pet</a></header>
     <main>
-      <div class="stage" aria-hidden="true"><div class="mat"><b>404</b></div><i class="stand"></i><i class="pet"></i></div>
+      <div class="stage" aria-hidden="true">
+        <i class="floor"></i><b class="num">404</b>
+        <svg class="ring far r3" viewBox="-100 -100 200 200"><ellipse rx="98" ry="20"/><ellipse class="lit" rx="98" ry="20" pathLength="100"/></svg><svg class="ring far r2" viewBox="-100 -100 200 200"><ellipse rx="98" ry="24"/><ellipse class="lit" rx="98" ry="24" pathLength="100"/></svg><svg class="ring far r1" viewBox="-100 -100 200 200"><ellipse rx="98" ry="30"/><ellipse class="lit" rx="98" ry="30" pathLength="100"/></svg>
+        <i class="plinth"></i><i class="pet"></i>
+        <svg class="ring near r1" viewBox="-100 -100 200 200"><ellipse rx="98" ry="30"/><ellipse class="lit" rx="98" ry="30" pathLength="100"/></svg><svg class="ring near r2" viewBox="-100 -100 200 200"><ellipse rx="98" ry="24"/><ellipse class="lit" rx="98" ry="24" pathLength="100"/></svg><svg class="ring near r3" viewBox="-100 -100 200 200"><ellipse rx="98" ry="20"/><ellipse class="lit" rx="98" ry="20" pathLength="100"/></svg>
+      </div>
       <h1 data-copy="h">This page wandered off.</h1>
-      <p data-copy="p">The address may be old or mistyped. The pet is still at its desk.</p>
+      <p data-copy="p">The address may be old or mistyped. The pet is right where it was.</p>
       <div class="actions">
-        <a class="btn primary" href="/" data-copy="home">Back to the desk</a>
+        <a class="btn primary" href="/" data-copy="home">Back to Token Pet</a>
         <a class="btn ghost" href="/#download" data-copy="download">Download</a>
       </div>
     </main>
     <script>
       // The page speaks the language the home page was last read in, or the browser's. English is what the markup holds.
       const COPY = {
-        ko: {title: "페이지를 찾을 수 없어요 — Token Pet", h: "이 페이지는 자리를 비웠어요.", p: "주소가 바뀌었거나 잘못 입력된 것 같아요. 펫은 여전히 책상 위에 있어요.", home: "책상으로 돌아가기", download: "다운로드"},
-        ja: {title: "ページが見つかりません — Token Pet", h: "このページは\u200b席を外しています。", p: "アドレスが\u200b古いか、\u200b打ち間違いかもしれません。\u200bペットは今もデスクにいます。", home: "デスクに戻る", download: "ダウンロード"},
-        es: {title: "Página no encontrada — Token Pet", h: "Esta página se fue de paseo.", p: "Puede que la dirección sea antigua o esté mal escrita. La mascota sigue en su escritorio.", home: "Volver al escritorio", download: "Descargar"}
+        ko: {title: "페이지를 찾을 수 없어요 — Token Pet", h: "이 페이지는 자리를 비웠어요.", p: "주소가 바뀌었거나 잘못 입력된 것 같아요. 펫은 제자리에 있어요.", home: "Token Pet으로 돌아가기", download: "다운로드"},
+        ja: {title: "ページが見つかりません — Token Pet", h: "このページは\u200b席を外しています。", p: "アドレスが\u200b古いか、\u200b打ち間違いかもしれません。\u200bペットは\u200b元の場所にいます。", home: "Token Pet に戻る", download: "ダウンロード"},
+        es: {title: "Página no encontrada — Token Pet", h: "Esta página se fue de paseo.", p: "Puede que la dirección sea antigua o esté mal escrita. La mascota sigue en su sitio.", home: "Volver a Token Pet", download: "Descargar"}
       };
       let lang = null;
       try { lang = localStorage.getItem('claudepet-lang'); } catch (e) {}
