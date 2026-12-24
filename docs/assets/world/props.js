@@ -71,7 +71,7 @@ export class Props {
     const M = this.mats = {
       cream: phys({color: 0xF1EBDD, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3}), white: phys({color: 0xF7F3EA, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.48}), graphite: std({color: 0x232427, roughness: 0.45, metalness: 0.15}),
       alu: std({color: 0xD2D3D2, roughness: 0.32, metalness: 1}), brass: std({color: 0xC09A5E, roughness: 0.3, metalness: 1}), oak: std({color: 0xEDE6D9, roughness: 0.55, map: grain(room.mats.oak.map), bumpMap: grain(room.mats.oak.bumpMap), bumpScale: 1.1}),
-      glass: std({color: 0x060606, roughness: 0.16}), kraft: std({map: board(false), bumpMap: board(true), bumpScale: 0.45, roughness: 0.92}), kraftTurn: std({map: board(false, true), bumpMap: board(true, true), bumpScale: 0.45, roughness: 0.92}), kraftIn: std({color: 0xE2DDD7, map: board(false), roughness: 0.95}), paper: std({color: 0xFBF8F1, roughness: 0.8}),
+      glass: std({color: 0x060606, roughness: 0.32}), kraft: std({map: board(false), bumpMap: board(true), bumpScale: 0.45, roughness: 0.92}), kraftTurn: std({map: board(false, true), bumpMap: board(true, true), bumpScale: 0.45, roughness: 0.92}), kraftIn: std({color: 0xE2DDD7, map: board(false), roughness: 0.95}), paper: std({color: 0xFBF8F1, roughness: 0.8}),
       acrylic: phys({color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.7}),
     };
 
@@ -121,8 +121,8 @@ export class Props {
         const curve = new THREE.CatmullRomCurve3([p0, p1, lane(5.9 + i * 0.34, 0.16 + i * 0.07), lane(5.88 + i * 0.1, -0.02), lane(5.84 + i * 0.085, -0.5), lane(5.8 + i * 0.085, -1.02 - i * 0.07), lane(5.3 - i * 0.05, -1.3 - i * 0.12), new THREE.Vector3(3.4 - i * 0.1, 0.036, -1.26 - i * 0.11), lane(MX + 2.12 - 0.8 * o, MZ + 0.95 + 0.6 * o), lane(MX + 1.72 - o, MZ + 0.05), hid, lane(MX + 1.05, MZ - 1.05 + o), lane(MX + 0.48, MZ - 1.07 + o),
           new THREE.Vector3(MX + 0.12 + 0.8 * o, 0.11, MZ - 0.91 + 0.6 * o), new THREE.Vector3(MX + o, 0.134, MZ - 0.65), new THREE.Vector3(MX + o, 0.134, MZ - 0.47), new THREE.Vector3(MX + o, 0.42, MZ - 0.34), new THREE.Vector3(MX + o, 1.2, MZ - 0.387), new THREE.Vector3(MX + o, 2.05, MZ - 0.44)], false, 'catmullrom', 0.5);
         let end = 1, near = 1e9; for (let k = 120; k <= 400; k++){ const d = curve.getPointAt(k / 400).distanceTo(hid); if (d < near){ near = d; end = k / 400; } }   // (how far along it is still in sight: what runs down it goes that far)
-        add(g, new THREE.TubeGeometry(curve, 220, 0.034, 8), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
+        add(g, new THREE.TubeGeometry(curve, 220, 0.034, 12), std({color: key === 'codex' ? new THREE.Color(0x3E4046) : new THREE.Color(color).lerp(new THREE.Color(0x2B2C2F), 0.12), roughness: 0.62}));
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), new THREE.MeshBasicMaterial({color: 0x3BE0A6, toneMapped: false})); dot.visible = false; g.add(dot);
         const press = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); press.position.set(0, 0.26, -0.02); press.renderOrder = -1; s.add(press);   // the lever is thin: this is what the pointer finds
         press.userData.pick = {kind: 'link', key}; this.pickable.push(press);
         return {key, lever, ring, track, curve, dot, end, state: 0, pct: 0, shown: 0, hov: 0, held: false, u: i * 0.33}; }); this.linkBusy = false; }
@@ -251,7 +251,7 @@ export class Props {
       g.fillStyle = '#38342C'; g.font = '500 21px ' + FONT.mono; g.fillText('github.com/BrilliantTiger', 44, 388); g.fillText('/token-pet/releases', 44, 418); g.fillStyle = '#6B6559'; g.fillText('macOS  /  Windows', 44, 476); }); }
   // chosen: its stand hops once, as each did when the shelf was first come to, and the cat looks at it for a moment
   choose(key){ if (!PETS.includes(key) || key === this.chosen) return; this.chosen = key; const s = this.stands && this.stands.find(x => x.key === key);
-    if (s && !this.reduced){ this.tweens.add(0.5, e => { s.hop = Math.sin(e * Math.PI) * 0.2; }, ease.lin, () => { s.hop = 0; }); this.tweens.add(0.9, e => { s.swing = Math.sin(e * TAU * 1.5) * (1 - e) * 0.2; }, ease.lin, () => { s.swing = 0; }); this.attendT = this.t + 1.6; } }   // it is picked up and set down again: it hops, and wobbles on its foot before it is still
+    if (s && !this.reduced){ this.tweens.add(0.5, e => { s.hop = Math.sin(e * Math.PI) * 0.2; }, ease.lin, () => { s.hop = 0; }); this.tweens.add(0.65, e => { s.swing = Math.sin(e * TAU) * (1 - e) * 0.11; }, ease.lin, () => { s.swing = 0; }); this.attendT = this.t + 1.6; } }   // it is picked up and set down again: it hops, and wobbles on its foot before it is still
   pulse(center, color, r0 = 0.4, span = 5.5, y = 0.03, o = {}){ if (this.reduced) return; const wv = o.bold ? this.waveB : this.wave; wv.position.set(center.x, y, center.z); wv.material.color.setHex(color).multiplyScalar(o.gain || 1.5); wv.visible = true;
     this.tweens.add(o.dur || 1.2, e => { wv.scale.setScalar(r0 + e * span); wv.material.opacity = o.bold ? 0.95 * Math.sqrt(1 - e) : 0.9 * (1 - e); }, ease.out3, () => { wv.visible = false; }); }
   alarm(){ this.pulse({x: PUCK.x, z: PUCK.z}, 0xFF6B5E, PUCK.r * 0.96, 1.05, PUCK.h + 0.008); }   // the usage has run away: a red ring goes out from the gauge's rim, no further than the picture has room for
@@ -281,8 +281,8 @@ export class Props {
       const u = c.ring.material.uniforms; u.uFill.value = c.shown; u.uColor.value.setHex(on ? 0x3BE0A6 : 0xFFC53D); c.flash = R ? 0 : damp(c.flash || 0, 0, 5, dt); u.uGlow.value = (1.1 + night * 0.65) * lerp(0.45, 1, w.connect || 0) + c.flash * 2;   // brightest where the page is about them
       // from the moment its lever is thrown something goes down the cable, from the switch to the computer: quick and amber while it is being set up, slower and
       // green once it is connected
-      c.dot.visible = thrown && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * (on ? 0.3 : 0.6)) % (on ? 1.5 : 1.15); const k = Math.min(1, c.u); c.curve.getPointAt(k * c.end, c.dot.position); c.dot.position.y += 0.03;
-        c.dot.material.color.setHex(on ? 0x3BE0A6 : 0xFFC53D); c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.9 + 0.1); c.dot.visible = c.u < 1; } }
+      c.dot.visible = thrown && !R && (w.connect || 0) > 0.25; if (c.dot.visible){ c.u = (c.u + dt * (on ? 0.3 : 0.6)) % (on ? 1.5 : 1.15); const k = Math.min(1, c.u); c.curve.getPointAt(k * c.end, c.dot.position); c.dot.position.y += 0.006;
+        c.dot.material.color.setHex(on ? 0x3BE0A6 : 0xFFC53D).multiplyScalar(1.7); c.dot.scale.setScalar(Math.sin(k * Math.PI) * 0.75 + 0.25); c.dot.visible = c.u < 1; } }
     for (const s of this.stands){ const on = s.key === this.chosen; s.lift = R ? (on ? 1 : 0) : damp(s.lift, on ? 1 : 0, 9, dt); s.hov = eas(s.hov, hv && hv.kind === 'pet' && hv.key === s.key); s.up.position.y = 0.035 + Math.max(s.lift, s.hov * 0.45) * 0.1 + (s.hop || 0); s.up.rotation.y = s.turn * (1 - 0.85 * Math.max(s.lift, s.hov)) + (s.swing || 0); s.art.material.emissiveIntensity = night * (0.24 + s.lift * 0.16); s.ring.material.opacity = Math.max(s.lift * 0.95 * lerp(0.35, 1, w.pets || 0), s.hov * 0.4); s.ring.material.color.setHex(0x17B383).multiplyScalar(1.2 + night); }
     if (this.bitLife > 0){ this.bitLife -= dt; const m = this._m;
       this.bitState.forEach((b, i) => { b.v.y -= 6.4 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < b.floor){ b.p.y = b.floor; b.v.set(0, 0, 0); } b.r += b.w * dt;

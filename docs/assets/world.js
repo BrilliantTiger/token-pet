@@ -379,8 +379,10 @@ class World {
         const short = this.hud + (this.strip ? 94 : 68) - (Rc.cy - (fwd * Math.sin(el) + hh * Math.cos(el)) * pu); if (short > 0){ const d = ovk * short / pu; T.x -= Math.sin(az) * Math.sin(el) * d; T.y += Math.cos(el) * d; T.z -= Math.cos(az) * Math.sin(el) * d; } } }
     // a leap higher than the cat is (into the box) would take its head out over the header and out of the window: the camera goes up with it, as far as its
     // ears need to stay under the header, and comes down with it as it lands
-    if (!this.strip && py - base > 0.02){ const fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az), hh = py + 1.2 * size - T.y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh);
-      const short = this.hud + 12 - (Rc.cy - (fwd * Math.sin(el) + hh * Math.cos(el)) * pu), r = 40, up = short <= -r ? 0 : short >= r ? short : (short + r) * (short + r) / (4 * r); if (up > 0) T.y += up / (pu * Math.cos(el)); }
+    let rise = 0; if (!this.strip && py - base > 0.02){ const fwd = (T.x - at.x) * Math.sin(az) + (T.z - pz) * Math.cos(az), hh = py + 1.2 * size - T.y, dh = Math.max(1, dist + fwd * Math.cos(el) - hh * Math.sin(el)), pu = this.H / (2 * tanH * dh);
+      const short = this.hud + 12 - (Rc.cy - (fwd * Math.sin(el) + hh * Math.cos(el)) * pu), r = 40, up = short <= -r ? 0 : short >= r ? short : (short + r) * (short + r) / (4 * r); if (up > 0) rise = up / (pu * Math.cos(el)); }
+    // (it does so over a moment of its own: a leap scrolled through quickly is over in a fifth of a second, and a camera tied to it would be thrown up and back)
+    this.rise = this.reduced ? rise : damp(this.rise || 0, rise, rise > (this.rise || 0) ? 13 : 5.5, dt); T.y += this.rise;
     const P = _P.set(T.x + Math.sin(az) * Math.cos(el) * dist, T.y + Math.sin(el) * dist, T.z + Math.cos(az) * Math.cos(el) * dist);
     if (this.term.w > 0 && this.term.i >= 0){   // a session's window comes forward (props.js), and the camera leans in a little, level with it: the screen fills its
       const k = this.term.w * 0.13, tp = this.props.termWorld(this.term.i, _v2), nrm = this.props.termNormal(_v4); tp.x = T.x;   // slot already, so it does not go sideways, where the words are
@@ -480,7 +482,7 @@ class World {
         if (lo <= hi) bx = clamp(clamp(bx, lo, hi), hb, Math.max(hb, innerWidth - hb)); }
       // nor over what the part has put there to be read (the slip out of the printer): it stops short of that thing's edge, and where the words leave it no room to, it goes above
       const kp = !side && sl ? this.props.clear(sl.key, _v6) : null;
-      if (kp){ const ks = toScreen(kp), edge = X + ks[0] - 12 - bw / 2; if (bx > edge && by > Y + ks[1] - 4){ if (edge >= lo && edge >= hb && X + hx - edge <= hb - 30) bx = edge; else by = Math.max(Y + ks[1] - 6, this.hud + bh + 22); } }
+      if (kp){ const ks = toScreen(kp), edge = X + ks[0] - 12 - bw / 2; if (bx > edge && by > Y + ks[1] - 4){ if (edge >= lo && edge >= hb && X + hx - edge <= hb - 30) bx = edge; else { by = Math.max(Y + ks[1] - 6, this.hud + bh + 22); if (by > Y + ks[1] - 4) bx = Math.min(bx, Math.max(edge, X + hx - hb + 30, lo, hb)); } } }   // (and where a low window leaves no room above either, as far aside as its tail still reaches the cat)
       ov.bubble.classList.toggle('side', side !== 0); ov.bubble.classList.toggle('l', side < 0); ov.bubble.style.setProperty('--x', bx.toFixed(1) + 'px'); ov.bubble.style.setProperty('--y', by.toFixed(1) + 'px');
       ov.bubble.style.setProperty('--tail', clamp(X + hx - bx, -hb + 30, hb - 30).toFixed(1) + 'px'); ov.bubble.classList.toggle('away', !seen || say === 'none' || this.leap > 0.5); }   // (nor does it speak in the middle of a leap as high as itself)
     const placed = [];

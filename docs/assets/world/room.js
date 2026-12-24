@@ -180,7 +180,7 @@ export class Room {
     // the mouse: a shell that is higher under the palm than at the buttons, on a dark foot a hair smaller than itself, with the split between its two
     // buttons, the line where they end, and a wheel
     { const ms = grp(g, 3.85, MAT.h, 1.4); ms.rotation.y = -0.12; const HP = Math.PI / 2, sq = u => Math.pow(Math.pow(Math.abs(Math.cos(u)), 2.6) + Math.pow(Math.abs(Math.sin(u)), 2.6), -1 / 2.6);   // (its plan is squarer than an ellipse)
-      const S = (u, v, o) => { const r = Math.cos(v * HP) * sq(u), z = clamp(r * Math.sin(u), -1, 1); return o.set(r * Math.cos(u) * 0.3 * (1 + 0.05 * z - 0.1 * z * z), 0.03 + Math.pow(Math.sin(v * HP), 0.8) * 0.31 * (0.66 + 0.34 * Math.cos((z - 0.25) * 1.7)), z * 0.52); };
+      const S = (u, v, o) => { const r = Math.cos(v * HP) * sq(u), z = clamp(r * Math.sin(u), -1, 1); return o.set(r * Math.cos(u) * 0.3 * (1 + 0.05 * z - 0.1 * z * z), 0.03 + Math.pow(Math.sin(v * HP), 0.8) * 0.235 * (0.66 + 0.34 * Math.cos((z - 0.25) * 1.7)), z * 0.52); };
       const NU = 56, NV = 18, pos = [], nor = [], idx = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
       for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++){ const u = i / NU * TAU, v = j / NV, vv = Math.min(v, 0.985) + 0.004; S(u, v, a); pos.push(a.x, a.y, a.z);
         S(u + 0.004, vv, b).sub(S(u - 0.004, vv, c)); S(u, vv + 0.004, c).sub(S(u, vv - 0.004, a)); b.cross(c).normalize(); if (j === NV) b.set(0, -1, 0); nor.push(-b.x, -b.y, -b.z); }
@@ -188,7 +188,7 @@ export class Room {
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); sg.setIndex(idx); add(ms, sg, M.mouse);
       const fs = new THREE.Shape(); for (let i = 0; i < 48; i++){ S(i / 48 * TAU, 0, a); fs[i ? 'lineTo' : 'moveTo'](a.x * 0.955, -a.z * 0.972); } fs.closePath();
       const fg = new THREE.ExtrudeGeometry(fs, {depth: 0.03, bevelEnabled: false, curveSegments: 1}); fg.rotateX(-HP); add(ms, fg, M.graphite, 0, 0.002, 0);
-      const seamM = std({color: 0x6F685C, roughness: 0.9}), line = pts => { add(ms, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 3, 0.0045, 5), seamM).castShadow = false; };
+      const seamM = std({color: 0x4B463D, roughness: 0.9}), line = pts => { add(ms, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 3, 0.0058, 6), seamM).castShadow = false; };
       const Z0 = -0.2, U0 = 1.5 * Math.PI; line(Array.from({length: 14}, (_, i) => S(U0, lerp(0.04, Math.acos(-Z0) / HP, i / 13), new THREE.Vector3())));
       { const pts = []; for (let i = 0; i <= 44; i++){ const u = Math.PI + i / 44 * Math.PI, k = Z0 / (Math.sin(u) * sq(u) - 1e-9); if (k <= 1) pts.push(S(u, Math.acos(k) / HP, new THREE.Vector3())); } line(pts); }
       S(U0, Math.acos(0.52) / HP, a); const wh = add(ms, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 20), M.graphite, 0, a.y - 0.026, a.z); wh.rotation.z = HP;
@@ -215,11 +215,12 @@ export class Room {
       const R = rng(41), blades = new THREE.InstancedMesh(blade, M.leaf, 13), o = new THREE.Object3D(); blades.castShadow = true; blades.receiveShadow = true;
       for (let i = 0; i < 13; i++){ const a = i / 13 * TAU + R() * 0.5, rr = 0.1 + R() * 0.38; o.position.set(Math.cos(a) * rr, 1.02, Math.sin(a) * rr); o.rotation.set(0, 0, 0); o.rotateY(-a + Math.PI / 2 + (R() - 0.5)); o.rotateX(0.04 + R() * 0.2); o.scale.setScalar(0.62 + R() * 0.62); o.updateMatrix(); blades.setMatrixAt(i, o.matrix); }
       pl.add(blades); this.blades = blades; shade(1.3, 1.3, 0.65, 0.5, 0.55, 8.6, 0.9, -2.45); }
-    // three books under the plant, squared up by someone tidy
-    { const bk = grp(g, 8.7, 0, -2.55); bk.rotation.y = 0.1; let y = 0;
-      [[2.6, 0.34, 1.85, M.bookA, 0], [2.35, 0.26, 1.7, M.bookC, -0.07], [2.1, 0.3, 1.5, M.bookB, 0.09]].forEach(([w, h, d, m, turn]) => { const b = grp(bk, 0, y, 0); b.rotation.y = turn;
+    // three small books under the plant, squared up by someone tidy (no wider than the pot above them: an end that stood out past it was seen, from
+    // where the pets are looked at, as a grey fleck through a pet's clear stand; and the dark one is at the bottom, behind the riser, for the same reason)
+    { const bk = grp(g, 8.62, 0, -2.5); bk.rotation.y = 0.1; let y = 0;
+      [[1.8, 0.34, 1.45, M.bookC, 0], [1.62, 0.26, 1.32, M.bookB, -0.07], [1.5, 0.3, 1.22, M.bookA, 0.09]].forEach(([w, h, d, m, turn]) => { const b = grp(bk, 0, y, 0); b.rotation.y = turn;
         add(b, slab(w - 0.1, h - 0.06, d - 0.1, 0.02, 0.01), M.paper, 0.03, 0.03, 0); add(b, slab(w, 0.035, d, 0.04, 0.012), m, 0, 0, 0); add(b, slab(w, 0.035, d, 0.04, 0.012), m, 0, h - 0.035, 0); add(b, slab(0.06, h, d, 0.02, 0.012), m, -w / 2 + 0.03, 0, 0); y += h; });
-      this.booksTop = y; shade(2.6, 1.85, 0.06, 0.4, 0.55, 8.7, 0, -2.55).rotation.z = 0.1; }
+      this.booksTop = y; shade(1.8, 1.45, 0.06, 0.4, 0.55, 8.62, 0, -2.5).rotation.z = 0.1; }
     // the dark under the cat's feet; the world moves it
     this.under = contact(0.62, 0.5, 0.25, 0.34, 0.5); g.add(this.under);
     // light: the sky through the window on everything, the sun through its panes, and for the night a lamp and the screen
@@ -232,6 +233,25 @@ export class Room {
     lamp.castShadow = q.tier > 0; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = 0.4; lamp.shadow.camera.far = 14; lamp.shadow.bias = -0.001; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.autoUpdate = false;
     g.updateMatrixWorld(true); this.lampHead.getWorldPosition(lamp.position); lamp.position.y -= 0.05;
     const glow = this.glow = new THREE.PointLight(0xCFE0FF, 0.5, 11, 2); glow.position.set(MONITOR.x, MONITOR.y, MONITOR.z + 1.3); g.add(glow);
+    // dust: motes in the air over the desk, seen only where light passes through it: in the sun's panes by day (the light's own picture and its own
+    // matrix say where those are) and under the lamp by night. Each drifts on a slow loop of its own and sinks, and catches the light as it turns
+    if (q.dust){ const N = q.dust * 2, R = rng(7), pos = new Float32Array(N * 3), seed = new Float32Array(N * 4); this.rr = renderer; this.dustV = new THREE.Vector2();
+      for (let i = 0; i < N; i++){ const near = i < N * 0.2; pos[i * 3] = near ? lerp(-11, -6, R()) : lerp(-10.5, 10.5, R()); pos[i * 3 + 1] = lerp(0.3, 6.2, R()); pos[i * 3 + 2] = near ? lerp(-3.6, 1.4, R()) : lerp(-4.1, 4.8, R()); for (let k = 0; k < 4; k++) seed[i * 4 + k] = R(); }   // (one in five is kept near the lamp, or its small pool of light would have none)
+      const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+      const dm = new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: {uTime: {value: 0}, uPx: {value: 4}, uDay: {value: 1}, uNight: {value: 0}, uSunMat: {value: sun.shadow.matrix}, uGobo: {value: this.gobo}, uLampAt: {value: lamp.position}, uLampDir: {value: new THREE.Vector3().subVectors(lamp.target.position, lamp.position).normalize()}},
+        vertexShader: `attribute vec4 aSeed; uniform float uTime, uPx, uDay, uNight; uniform mat4 uSunMat; uniform sampler2D uGobo; uniform vec3 uLampAt, uLampDir; varying vec3 vC;
+          void main(){ vec3 p = position; float t = uTime;
+            p.x += sin(t * (0.05 + aSeed.x * 0.07) + aSeed.y * 6.283) * 0.55 + sin(t * 0.021 + aSeed.z * 6.283) * 0.8; p.z += cos(t * (0.04 + aSeed.y * 0.06) + aSeed.z * 6.283) * 0.5;
+            p.y = 0.3 + mod(p.y - 0.3 - t * (0.012 + aSeed.w * 0.02) + sin(t * 0.11 + aSeed.x * 6.283) * 0.2, 5.9);
+            vec4 wp = modelMatrix * vec4(p, 1.0), sc = uSunMat * wp; vec2 suv = sc.xy / sc.w;
+            float sun = sc.w > 0.0 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0 ? smoothstep(0.35, 0.85, texture2D(uGobo, suv).r) : 0.0;
+            vec3 dl = wp.xyz - uLampAt; float dn = max(length(dl), 1e-3), cone = smoothstep(0.78, 0.94, dot(dl / dn, uLampDir)) * smoothstep(8.0, 1.2, dn);
+            float tw = 0.5 + 0.5 * sin(t * (0.7 + aSeed.z * 1.3) + aSeed.w * 6.283); vec4 mv = viewMatrix * wp; gl_Position = projectionMatrix * mv;
+            vC = (vec3(1.0, 0.93, 0.8) * (0.8 * sun * uDay) + vec3(1.0, 0.72, 0.42) * (0.9 * cone * uNight)) * (0.25 + 0.75 * tw * tw) * smoothstep(1.5, 5.0, -mv.z);
+            gl_PointSize = uPx * (0.6 + aSeed.x * 0.9) * 14.0 / max(4.0, -mv.z); }`,
+        fragmentShader: `varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(1.0, 0.0, dot(d, d) * 4.0); gl_FragColor = vec4(vC * a * a, 1.0); }`});
+      const dust = this.dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.renderOrder = 5; g.add(dust); }
     // a low light from behind and to the right, as from a second window: it draws the far edge of whatever stands on the desk, the
     // black cat most of all. It casts no shadow and hardly reaches what lies flat.
     const rim = this.rim = new THREE.DirectionalLight(0xFFE2C4, 1); rim.position.set(13, 5.2, -9.5); rim.target.position.set(1.5, 0.6, 0.6); g.add(rim, rim.target);
@@ -261,6 +281,7 @@ export class Room {
   // low: how much of the room's own light by night is taken away, where a lamp is what lights the picture
   update(t, night, lampOn, dt = 0, far = 0, low = 0){
     const L = clamp(lampOn, 0, 1.6) * night, M = this.mats, q = clamp(low, 0, 1) * night;
+    if (this.dust){ const u = this.dust.material.uniforms; u.uTime.value = t; u.uDay.value = (1 - night) * (1 - night); u.uNight.value = Math.min(1, L); u.uPx.value = this.rr.getDrawingBufferSize(this.dustV).y / 900 * 2.4; }
     this.sun.intensity = lerp(5.6, 1.1 + far * 0.35, night) * (1 - 0.42 * q); this.sun.color.copy(C.sunD).lerp(C.sunN, night);
     this.hemi.intensity = lerp(1.3, 0.3 + far * 0.16, night) * (1 - 0.6 * q); M.wall.emissiveIntensity = lerp(0.2, 0, sstep(0, 0.6, night)); this.hemi.color.copy(C.skyD).lerp(C.skyN, night); this.hemi.groundColor.copy(C.gndD).lerp(C.gndN, night);
     this.lamp.intensity = L * 60; if (this.lamp.castShadow){ this.lamp.shadow.autoUpdate = L > 0.01; if (L > 0.01) this.lamp.shadow.needsUpdate = true; }

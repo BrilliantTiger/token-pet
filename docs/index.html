@@ -855,7 +855,7 @@ html:not(.js) .ch{scroll-margin-top:0}   /* without the script nothing lands a p
 /* the opening shot's small print stops short of the AI keypad, whose near end sits at 37 to 44 percent of the window's width */
 /* (over the room that small print is a paper label, as the captions under the pet are: it reads whatever the desk is doing behind it) */
 @media (min-width: 821px){ .world .hero .newchip{width:fit-content;padding:7px 14px 7px 12px;border-radius:99px;background:color-mix(in srgb, var(--bg) 80%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)} .world .hero .newchip::after{display:none}
-  .world .hero .fine{box-sizing:border-box;width:fit-content;max-width:calc(38vw - var(--pad)) !important;padding:7px 12px 8px;border-radius:12px;background:color-mix(in srgb, var(--bg) 80%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink2)} }
+  .world .hero .fine{box-sizing:border-box;width:fit-content;max-width:min(46vw, 660px) !important;text-wrap:balance;padding:7px 12px 8px;border-radius:12px;background:color-mix(in srgb, var(--bg) 80%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink2)} }
 @media (min-width: 1200px){ .world .hero .fine{max-width:calc(35vw - var(--pad)) !important} }
 /* in a short window the row of marks sits closer, so one more line of small print still ends above the fold */
 /* on the desk the three AIs are the three keys beside these words, so the row of their marks is not shown a second time; it keeps its room, and the words over it keep their place */
