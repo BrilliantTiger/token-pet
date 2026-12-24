@@ -38,8 +38,8 @@
         /[?&]ga_debug=1/.test(location.search) ? { debug_mode: true } : {}
       ));
     </script>
-    <title>산타 카리나와 최산 | Token Pet 크리스마스 선물</title>
-<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 산타 카리나와 최산 전신 펫을 무료로 받으세요.">
+<title>산타 펫</title>
+<meta name="description" content="12월 25일부터 1월 1일까지 Token Pet을 다운로드하고 두 가지 산타 펫을 무료로 받으세요.">
 <meta name="theme-color" content="#103e34">
 <link rel="canonical" href="https://token-pet.brillianttiger.io/christmas-event/">
 <style>
@@ -80,10 +80,10 @@ progress{width:100%;accent-color:var(--red)}
 .choice:hover:enabled{filter:none}
 .stage{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1/1.76}
 .stage:before{content:"";position:absolute;inset:5% 1px 2%;border-radius:50% 50% 8px 8px/31% 31% 8px 8px;background:radial-gradient(ellipse at 50% 47%,#517868,#164f40 60%,#0c312d);border:4px solid var(--paper);outline:1px solid #c79d55;z-index:-2}
-#choi-san .stage:before{background:radial-gradient(ellipse at 50% 47%,#c15d5b,#a11c34 65%,#681023)}
+#santa-pet-2 .stage:before{background:radial-gradient(ellipse at 50% 47%,#c15d5b,#a11c34 65%,#681023)}
 .stage:after{content:"";position:absolute;bottom:0;width:56%;height:4%;background:radial-gradient(ellipse,#23120f70,transparent 70%);z-index:-1}
 .pet{height:98%;position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:344/624;background:url(performance.webp) 0 0/600% 100%;animation:perform 1.38s steps(6) infinite;pointer-events:none}
-#choi-san .pet{aspect-ratio:576/624;background-image:url(choi-san.webp)}
+#santa-pet-2 .pet{aspect-ratio:576/624;background-image:url(santa-pet-2.webp)}
 @keyframes perform{to{background-position:120% 0}}
 .stars{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:var(--gold)}
 .name{display:block;border:1px solid #a29375;border-radius:30px;margin:10px auto 4px;padding:6px 0;font-size:clamp(15px,1.55vw,20px);transition:background .15s,color .15s}
@@ -122,8 +122,8 @@ footer{font-size:12px;gap:16px}
 <article>
   <div class="copy">
     <div class="kicker" lang="en">CHRISTMAS GIFT · 2026</div>
-    <h1>크리스마스 선물</h1>
-    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 받으면 산타 카리나와 최산을 각각 무료로 받을 수 있어요.</p>
+    <h1>산타 펫</h1>
+    <p class="intro">바탕화면에 초대할 펫을 골라 보세요.<br>여기서 Token Pet을 받으면 두 가지 전신 산타 펫을 무료로 받을 수 있어요.</p>
     <p class="period">2026. 12. 25. ~ 2027. 1. 1. <span>한국 시간 기준</span></p>
     <label for="platform">사용하는 컴퓨터</label>
     <select id="platform">
@@ -134,7 +134,7 @@ footer{font-size:12px;gap:16px}
     </select>
     <div class="buttons">
       <button id="app" disabled>1. Token Pet 받기</button>
-      <button id="gift" disabled>2. 산타 카리나 받기</button>
+      <button id="gift" disabled>2. 산타 펫 1 받기</button>
     </div>
     <progress id="progress" hidden aria-label="파일 다운로드"></progress>
     <p id="status" role="status">이벤트 기간을 확인하고 있어요.</p>
@@ -156,21 +156,21 @@ footer{font-size:12px;gap:16px}
         </g>
       </defs>
     </svg>
-    <button id="santa-karina" class="choice" aria-pressed="true">
+    <button id="santa-pet-1" class="choice" aria-pressed="true">
       <span class="stage">
         <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
         <span class="pet" aria-hidden="true"></span>
       </span>
-      <span class="name">산타 카리나</span>
+      <span class="name">산타 펫 1</span>
       <small>레드 벨벳 드레스</small>
     </button>
-    <button id="choi-san" class="choice" aria-pressed="false">
+    <button id="santa-pet-2" class="choice" aria-pressed="false">
       <span class="stage">
         <svg class="stars" viewBox="0 0 230 400" aria-hidden="true"><use href="#snow"/></svg>
         <span class="pet" aria-hidden="true"></span>
       </span>
-      <span class="name">최산</span>
-      <small>BAD · 화이트 탱크톱</small>
+      <span class="name">산타 펫 2</span>
+      <small>화이트 탱크톱</small>
     </button>
     <button id="motion">Ⅱ 미리보기 일시정지</button>
   </div>
@@ -180,25 +180,25 @@ footer{font-size:12px;gap:16px}
   <ol>
     <li>Mac 또는 Windows에서 Token Pet을 실행하고, 받은 펫의 ZIP 파일의 압축을 풀어 주세요.</li>
     <li>화면의 펫을 우클릭하고 <b>펫 → 펫 추가…</b>를 선택하세요.</li>
-    <li>열린 폴더에 <b>santa-karina</b> 또는 <b>choi-san</b> 폴더를 통째로 넣고, 펫 메뉴를 다시 열어 추가한 펫을 선택하세요.</li>
+    <li>열린 폴더에 <b>santa-pet-1</b> 또는 <b>santa-pet-2</b> 폴더를 통째로 넣고, 펫 메뉴를 다시 열어 추가한 펫을 선택하세요.</li>
   </ol>
 </details>
 </main>
 <footer><span>비공식 팬 제작 펫입니다.</span><a href="/privacy.html">개인정보 처리방침</a></footer>
 <script>
 const API='https://token-pet-christmas-2026.ygyang0302.chatgpt.site';
-const key='santa-karina-2026';
+const key='santa-pet-2026';
 const app=document.querySelector('#app'), gift=document.querySelector('#gift');
 const platform=document.querySelector('#platform'), message=document.querySelector('#status');
 const progress=document.querySelector('#progress'), retry=document.querySelector('#retry');
 const motion=document.querySelector('#motion'), pets=document.querySelectorAll('.pet');
 const choices=document.querySelectorAll('.choice');
-let selected=document.querySelector('#santa-karina');
+let selected=document.querySelector('#santa-pet-1');
 function track(event){
   gtag('event',event,{pet_id:selected.id,platform:platform.value});
 }
 function readyText(){
-  return selected.id==='choi-san'?'이제 최산을 받을 수 있어요.':'이제 산타 카리나를 받을 수 있어요.';
+  return selected.id==='santa-pet-2'?'이제 산타 펫 2를 받을 수 있어요.':'이제 산타 펫 1을 받을 수 있어요.';
 }
 for(const choice of choices){
   choice.onclick=()=>{
@@ -265,7 +265,7 @@ async function download(isGift){
   progress.hidden=false;
   message.textContent='다운로드를 준비하고 있어요.';
   try{
-    const path=selected.id==='choi-san'?'/gift/choi-san':'/gift';
+    const path=selected.id==='santa-pet-2'?'/gift/2':'/gift';
     const res=await fetch(API+(isGift?path:'/app/'+platform.value),{
       cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket}:{},
       signal:AbortSignal.timeout(300000)
