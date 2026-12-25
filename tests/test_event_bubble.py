@@ -375,7 +375,7 @@ class Url(unittest.TestCase):
                          "모르는 값은 주소에 들어가지 않는다")
 
     def test_page_reads_the_same_mark(self):
-        self.assertTrue("get('from')==='app'" in PAGE, "이벤트 페이지가 from=app 을 읽어 받기 단계를 건너뛴다")
+        self.assertTrue("get('from')==='app'" in PAGE, "이벤트 페이지가 from=app 을 읽어 앱에서 온 방문을 구분한다")
 
 
 def _event_functions():
