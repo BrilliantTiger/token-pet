@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
-"""Builds docs/assets/sprites/: the pet art the site's 3D world draws.
+"""Builds the pet art the site's machine shows: docs/assets/sprites/, docs/assets/pets/ and docs/assets/faces/.
 
-The world shows the pets far larger than the app does, so it needs the 192 x 208 cells (not the
-96 x 104 ones in docs/assets/sheets/), and for a pet at rest something sharper still.  The full
-8 x 11 sheets of the bundled pets are 2-3 MB each, far too heavy for a web page, and the page
-plays six of the nine states.  This script writes, per pet:
+The machine shows a pet far larger than the app does, and as a solid thing: a cut-out picture pushed out by a height
+map and lit as the scene is (docs/assets/tm/pet.js).  One of its chapters plays the app's own animation on a screen,
+and the console of another has a round button with each pet's face.  This script writes, per pet:
 
-    <pet>.webp            8 columns x 6 rows of 192 x 208 cells  (1536 x 1248)
-                          row 0 idle · 1 waving · 2 jumping · 3 failed · 4 waiting · 5 running (to the right)
-    portraits/<pet>.webp  one 768 x 832 cell: the pet at rest, four times the cell size, standing exactly
-                          where the first idle frame has it, so the world can cross-fade between the two
+    sprites/<pet>.webp         8 columns x 6 rows of 192 x 208 cells  (1536 x 1248) — the app's cells, not the
+                               96 x 104 ones in docs/assets/sheets/; the full 8 x 11 sheets are 2-3 MB each
+                               row 0 idle · 1 waving · 2 jumping · 3 failed · 4 waiting · 5 running (to the right)
+    pets/<pet>-color.webp      the pet at rest, 768 x 832: four times the cell, standing exactly where the first
+                               idle frame has it
+    pets/<pet>-relief.webp     its surface, 384 x 416: red and green are the normal's x and y, blue is the height
+                               (1.0 is HMAX of the picture's height; pet.js pushes the picture out by the same number)
+    pets/<pet>-color-s.webp, pets/<pet>-relief-s.webp
+                               the same pair at 192 x 208, for a pet that is only ever seen small
+    faces/<pet>.webp           its head, 160 x 160
+
+and sprites/sprites.json: which row is which, and how many frames each pet has in it.  The page reads it, so a pet
+whose sheet has fewer frames in a row never shows an empty cell.
 
 Sources, all already in this repository — no new art is drawn:
 
     cat                          frames/<state>/NN.png (the app's built-in frame sequences)
     dog, fox, scorpion, elephant .claude_pet/pets/<pet>/spritesheet.webp (the bundled sheets)
-    portraits                    .claude_pet/pets/<pet>/preview.png (1024 x 1536 on a chroma-key ground);
-                                 the cat has no large original, so its portrait is its first idle frame enlarged
+    the pet at rest              .claude_pet/pets/<pet>/preview.png (1024 x 1536 on a chroma-key ground);
+                                 the cat has no large original, so it is its first idle frame enlarged
 
-Every cell keeps its colour under the transparent pixels (the nearest solid colour is spread
-outwards), so a GPU that filters the texture does not pull a dark fringe in at the pet's edge.
-The frame counts per row are written to docs/assets/sprites/sprites.json, which the page reads,
-so a pet whose sheet has fewer frames in a row never shows an empty cell.
+The height is not drawn either: the silhouette is blown up like a balloon (wide parts — head, body — rise more than
+thin ones — tail, legs), and thin dark lines of the picture are pressed in as shallow grooves, so an arm, a zip or a
+jaw reads as a form of its own.
 
-    python3 make_site_sprites.py            # rewrites docs/assets/sprites/
+Every picture keeps its colour under the transparent pixels (the nearest solid colour is spread outwards), so a GPU
+that filters the texture does not pull a dark fringe in at the pet's edge.
+
+    python3 make_site_sprites.py            # rewrites the three folders
 
 Needs Pillow with WebP support, NumPy and SciPy.
 """
@@ -34,9 +44,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
+from scipy import sparse
+from scipy.sparse.linalg import spsolve
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs" / "assets" / "sprites"
+PETS_OUT = ROOT / "docs" / "assets" / "pets"
+FACES_OUT = ROOT / "docs" / "assets" / "faces"
 CELL_W, CELL_H, COLS = 192, 208, 8
 # The rows the page plays, in the order they are written: (name on the page, the app's frame folder, row in the app's sheet).
 STATES = (("idle", "idle", 0), ("waving", "waving", 3), ("jumping", "jumping", 4), ("failed", "failed", 5),
@@ -44,6 +58,9 @@ STATES = (("idle", "idle", 0), ("waving", "waving", 3), ("jumping", "jumping", 4
 BUNDLED = ("dog", "fox", "scorpion", "elephant")
 QUALITY = 86
 PORTRAIT_K = 4
+HMAX = 0.27          # the relief's blue 1.0 is this fraction of the picture's height: pet.js holds the same number (uDepth)
+SMALL_W = CELL_W     # the small pair is one cell wide
+FACE = 160
 
 
 def _used(cell):
@@ -172,20 +189,99 @@ def _portrait(pet, first):
         cut = cut.resize((max(1, round(cut.width * scale)), max(1, round(cut.height * scale))), Image.LANCZOS)
         cell = Image.new("RGBA", (CELL_W * k, CELL_H * k), (0, 0, 0, 0))
         cell.alpha_composite(cut, (round((fx0 + fx1) / 2 * k - cut.width / 2), round(fy1 * k - cut.height)))
-    out = OUT / "portraits" / f"{pet}.webp"
-    _bleed(cell).save(out, "WEBP", quality=90, method=6, exact=True)
-    return out.stat().st_size
+    return _bleed(cell)
+
+
+def _inflate(mask):
+    """Blows a silhouette up like a balloon: the height u with -laplace(u) = 2 inside and 0 on the outline, then its
+    square root, so a strip of half-width w rises to w (in pixels) and a wide part rises more than a thin one."""
+    height, width = mask.shape
+    ys, xs = np.nonzero(mask)
+    n = len(ys)
+    if n == 0:
+        return np.zeros((height, width))
+    index = -np.ones((height, width), dtype=np.int64)
+    index[ys, xs] = np.arange(n)
+    rows, cols, vals = [np.arange(n)], [np.arange(n)], [np.full(n, 4.0)]
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        y2, x2 = ys + dy, xs + dx
+        inside = (y2 >= 0) & (y2 < height) & (x2 >= 0) & (x2 < width)
+        other = np.full(n, -1)
+        other[inside] = index[y2[inside], x2[inside]]
+        linked = other >= 0
+        rows.append(np.arange(n)[linked])
+        cols.append(other[linked])
+        vals.append(np.full(int(linked.sum()), -1.0))
+    system = sparse.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n))
+    u = spsolve(system.tocsc(), np.full(n, 2.0))
+    out = np.zeros((height, width))
+    out[ys, xs] = np.sqrt(np.maximum(u, 0))
+    return out
+
+
+def _relief(cell, groove=0.9, roundness=1.25):
+    """The two textures a lit relief needs, from a cut-out picture: (colour, relief).
+
+    colour: the picture with its colours carried out past the outline.  The outline's own pixels are mixed with whatever
+            the picture was cut from, so the colour is taken from three pixels further in.
+    relief: R, G = the surface normal's x, y (x right, y up); B = the height, 1.0 being HMAX of the picture's height."""
+    rgba = np.asarray(cell.convert("RGBA"))
+    alpha = rgba[..., 3].astype(np.float32) / 255
+    solid = ndi.binary_erosion(alpha > 0.9, iterations=3)
+    near = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    colour = Image.fromarray(np.dstack([rgba[..., :3][near[0], near[1]], rgba[..., 3]]), "RGBA")
+    rows = cell.height
+    scale = rows / 416                     # the numbers below were found on a picture 416 rows high
+    mask = ndi.binary_fill_holes(alpha > 0.5)
+    h = _inflate(mask) * roundness
+    luma = np.asarray(cell.convert("L")).astype(np.float32) / 255
+    k = max(3, int(round(7 * scale)) | 1)
+    line = np.clip(ndi.grey_closing(luma, size=(k, k)) - luma - 0.05, 0, 0.5) * mask     # a thin dark line of the picture
+    line = ndi.gaussian_filter(line, 1.0 * scale)
+    h = np.maximum(h - groove * 9.0 * scale * line, h * 0.55)                           # pressed in, by half the height at most
+    h = ndi.gaussian_filter(h, 1.3 * scale) * mask
+    gy, gx = np.gradient(h)                # slope, pixels per pixel (the picture's y runs down)
+    gx, gy = np.clip(gx, -3.5, 3.5), np.clip(gy, -3.5, 3.5)
+    length = np.sqrt(gx * gx + gy * gy + 1)
+    red = np.clip(-gx / length * 0.5 + 0.5, 0, 1)
+    green = np.clip(gy / length * 0.5 + 0.5, 0, 1)
+    blue = np.clip(h / rows / HMAX, 0, 1)
+    red[~mask], green[~mask], blue[~mask] = 0.5, 0.5, 0
+    relief = Image.fromarray((np.dstack([red, green, blue]) * 255 + 0.5).astype(np.uint8), "RGB")
+    return colour, relief
+
+
+def _write_pet(pet, cell):
+    """The lit relief's textures in both sizes and the face; the bytes written."""
+    colour, relief = _relief(cell)
+    small = (SMALL_W, round(SMALL_W * colour.height / colour.width))
+    written = 0
+    for name, picture, how in (
+            (f"{pet}-color.webp", colour, {"quality": 90, "exact": True, "alpha_quality": 100}),
+            (f"{pet}-relief.webp", relief.resize((relief.width // 2, relief.height // 2), Image.LANCZOS), {"lossless": True}),
+            (f"{pet}-color-s.webp", colour.resize(small, Image.LANCZOS), {"quality": 88, "exact": True, "alpha_quality": 100}),
+            (f"{pet}-relief-s.webp", relief.resize(small, Image.LANCZOS), {"lossless": True})):
+        picture.save(PETS_OUT / name, "WEBP", method=6, **how)
+        written += (PETS_OUT / name).stat().st_size
+    # the face: a square as wide as three quarters of the pet, from just above the top of its head
+    x0, y0, x1, _ = cell.getchannel("A").getbbox()
+    side = int((x1 - x0) * 0.74)
+    left, top = (x0 + x1) // 2 - side // 2, y0 - int(side * 0.04)
+    face = cell.crop((left, top, left + side, top + side)).resize((FACE, FACE), Image.LANCZOS)
+    face.save(FACES_OUT / f"{pet}.webp", "WEBP", quality=88, method=6)
+    return written + (FACES_OUT / f"{pet}.webp").stat().st_size
 
 
 def main():
-    (OUT / "portraits").mkdir(parents=True, exist_ok=True)
-    meta = {"cell": [CELL_W, CELL_H], "cols": COLS, "rows": [s for s, _, _ in STATES], "portrait": PORTRAIT_K, "pets": {}}
+    for folder in (OUT, PETS_OUT, FACES_OUT):
+        folder.mkdir(parents=True, exist_ok=True)
+    meta = {"cell": [CELL_W, CELL_H], "cols": COLS, "rows": [s for s, _, _ in STATES], "pets": {}}
     for pet in ("cat",) + BUNDLED:
         rows = _cat_rows() if pet == "cat" else _bundled_rows(pet)
         counts, size = _write(pet, rows)
-        big = _portrait(pet, rows[0][0])
+        relief = _write_pet(pet, _portrait(pet, rows[0][0]))
         meta["pets"][pet] = counts
-        print(f"{pet}: {counts} · sheet {size / 1024:.0f} KB · portrait {big / 1024:.0f} KB")
+        print(f"{pet}: {counts} · sheet {size / 1024:.0f} KB · relief and face {relief / 1024:.0f} KB")
     (OUT / "sprites.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return 0
 

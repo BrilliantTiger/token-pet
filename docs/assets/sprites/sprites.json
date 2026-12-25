@@ -12,7 +12,6 @@
     "waiting",
     "running"
   ],
-  "portrait": 4,
   "pets": {
     "cat": {
       "idle": 6,

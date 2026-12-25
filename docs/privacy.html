@@ -44,39 +44,42 @@
     </title>
     <meta name="description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
     <meta name="robots" content="index,follow">
-    <meta name="theme-color" content="#050606">
+    <meta name="theme-color" content="#f3e7cf">
     <link rel="canonical" href="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Token Pet">
     <meta property="og:url" content="https://token-pet.brillianttiger.io/privacy.html">
     <meta property="og:title" content="Privacy — Token Pet">
     <meta property="og:description" content="What the Token Pet website measures, the cookies it sets, what it deliberately leaves off, and how the desktop app differs.">
-    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-space.jpg">
+    <meta property="og:image" content="https://token-pet.brillianttiger.io/assets/social-preview-machine.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Token Pet: a small cat on a plinth inside three glowing usage rings, beside the words Good code. Great company. For Claude Code, Codex and Gemini.">
+    <meta property="og:image:alt" content="Token Pet: a cream toy machine with a small cat in its showcase under the sign Good code. Great company., beside a line about watching your Claude Code, Codex and Gemini limits.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.2/opsz.css" crossorigin>
     <style>
-      /* The same room as the home page: its dark, its ink, its one accent. This page is words to be read, so it is a plain column. */
+      /* The home page's machine, in words only: its cream, its ink, its yellow. This page is words to be read, so it is one sheet of the
+         paper the machine prints its release notes on, under a sign like the ones on its cabinets. */
       :root {
         --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-        --disp:"Bricolage Grotesque Variable","Bricolage Grotesque",var(--sans);
         --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-        --bg:#050606;
-        --panel:#0b0d0d;
-        --ink:#f2f4ee;
-        --dim:#b7bcb5;
-        --mute:#8d938d;
-        --line:rgba(242,244,238,.17);
-        --line2:rgba(242,244,238,.08);
-        --mint:#3df2ae;
-        color-scheme:dark
+        --bg:#f3e7cf;
+        --paper:#fffdf6;
+        --cream:#f6f0e4;
+        --ink:#221f1b;
+        --dim:rgb(34 31 27 / .8);
+        --mute:rgb(34 31 27 / .66);
+        --line:rgb(34 31 27 / .16);
+        --line2:rgb(34 31 27 / .09);
+        --sun:#ffc93c;
+        color-scheme:light
+      }
+      :lang(ja) {
+        --sans:"Pretendard JP Variable","Pretendard Variable","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif
       }
       * {
         box-sizing:border-box
@@ -86,11 +89,9 @@
         background:var(--bg);
         color:var(--ink);
         -webkit-text-size-adjust:100%;
-        text-size-adjust:100%;
-        scrollbar-color:#2c302e var(--bg)
+        text-size-adjust:100%
       }
       body {
-        position:relative;
         margin:0;
         overflow-x:hidden;
         font:400 15.5px/1.75 var(--sans);
@@ -104,34 +105,13 @@
         line-break:strict
       }
       ::selection {
-        background:var(--mint);
-        color:#050606
+        background:var(--sun);
+        color:var(--ink)
       }
       :focus-visible {
-        outline:2px solid var(--mint);
+        outline:2px solid #1b63ff;
         outline-offset:3px;
-        border-radius:2px
-      }
-      /* the three gauges of the home page, coming in at the corner of a wide window, clear of the words: example values, not the reader's */
-      .rings {
-        position:absolute;
-        z-index:-1;
-        top:-210px;
-        right:-360px;
-        width:640px;
-        height:640px;
-        pointer-events:none
-      }
-      .rings circle {
-        fill:none;
-        stroke:var(--line2);
-        stroke-width:1.5
-      }
-      .rings .lit {
-        stroke:var(--mint);
-        stroke-width:2.5;
-        stroke-linecap:round;
-        opacity:.5
+        border-radius:6px
       }
       .wrap {
         width:100%;
@@ -139,34 +119,28 @@
         margin:0 auto;
         padding-inline:24px
       }
-      header.bar {
-        border-bottom:1px solid var(--line2)
-      }
       .bar-inner {
         display:flex;
         align-items:center;
         justify-content:space-between;
         gap:16px;
-        padding-block:16px
+        padding-block:max(12px, env(safe-area-inset-top)) 12px
       }
       .brand {
         display:inline-flex;
         align-items:center;
-        gap:10px;
-        font:700 19px/1 var(--disp);
+        gap:8px;
+        font:800 17px/1 var(--sans);
         letter-spacing:-.02em;
         color:var(--ink);
         text-decoration:none;
         white-space:nowrap
       }
       .brand i {
-        width:15px;
-        height:15px;
+        width:13px;
+        height:13px;
         border-radius:50%;
-        border:2.5px solid var(--line);
-        border-top-color:var(--mint);
-        border-right-color:var(--mint);
-        rotate:-45deg
+        background:var(--ink)
       }
       .langsel {
         position:relative;
@@ -175,12 +149,12 @@
       .langsel::after {
         content:"";
         position:absolute;
-        right:11px;
+        right:13px;
         top:50%;
         width:6px;
         height:6px;
-        border:solid var(--dim);
-        border-width:0 1.5px 1.5px 0;
+        border:solid var(--ink);
+        border-width:0 2px 2px 0;
         translate:0 -70%;
         rotate:45deg;
         pointer-events:none
@@ -188,40 +162,45 @@
       .langsel select {
         appearance:none;
         -webkit-appearance:none;
-        height:36px;
-        padding:0 28px 0 11px;
-        border:1px solid var(--line);
-        border-radius:3px;
-        background:rgba(5,6,6,.5);
-        font:500 12px/1 var(--mono);
+        height:34px;
+        padding:0 30px 0 14px;
+        border:0;
+        border-radius:99px;
+        background:rgb(34 31 27 / .1);
+        font:700 12.5px/1 var(--sans);
         color:var(--ink);
         cursor:pointer
       }
-      .langsel select option {
-        background:#111;
-        color:#eee
+      /* the sheet */
+      main.wrap {
+        width:calc(100% - 24px);
+        margin-block:6px 36px;
+        padding:12px clamp(14px, 4.6vw, 40px) 40px;
+        border-radius:26px;
+        background:var(--paper);
+        box-shadow:0 2px 0 rgb(34 31 27 / .05), 0 22px 44px rgb(122 84 18 / .13)
       }
-      main {
-        padding-block:64px 80px
-      }
+      /* the sign */
       h1 {
-        margin:0 0 14px;
-        font:800 clamp(44px,9vw,76px)/.98 var(--disp);
+        margin:0 calc(clamp(14px, 4.6vw, 40px) * -1 + 12px) 22px;
+        padding:.52em .56em .56em;
+        border-radius:16px;
+        background:var(--ink);
+        color:var(--cream);
+        font:900 clamp(40px,9vw,68px)/1 var(--sans);
         letter-spacing:-.045em
       }
       .updated {
-        margin:0 0 44px;
-        font:500 11.5px/1.4 var(--mono);
-        letter-spacing:.07em;
-        text-transform:uppercase;
+        margin:0 0 30px;
+        font:700 12.5px/1.4 var(--sans);
         color:var(--mute)
       }
       h2 {
-        margin:52px 0 12px;
-        padding-top:22px;
-        border-top:1px solid var(--line);
-        font:700 24px/1.2 var(--disp);
-        letter-spacing:-.025em
+        margin:44px 0 10px;
+        padding-top:24px;
+        border-top:2px solid var(--line2);
+        font:800 23px/1.25 var(--sans);
+        letter-spacing:-.03em
       }
       p {
         margin:0 0 14px;
@@ -229,17 +208,18 @@
       }
       p strong {
         color:var(--ink);
-        font-weight:600
+        font-weight:700
       }
       a {
         color:var(--ink);
-        text-decoration-color:var(--line);
+        font-weight:600;
+        text-decoration-color:var(--sun);
+        text-decoration-thickness:2px;
         text-underline-offset:3px;
-        transition:color .2s,text-decoration-color .2s
+        transition:text-decoration-color .2s
       }
       a:hover {
-        color:var(--mint);
-        text-decoration-color:var(--mint)
+        text-decoration-color:var(--ink)
       }
       ul {
         margin:0 0 14px;
@@ -253,11 +233,11 @@
         color:var(--mute)
       }
       code {
-        font:500 .9em var(--mono);
+        font:600 .88em var(--mono);
         color:var(--ink);
-        background:var(--line2);
-        border-radius:3px;
-        padding:1px 5px
+        background:#f1dfa0;
+        border-radius:6px;
+        padding:1px 6px
       }
       .table-scroll {
         overflow-x:auto;
@@ -273,61 +253,60 @@
       th, td {
         text-align:left;
         padding:11px 12px 11px 0;
-        border-bottom:1px solid var(--line2);
+        border-bottom:2px solid var(--line2);
         vertical-align:top
       }
       thead th {
         border-bottom-color:var(--line);
-        font:500 11.5px/1.4 var(--mono);
-        letter-spacing:.07em;
-        text-transform:uppercase;
+        font:800 12.5px/1.4 var(--sans);
         color:var(--mute);
         white-space:nowrap
       }
       tbody th {
-        font-weight:400;
+        font-weight:700;
         white-space:nowrap
       }
       td {
         color:var(--dim)
       }
+      /* the one control of the page, on the machine's cream with its two buttons */
       .opt-box {
         margin:20px 0 12px;
-        padding:18px 20px 20px;
-        background:var(--panel);
-        border:1px solid var(--line);
-        border-radius:4px
+        padding:18px 20px 22px;
+        background:var(--cream);
+        border-radius:18px
       }
       .opt-box p {
         margin:0 0 14px
       }
       .opt-state {
         color:var(--ink);
-        font-weight:600
+        font-weight:800
       }
       .opt-box button {
-        height:40px;
-        padding:0 16px;
-        margin-right:8px;
-        border:1px solid var(--line);
-        border-radius:3px;
-        background:transparent;
+        height:42px;
+        padding:0 20px;
+        margin:0 8px 6px 0;
+        border:0;
+        border-radius:99px;
+        background:#e6dbc5;
+        box-shadow:0 3px 0 #cdbf9f;
         color:var(--ink);
-        font:600 13.5px/1 var(--sans);
+        font:800 14px/1 var(--sans);
         cursor:pointer;
-        transition:background .2s,color .2s,border-color .2s
+        transition:translate .12s, box-shadow .12s
       }
-      .opt-box button:hover {
-        border-color:var(--ink)
+      .opt-box button:active {
+        translate:0 2px;
+        box-shadow:0 1px 0 #cdbf9f
       }
       .opt-box button.on {
         background:var(--ink);
-        border-color:var(--ink);
-        color:#050606
+        box-shadow:0 3px 0 #000;
+        color:#fff
       }
       footer.foot {
-        border-top:1px solid var(--line2);
-        padding-block:26px 44px;
+        padding-block:0 max(44px, env(safe-area-inset-bottom));
         color:var(--mute);
         font-size:12.5px;
         line-height:1.6
@@ -335,17 +314,7 @@
       footer.foot a {
         display:inline-block;
         margin:0 18px 12px 0;
-        font:600 13.5px/1.3 var(--sans)
-      }
-      @media (max-width:1239px) {
-        .rings {
-          display:none
-        }
-      }
-      @media (max-width:760px) {
-        main {
-          padding-block:44px 64px
-        }
+        font:700 13.5px/1.3 var(--sans)
       }
       @media (prefers-reduced-motion:reduce) {
         * {
@@ -355,12 +324,6 @@
     </style>
   </head>
   <body>
-    <svg class="rings" viewBox="-320 -320 640 640" aria-hidden="true" focusable="false">
-      <circle r="210"/><circle r="252"/><circle r="294"/>
-      <circle class="lit" r="210" pathLength="100" stroke-dasharray="42 100" transform="rotate(104)"/>
-      <circle class="lit" r="252" pathLength="100" stroke-dasharray="17 100" transform="rotate(150)"/>
-      <circle class="lit" r="294" pathLength="100" stroke-dasharray="12 100" transform="rotate(160)"/>
-    </svg>
     <header class="bar">
       <div class="wrap bar-inner">
         <a class="brand" href="./"><i aria-hidden="true"></i>Token Pet</a>

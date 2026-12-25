@@ -8,8 +8,10 @@ was then redrawn around a 3D desk, and the image became a picture of that first 
 whole room with a monitor and a cat that walks it, the picture was taken again:
 ``social-preview-room.jpg``.  That room was then put away for a new one — a dark studio where the
 headline stands on the floor and the pet stands on a plinth inside its three usage rings — and the
-picture with it: ``social-preview-space.jpg``.  The file name changes each time: sharing caches (X, Slack, Facebook …) keep an image per URL, so a new image under an
-old URL would keep showing the old picture.
+picture with it: ``social-preview-space.jpg``.  The studio in turn gave way to a toy machine, a tower of
+cabinets with the pet in its showcase, and the picture is of that: ``social-preview-machine.jpg``.  The
+file name changes each time: sharing caches (X, Slack, Facebook …) keep an image per URL, so a new
+image under an old URL would keep showing the old picture.
 
 What these hold:
 
@@ -33,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SITE = "https://token-pet.brillianttiger.io/"
 OLD_FILES = ("social-preview-20260913.png", "social-preview-token-pet.png", "social-preview-desk.jpg",
-             "social-preview-room.jpg")
+             "social-preview-room.jpg", "social-preview-space.jpg")
 
 
 def _html():

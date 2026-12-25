@@ -3,22 +3,22 @@
 Lists that are each written in two places, where only a reader could notice when they parted:
 
 * The page's words are four tables (en, ko, ja, es).  A line added to one and forgotten in another shows as its bare key
-  (``say.touch``) in that language only — the ones the team reads least.
-* The page starts the room (``docs/assets/space.js``) and then tells it what to do by name (``stage.go("download")``).
-  The room in turn asks the page (``host.lang()``, ``host.onChapter(...)``) and hands each chapter's doings to
-  ``docs/assets/space/acts.js`` (``acts.enter(i)``), which reaches back into the room (``X.pin(...)``).  A name that is
-  no longer there throws on the first frame it is used: the room stops, or the page falls back to its flat form, and
-  nothing says why.
+  (``prov.last``) in that language only — the ones the team reads least.
+* The page starts the machine (``docs/assets/tm/main.js``) and then tells it what to do by name (``stage.go("download")``).
+  The machine in turn asks the page (``host.t``, ``host.onChapter(...)``).  It is built by ``docs/assets/tm/parts.js``, which
+  it then reaches into (``M.layout(...)``, ``M.cards``) and which asks it for what it was handed (``env.t(...)``,
+  ``env.el(...)``).  A name that is no longer there throws on the first frame it is used: the machine stops, or the page
+  falls back to its plain form, and nothing says why.
 
 What these hold:
 
 * the four tables hold the same keys, and a key is a list of lines in all of them or in none (``t()`` answers a list with
   the key itself);
-* every key the markup (``data-i18n``, ``data-i18n-attr``), the page's script or the room's modules (``t("...")``,
-  ``L("...")``) ask for is in the tables; a key a script completes (``"lines." + chapter``) has at least one that starts so;
-* every name the page calls on the room is in what the room hands back; every name the room calls on the chapters'
-  doings is one of them; every name the modules ask the page for is in what the page hands over; every name the
-  chapters' doings reach for in the room is offered to them.
+* every key the markup (``data-i18n``, ``data-i18n-attr``), the page's script or the machine's modules (``t("...")``)
+  ask for is in the tables; a key a script completes (``"faq.q" + i``) has at least one that starts so;
+* every name the page calls on the machine is in what the machine hands back; every name the modules ask the page for is
+  in what the page hands over; every name the machine reaches for in its parts is one the parts give it; every name the
+  parts ask of the machine is one it hands them.
 
 Stdlib only.
 """
@@ -29,9 +29,9 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 HTML = (DOCS / "index.html").read_text(encoding="utf-8")
-SPACE = (DOCS / "assets" / "space.js").read_text(encoding="utf-8")
-ACTS = (DOCS / "assets" / "space" / "acts.js").read_text(encoding="utf-8")
-MODULES = [DOCS / "assets" / "space.js", *sorted((DOCS / "assets" / "space").glob("*.js"))]
+MAIN = (DOCS / "assets" / "tm" / "main.js").read_text(encoding="utf-8")
+PARTS = (DOCS / "assets" / "tm" / "parts.js").read_text(encoding="utf-8")
+MODULES = sorted((DOCS / "assets" / "tm").glob("*.js"))
 LANGS = ("en", "ko", "ja", "es")
 ASKED = re.compile(r"""\b(?:t|L)\((["'])([a-z][\w.-]*)\1\s*(\+?)""")
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
@@ -73,7 +73,7 @@ def _entries(text, opener):
 
 
 def _asked(html):
-    """Keys the page and the room's modules ask the tables for: whole ones, and beginnings a script completes."""
+    """Keys the page and the machine's modules ask the tables for: whole ones, and beginnings a script completes."""
     markup = SCRIPT.sub("", html)
     whole = set(re.findall(r'\bdata-i18n="([^"]+)"', markup))
     for pairs in re.findall(r'\bdata-i18n-attr="([^"]+)"', markup):
@@ -91,13 +91,9 @@ class Hooks(unittest.TestCase):
         self.assertGreaterEqual(len(offered), least, f"{what}: nothing offered found, the pattern no longer reads the script")
         self.assertEqual(sorted(asked - offered), [], what)
 
-    def test_everything_the_page_tells_the_room_is_something_the_room_does(self):
+    def test_everything_the_page_tells_the_machine_is_something_the_machine_does(self):
         told = set(re.findall(r"\bstage\.(\w+)\(", HTML))
-        self._held(told, _entries(SPACE, "return {go,"), 4, "the page calls these on the room, which hands back no such thing")
-
-    def test_everything_the_room_hands_to_a_chapter_is_something_the_chapters_do(self):
-        told = set(re.findall(r"\bacts\.(\w+)\(", SPACE))
-        self._held(told, _entries(ACTS, "const api = {"), 8, "the room calls these on the chapters' doings, which have no such thing")
+        self._held(told, _entries(MAIN, "return {go,"), 4, "the page calls these on the machine, which hands back no such thing")
 
     def test_everything_the_modules_ask_the_page_for_is_handed_over(self):
         asked = set()
@@ -106,11 +102,16 @@ class Hooks(unittest.TestCase):
             asked |= set(re.findall(r"\bhost\.(\w+)", text))
             for names in re.findall(r"const \{([^}]*)\} = host\b", text):
                 asked |= {name.strip() for name in names.split(",") if name.strip()}
-        self._held(asked, _entries(HTML, "const host = {"), 12, "the room asks the page for these, and the page hands over no such thing")
+        self._held(asked, _entries(HTML, "const host = {"), 10, "the machine asks the page for these, and the page hands over no such thing")
 
-    def test_everything_a_chapter_reaches_for_in_the_room_is_offered(self):
-        asked = set(re.findall(r"\bX\.(\w+)", ACTS))
-        self._held(asked, _entries(SPACE, "const X = {"), 6, "the chapters' doings reach for these in the room, which offers no such thing")
+    def test_everything_the_machine_reaches_for_in_its_parts_is_given(self):
+        asked = set(re.findall(r"\bM\.(\w+)", MAIN))
+        given = _entries(PARTS, "const M = {") | set(re.findall(r"\bM\.(\w+) = ", PARTS))
+        self._held(asked, given, 8, "the machine reaches for these in what its parts build, and the parts give no such thing")
+
+    def test_everything_the_parts_ask_of_the_machine_is_handed_to_them(self):
+        asked = set(re.findall(r"\benv\.(\w+)", PARTS))
+        self._held(asked, _entries(MAIN, "buildMachine(stage, {"), 6, "the parts ask the machine for these, and it hands them no such thing")
 
 
 class Words(unittest.TestCase):
@@ -141,10 +142,14 @@ class Words(unittest.TestCase):
             self.assertTrue(any(key.startswith(start) for key in keys), f'no key starts with "{start}"')
 
     def test_no_words_are_carried_that_nothing_asks_for(self):
+        """The tables themselves are left out of the search: a key is not asked for by being written down."""
+        tables_from = HTML.index("const I18N = ")
+        _, tables_to = json.JSONDecoder().raw_decode(HTML, tables_from + len("const I18N = "))
+        page = HTML[:tables_from] + HTML[tables_to:]
         keys = set(_words(HTML)["en"])
         whole, begun = _asked(HTML)
         named = set()                                       # a key a script holds in a list or a table and asks for later
-        for text in [HTML, *(m.read_text(encoding="utf-8") for m in MODULES)]:
+        for text in [page, *(m.read_text(encoding="utf-8") for m in MODULES)]:
             named |= set(re.findall(r"""["']([a-z][\w-]*\.[\w.-]+)["']""", text))
         idle = sorted(key for key in keys - whole - named if not any(key.startswith(start) for start in begun))
         self.assertEqual(idle, [], "in the tables, and neither the markup nor a script names them")
