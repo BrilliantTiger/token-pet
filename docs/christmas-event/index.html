@@ -6,7 +6,9 @@
 <script>
   // Read attribution once, before loading the tag or any other resources.
   const entry=new URLSearchParams(location.search);
-  const fromApp=entry.get('from')==='app';
+  // Only the address is cleaned. That the app opened this visit stays on the history entry, so the
+  // page is the same once the parameter is gone: on arrival, after a reload and on coming back.
+  const fromApp=entry.get('from')==='app'||history.state?.fromApp===true;
   const campaign={from_app:fromApp};
   for(const [key,field] of Object.entries({
     utm_source:'campaign_source',utm_medium:'campaign_medium',utm_campaign:'campaign_name',
@@ -16,7 +18,7 @@
     if(value)campaign[field]=value.slice(0,100);
   }
   if(entry.get('ga_debug')==='1')campaign.debug_mode=true;
-  if(location.search)history.replaceState(history.state,'',location.pathname+location.hash);
+  if(location.search)history.replaceState(fromApp?{...history.state,fromApp:true}:history.state,'',location.pathname+location.hash);
 </script>
 <!-- Google tag (gtag.js) -->
     <!-- Required: analytics_storage is granted on every page. Counting a visit
@@ -276,7 +278,7 @@ function track(event){
   gtag('event',event,{pet_id:selected.id,pet:selected.id,platform:platform.value});
 }
 function giftText(){
-  return (fromApp&&ticket?'':'2. ')+selected.querySelector('.name').textContent+' 받기';
+  return (fromApp?'':'2. ')+selected.querySelector('.name').textContent+' 받기';
 }
 function readyText(){
   return selected.id==='santa-pet-2'?'이제 산타남 펫을 받을 수 있어요.':'이제 산타녀 펫을 받을 수 있어요.';
@@ -288,7 +290,7 @@ for(const choice of choices){
     selected=choice;
     selected.setAttribute('aria-pressed','true');
     gift.textContent=giftText();
-    if(ticket&&phase==='open')message.textContent=readyText();
+    if((ticket||fromApp)&&phase==='open')message.textContent=readyText();
     track('event_pet_select');
   };
 }
@@ -313,17 +315,22 @@ function setTicket(value){
   ticket=value;
   try {if(ticket) sessionStorage.setItem(key,ticket); else sessionStorage.removeItem(key)} catch {}
 }
-const intro=document.querySelector('.intro'), originalIntro=intro.textContent;
+// A visit the app opened (the mark is read in the head, before the address is cleaned) is from someone
+// who already has Token Pet: the Token Pet step is out of the way and the gift button works by itself.
+// "Token Pet과 함께 받기" is the way out of that mode: the mark comes off before the page opens again.
+if(fromApp){
+  document.documentElement.classList.add('from-app');
+  document.querySelector('.intro').textContent='두 가지 전신 펫을 모두 무료로 받을 수 있어요. 원하는 펫과 컴퓨터를 선택해 주세요.';
+  gift.textContent=giftText();
+  const newcomer=document.querySelector('.newcomer');
+  newcomer.hidden=false;
+  newcomer.querySelector('a').onclick=()=>history.replaceState(null,'',location.href);
+}
 function paint(){
-  // Attribution isn't a pass. The gift endpoint validates the ticket for every request.
-  const direct=fromApp&&!!ticket;
-  document.documentElement.classList.toggle('from-app',direct);
-  document.querySelector('.newcomer').hidden=!direct;
-  intro.textContent=direct?'두 가지 전신 펫을 모두 무료로 받을 수 있어요. 원하는 펫과 컴퓨터를 선택해 주세요.':originalIntro;
   gift.textContent=giftText();
   app.parentElement.classList.toggle('unlocked',!!ticket);
   app.disabled=busy||phase!=='open';
-  gift.disabled=app.disabled||!ticket;
+  gift.disabled=app.disabled||!(ticket||fromApp);
   platform.disabled=busy;
   for(const choice of choices)choice.disabled=busy;
   retry.hidden=phase!=='offline'||busy;
@@ -347,25 +354,42 @@ async function check(){
     message.textContent={
       before:'12월 25일 0시부터 다운로드할 수 있어요.',
       ended:'이벤트가 종료되었습니다. 함께해 주셔서 감사합니다.',
-      open:ticket?readyText():'Token Pet을 먼저 받아 주세요.',
+      open:ticket||fromApp?readyText():'Token Pet을 먼저 받아 주세요.',
       offline:'이벤트 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
     }[phase];
     paint();
   }
 }
+async function pass(){
+  // An app visit has no Token Pet download to bring a pass, so it takes one from the head of that
+  // response and stops there: the file itself is not downloaded.
+  const pre=await fetch(API+'/app/'+platform.value,{cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const value=pre.ok?pre.headers.get('X-Event-Ticket'):'';
+  try {await pre.body.cancel()} catch {}
+  if(!value)throw Error();
+  setTicket(value);
+}
 async function download(isGift){
-  if(busy||phase!=='open'||(isGift&&!ticket))return;
+  if(busy||phase!=='open'||(isGift&&!ticket&&!fromApp))return;
   busy=true;
   paint();
   progress.removeAttribute('value');
   progress.hidden=false;
   message.textContent='다운로드를 준비하고 있어요.';
   try{
+    const fresh=isGift&&!ticket;
+    if(fresh)await pass();
     const path=selected.id==='santa-pet-2'?'/gift/2':'/gift';
-    const res=await fetch(API+(isGift?path:'/app/'+platform.value),{
+    const ask=()=>fetch(API+(isGift?path:'/app/'+platform.value),{
       cache:'no-store',headers:isGift?{'X-Event-Ticket':ticket,'X-Event-Platform':platform.value}:{},
       signal:AbortSignal.timeout(300000)
     });
+    let res=await ask();
+    // A pass kept in this tab runs out after a day: an app visit takes a new one and asks once more.
+    if(isGift&&fromApp&&!fresh&&res.status===403){
+      await pass();
+      res=await ask();
+    }
     if(isGift&&[401,403,410].includes(res.status))setTicket('');
     if(!res.ok||!res.body)throw Error();
     const total=Number(res.headers.get('Content-Length'));
@@ -395,7 +419,7 @@ async function download(isGift){
     track(isGift?'event_pet_download':'event_app_download');
   }catch{
     track('event_download_error');
-    message.textContent=isGift&&!ticket?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
+    message.textContent=isGift&&!ticket&&!fromApp?'Token Pet을 다시 받아 주세요.':'다운로드하지 못했어요. 다시 시도해 주세요.';
   }finally{
     busy=false;
     progress.hidden=true;
