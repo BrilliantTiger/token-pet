@@ -135,6 +135,38 @@ class Workflow(unittest.TestCase):
             self.assertIn(test, guard)
         self.assertLess(last.index('rm -rf "$SUITE_BOX"'), last.index("git clean -ffdx"))
 
+    def test_macos_bundle_home_and_temp_are_on_the_startup_disk(self):
+        """번들 확인(환경, CLI 설치·서명)의 홈·임시 폴더도 스위트와 같은 까닭으로 시동 디스크다.
+
+        러너가 외장 볼륨에 있으면 RUNNER_TEMP 아래는 /Volumes/… 다. 앱은 홈이 /Volumes 아래면 다르게 움직이고,
+        러너가 거기에 새로 생긴 실행 파일을 실행하면 Gatekeeper 가 검사한다 — 스위트는 그렇게 멈췄다(TOK-144).
+        """
+        job = self.jobs["macos-bundle"]
+        box = re.search(r"^      BUNDLE_BOX: (.+)$", job, re.M)
+        self.assertTrue(box, "macos-bundle 잡의 env 에 BUNDLE_BOX 가 있다")
+        self.assertEqual(box.group(1),
+                         "/private/tmp/token-pet-bundle-${{ github.run_id }}-${{ github.run_attempt }}",
+                         "시동 디스크의 자리이고, 실행·회차마다 다르며, 스위트의 폴더와 이름이 겹치지 않는다")
+        checks = [line for line in job.splitlines()
+                  if "ci/bundle_cli_env_check.py" in line or "ci/cli_signature_e2e.py" in line]
+        self.assertEqual(len(checks), 2, "번들 확인은 둘이다")
+        for line in checks:
+            self.assertIn('HOME="$BUNDLE_BOX/home" TMPDIR="$BUNDLE_BOX/tmp" python3 ', line)
+        # 홈·임시 폴더가 다시 러너의 자리를 따라가지 않는다. (실기기 잡에 넘기는 zip 은 RUNNER_TEMP 에 둔다 — 그건 된다.)
+        for line in job.splitlines():
+            if "HOME=" in line or "TMPDIR=" in line:
+                self.assertNotIn("RUNNER_TEMP", line)
+        first = job[job.index("- name: Bundle hands a clean environment to the CLIs"):]
+        self.assertIn('mkdir -m 700 "$BUNDLE_BOX" "$BUNDLE_BOX/home" "$BUNDLE_BOX/tmp"', first)
+        self.assertNotIn("mkdir -p", job, "이미 있는 이름이면 멈춰야 한다 — 남의 폴더일 수 있다")
+        last = job[job.index("- name: Remove what this job left behind"):]
+        self.assertIn("if: always()", last)
+        self.assertIn('rm -rf "$BUNDLE_BOX"', last)
+        guard = last[:last.index('rm -rf "$BUNDLE_BOX"')]
+        for test in ('[ -d "$BUNDLE_BOX" ]', '[ ! -L "$BUNDLE_BOX" ]', '[ -O "$BUNDLE_BOX" ]'):
+            self.assertIn(test, guard)
+        self.assertLess(last.index('rm -rf "$BUNDLE_BOX"'), last.index("git clean -ffdx"))
+
     def test_windows_checks_after_every_test_step(self):
         job = self.jobs["windows"]
         self.assertGreater(job.index("ci/temp_leftover_check.py"), job.rindex("unittest discover"))

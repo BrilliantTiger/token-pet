@@ -76,6 +76,9 @@ jobs:
       # RUNNER_TEMP 아래에 두지 않는다(TOK-144): 러너가 외장 볼륨에 있으면 그 아래가 /Volumes/… 인데, 앱은 /Volumes 를
       # 보호 폴더로 다루고(test_token_recovery 가 실패한다) 업데이트 도우미의 시험은 거기서 끝나지 않는다
       # (test_updater_adversarial 이 시간 초과된다). 2026-12-22 에 러너를 옮긴 뒤 main 이 그렇게 열두 건 실패했다.
+      # 끝나지 않는 까닭은 Gatekeeper 다: 시험용 가짜 번들의 파이썬은 인터프리터의 하드링크인데, 임시 폴더가 다른
+      # 볼륨이면 복사본이 되고, 러너가 그 복사본을 실행하면 macOS 가 번들을 검사해 화면에 확인 창을 띄우고 답을
+      # 기다린다(ci/SELF_HOSTED_RUNNERS.md). 앱의 결함이 아니다 — 배포하는 번들은 서명·공증돼 있다.
       # 그래서 사용자의 홈·임시 폴더처럼 시동 디스크에 둔다. 이름은 실행 번호로 정해지고, 이미 있으면 mkdir 가
       # 실패한다(-p 를 쓰지 않는다). 마지막 단계가 지운다.
       - name: Run full suite
@@ -244,6 +247,9 @@ jobs:
     concurrency:
       group: macos-bundle-${{github.ref}}
       cancel-in-progress: false
+    env:
+      # 번들 확인의 홈·임시 폴더. 스위트(SUITE_BOX)와 같은 까닭으로 시동 디스크다 — 아래 단계의 주석.
+      BUNDLE_BOX: /private/tmp/token-pet-bundle-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -258,14 +264,18 @@ jobs:
         run: tail -60 /tmp/py2app.log || true
       # 번들 자신에게 "CLI 에 넘기는 환경"을 묻는다: SSL_CERT_FILE·SSL_CERT_DIR 이 남지 않고,
       # 그 환경으로 curl https://www.google.com 이 성공해야 한다 — 로그인 창 스크립트 안에서도.
+      # 홈·임시 폴더는 RUNNER_TEMP 아래에 두지 않는다 — 스위트와 같다(TOK-144): 러너가 외장 볼륨에 있으면 그 아래가
+      # /Volumes/… 이고, 앱은 홈이 /Volumes 아래면 다르게 움직이며(보호 폴더), 거기에 새로 생긴 실행 파일은 러너가
+      # 실행할 때 Gatekeeper 가 검사한다. 사용자의 홈·임시 폴더처럼 시동 디스크에 둔다. 이미 있는 이름이면 mkdir 가
+      # 실패한다(-p 를 쓰지 않는다). 마지막 단계가 지운다.
       - name: Bundle hands a clean environment to the CLIs
         run: |
-          mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp"
-          HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp" python3 ci/bundle_cli_env_check.py dist/ClaudePet.app/Contents/MacOS/ClaudePet
+          mkdir -m 700 "$BUNDLE_BOX" "$BUNDLE_BOX/home" "$BUNDLE_BOX/tmp"
+          HOME="$BUNDLE_BOX/home" TMPDIR="$BUNDLE_BOX/tmp" python3 ci/bundle_cli_env_check.py dist/ClaudePet.app/Contents/MacOS/ClaudePet
       # 번들 자신이 세 CLI 의 실제 공식 배포를 받아 서명 확인까지 통과하는가(TOK-122). 번들의 파이썬은 기본 인코딩이
       # US-ASCII 라, 소스로는 되던 확인이 배포된 앱에서만 죽었다. 받은 것은 임시 폴더에만 두고 지운다.
       - name: Bundle installs the vendors' real CLIs (signature check)
-        run: HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp" python3 ci/cli_signature_e2e.py dist/ClaudePet.app/Contents/MacOS/ClaudePet
+        run: HOME="$BUNDLE_BOX/home" TMPDIR="$BUNDLE_BOX/tmp" python3 ci/cli_signature_e2e.py dist/ClaudePet.app/Contents/MacOS/ClaudePet
       # 실기기 job 이 소스가 아니라 이 앱으로 "누르면 그 세션으로"를 확인한다(TOK-127). 링크·실행 권한은 ditto 가 지킨다.
       - name: Pack the bundle for the real-machine job
         run: ditto -c -k --keepParent dist/ClaudePet.app "$RUNNER_TEMP/tp-built-app.zip"
@@ -276,10 +286,14 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
-      # release.sh 는 py2app 로그를 작업 폴더 밖(/tmp)에 쓴다 — 함께 지운다.
+      # release.sh 는 py2app 로그를 작업 폴더 밖(/tmp)에 쓴다 — 함께 지운다. 번들 확인의 폴더도 작업 폴더 밖이라
+      # 훅이 보지 않는다 — 여기서 지운다. 우리가 만든 폴더일 때만이다.
       - name: Remove what this job left behind
         if: always()
         run: |
+          if [ -d "$BUNDLE_BOX" ] && [ ! -L "$BUNDLE_BOX" ] && [ -O "$BUNDLE_BOX" ]; then
+            rm -rf "$BUNDLE_BOX"
+          fi
           rm -f /tmp/py2app.log
           git clean -ffdx
 
