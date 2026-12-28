@@ -1,0 +1,431 @@
+{
+  "format": 1,
+  "repo": "BrilliantTiger/token-pet",
+  "base": "main",
+  "exempt_heads": [
+    "dev",
+    "qa"
+  ],
+  "jobs": [
+    {
+      "workflow": "tests.yml",
+      "job": "macos",
+      "os": [
+        "Darwin"
+      ],
+      "steps": [
+        {
+          "step": "Show environment",
+          "required": true
+        },
+        {
+          "step": "Run full suite",
+          "required": true
+        },
+        {
+          "step": "Tests left no temp folders",
+          "required": true,
+          "always": true
+        }
+      ],
+      "after": [
+        {
+          "step": "(로컬 정리) 시험용 홈 · 임시 폴더 지우기 — rm -rf \"$SUITE_BOX\"",
+          "run": "if [ -d \"$SUITE_BOX\" ] && [ ! -L \"$SUITE_BOX\" ] && [ -O \"$SUITE_BOX\" ]; then\n  rm -rf \"$SUITE_BOX\"\nfi\n",
+          "required": false
+        }
+      ]
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "windows",
+      "os": [
+        "Windows"
+      ],
+      "steps": [
+        {
+          "step": "Show environment",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — token recovery",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — codex usage",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — server-only usage",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — Codex without a session window",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — credentials stay on their origin",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — Gemini on Windows",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — Gemini sign-in check",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — Token Pet name and the 1.2.0 update path",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — CLI state matrix",
+          "required": true
+        },
+        {
+          "step": "Install Pillow (pinned in windows/requirements.txt)",
+          "required": true
+        },
+        {
+          "step": "Check Pillow imports (a skip is not a pass)",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — windows pet image formats",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — small pet pill stays in the window",
+          "required": true
+        },
+        {
+          "step": "Run the port's own suite (known-failing on real Windows)",
+          "required": false
+        },
+        {
+          "step": "Run gating contract — pet metadata",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — waiting-session hooks",
+          "required": true
+        },
+        {
+          "step": "Install PySide6 for the settings-window measurement",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — settings window tabs fit at 820",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — token-burn speech bubble",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — event speech bubble",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — session alerts, bubble and jump",
+          "required": true
+        },
+        {
+          "step": "Sessions in Orca profiles and the Claude desktop app (TOK-127)",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — waiting-session folder names",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — real-machine rate limit",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — first-run window",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — temp folders are cleaned up",
+          "required": true
+        },
+        {
+          "step": "Run gating contract — CLI signature check",
+          "required": true
+        },
+        {
+          "step": "Tests left no temp folders",
+          "required": true,
+          "always": true
+        }
+      ]
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "macos-bundle",
+      "os": [
+        "Darwin"
+      ],
+      "steps": [
+        {
+          "step": "Build the app bundle (unsigned)",
+          "required": true
+        },
+        {
+          "step": "Bundle hands a clean environment to the CLIs",
+          "required": true
+        },
+        {
+          "step": "Bundle installs the vendors' real CLIs (signature check)",
+          "required": true
+        }
+      ],
+      "after": [
+        {
+          "step": "(로컬 정리) 빌드 산출물과 번들용 홈 지우기 — rm -rf build dist \"$BUNDLE_BOX\"",
+          "run": "if [ -d \"$BUNDLE_BOX\" ] && [ ! -L \"$BUNDLE_BOX\" ] && [ -O \"$BUNDLE_BOX\" ]; then\n  rm -rf \"$BUNDLE_BOX\"\nfi\nrm -rf build dist\nrm -f /tmp/py2app.log\n",
+          "required": false
+        }
+      ]
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "windows-bundle",
+      "os": [
+        "Windows"
+      ],
+      "steps": [
+        {
+          "step": "Install build dependencies",
+          "required": true
+        },
+        {
+          "step": "Build the app folder (unsigned)",
+          "required": true
+        },
+        {
+          "step": "Bundle hands a clean environment to the CLIs",
+          "required": true
+        },
+        {
+          "step": "Bundle installs the vendors' real CLIs (signature check)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "real-macos",
+      "steps": [
+        {
+          "step": "Installed CLIs and sign-in state",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        },
+        {
+          "step": "Vendors' current CLI releases pass the signature check",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        },
+        {
+          "step": "Session jump on real terminals",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        }
+      ]
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "real-windows",
+      "steps": [
+        {
+          "step": "Installed CLIs and sign-in state",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        },
+        {
+          "step": "Vendors' current CLI releases pass the signature check",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        },
+        {
+          "step": "Session jump on real console windows",
+          "required": false,
+          "local": false,
+          "reason": "실기기 러너에서만 보는 검사(그 기기에 깔린 CLI 와 로그인 상태)"
+        }
+      ]
+    },
+    {
+      "workflow": "security.yml",
+      "job": "secrets",
+      "os": [
+        "Darwin",
+        "Linux"
+      ],
+      "tools": [
+        "curl",
+        "python3"
+      ],
+      "steps": [
+        {
+          "step": "gitleaks 설치(판 고정 · sha256 확인)",
+          "required": true
+        },
+        {
+          "step": "gitleaks 자가 시험(심어 둔 가짜 키를 잡아야 한다)",
+          "required": true
+        },
+        {
+          "step": "gitleaks (PR 은 그 PR 의 커밋 · 그 밖은 이 브랜치의 이력)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "workflow": "security.yml",
+      "job": "deps",
+      "os": [
+        "Darwin",
+        "Linux"
+      ],
+      "tools": [
+        "curl",
+        "python3"
+      ],
+      "steps": [
+        {
+          "step": "trivy 설치(판 고정 · sha256 확인)",
+          "required": true
+        },
+        {
+          "step": "trivy (의존성 목록 · 읽은 라이브러리 수)",
+          "required": true
+        },
+        {
+          "step": "trivy 자가 시험(취약한 견본에서 실패해야 한다)",
+          "required": true
+        },
+        {
+          "step": "trivy (HIGH · CRITICAL 중 고친 판이 있는 것이면 실패)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "workflow": "security.yml",
+      "job": "sast",
+      "os": [
+        "Darwin",
+        "Linux"
+      ],
+      "tools": [
+        "python3"
+      ],
+      "steps": [
+        {
+          "step": "semgrep 설치(판 고정 · 이 job 의 venv)",
+          "required": true
+        },
+        {
+          "step": "semgrep (ERROR 면 실패 · WARNING 은 기록)",
+          "required": true
+        }
+      ]
+    },
+    {
+      "workflow": "security.yml",
+      "job": "workflows",
+      "os": [
+        "Darwin",
+        "Linux"
+      ],
+      "tools": [
+        "curl"
+      ],
+      "steps": [
+        {
+          "step": "zizmor 설치(판 고정 · sha256 확인)",
+          "required": true
+        },
+        {
+          "step": "zizmor 자가 시험(심어 둔 나쁜 워크플로를 잡아야 한다)",
+          "required": true
+        },
+        {
+          "step": "zizmor (medium 이상이면 실패 · 그 아래는 기록)",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "not_checks": [
+    {
+      "workflow": "tests.yml",
+      "job": "macos",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "macos-bundle",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "real-macos",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "real-windows",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "macos-bundle",
+      "step": "Show py2app log on failure",
+      "why": "검사가 아니라 실패했을 때 로그를 보여 주는 단계"
+    },
+    {
+      "workflow": "tests.yml",
+      "job": "macos-bundle",
+      "step": "Pack the bundle for the real-machine job",
+      "why": "검사가 아니라 만든 번들을 실기기 잡에 넘기려고 싸는 단계"
+    },
+    {
+      "workflow": "security.yml",
+      "job": "secrets",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "security.yml",
+      "job": "deps",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "security.yml",
+      "job": "sast",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    },
+    {
+      "workflow": "security.yml",
+      "job": "workflows",
+      "step": "Remove what this job left behind",
+      "why": "정리 단계 — 러너의 작업 폴더를 비운다. 로컬에서 돌리면 무시된 파일까지 지워서 돌리지 않는다"
+    }
+  ]
+}

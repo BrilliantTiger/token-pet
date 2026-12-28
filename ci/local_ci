@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""로컬 CI(TOK-185). PR 을 올리기 전에 이 기기에서 CI 전체를 돌리고 결과서(ci/LOCAL_CI_REPORT.md)를 쓴다.
+
+    ci/local_ci            # 전부 돌리고 결과서를 덮어쓴다(실패해도 쓴다). 통과 0 · 실패 1 · 돌지 않음 2
+    ci/local_ci --list     # 무엇이 돌고 무엇이 건너뛰는지만 본다
+    ci/local_ci --only gofmt   # 이름에 그 글자가 든 단계만(고치는 동안 쓴다 — 결과서는 쓰지 않는다)
+
+- 돌리는 명령은 워크플로(.github/workflows/*.yml)의 run 을 그대로 읽어 쓴다. 명령을 따로 베껴 두지 않으므로 둘이 어긋나지 않는다.
+  어떤 단계를 돌리고, 어떤 단계가 필수인지는 ci/local_ci_steps.json 에 있다. 워크플로에 단계가 생겼는데 목록에 없으면 실패한다.
+- 이 기기에서 돌 수 없는 단계는 건너뜀과 사유를 적는다. 필수 단계가 건너뜀이면 전체 결과는 실패다.
+- 커밋 안 된 변경이 있으면 돌지 않는다. 결과서가 가리키는 코드가 분명해야 한다.
+- 결과서에는 로그 끝 줄만 들어가고, 경로 · 계정 · 비밀값으로 보이는 것은 가린다. 전체 로그는 이 기기의 캐시 폴더에만 남는다.
+
+표준 라이브러리만 쓴다.
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse
+import collections
+import datetime
+import getpass
+import os
+import platform
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_local_report as report  # noqa: E402
+
+PASS, FAIL, SKIP, ALLOWED = report.PASS, report.FAIL, report.SKIP, report.ALLOWED
+KST = datetime.timezone(datetime.timedelta(hours=9))
+TAIL_LINES = 30
+SYSTEMS = report.SYSTEMS
+
+
+def git_text(root, *args):
+    return report.git(root, *args).decode("utf-8", "replace").strip()
+
+
+def changed_files(root):
+    out = report.git(root, "status", "--porcelain", "--untracked-files=all").decode("utf-8", "replace")
+    return [line for line in out.splitlines() if line[3:].strip('"') != report.REPORT]
+
+
+def machine():
+    system = platform.system()
+    if system == "Darwin":
+        return f"macOS {platform.mac_ver()[0]} ({platform.machine()})"
+    if system == "Windows":
+        return f"Windows {platform.release()} {platform.version()} ({platform.machine()})"
+    return f"{system} {platform.release()} ({platform.machine()})"
+
+
+def cache_dir():
+    if os.environ.get("LOCAL_CI_CACHE"):
+        return os.environ["LOCAL_CI_CACHE"]
+    if platform.system() == "Darwin":
+        return os.path.expanduser("~/Library/Caches/token-pet-local-ci")
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "token-pet-local-ci")
+
+
+def duration(seconds):
+    return f"{int(seconds // 60)}분 {int(seconds % 60)}초" if seconds >= 60 else f"{seconds:.1f}초"
+
+
+def test_count(text):
+    go = len(re.findall(r"(?m)^\s*--- (?:PASS|FAIL|SKIP):", text))
+    unittest = sum(int(n) for n in re.findall(r"(?m)^Ran (\d+) tests? in ", text))
+    xcode = [int(n) for n in re.findall(r"Executed (\d+) tests?, with ", text)] + [int(n) for n in re.findall(r"Test run with (\d+) tests? ", text)]
+    count = go or unittest or (max(xcode) if xcode else 0)
+    return str(count) if count else "-"
+
+
+class Redactor:
+    """결과서에 들어갈 글에서 경로 · 계정 · 비밀값으로 보이는 것을 가린다."""
+
+    def __init__(self, root, places):
+        home = os.path.expanduser("~")
+        self.exact = [(os.path.realpath(root), "<저장소>"), (root, "<저장소>")]
+        self.exact += [(os.path.realpath(path), label) for path, label in places] + list(places)
+        self.exact += [(os.path.realpath(tempfile.gettempdir()), "<임시>"), (tempfile.gettempdir(), "<임시>"), (home, "~")]
+        for name, value in os.environ.items():
+            if re.search(r"(?i)token|secret|passw|credential|api_?key|private", name) and len(value) >= 8:
+                self.exact.append((value, "<가림>"))
+        self.exact = sorted({pair for pair in self.exact if pair[0] and pair[0] != "/"}, key=lambda pair: -len(pair[0]))
+        words = {getpass.getuser(), socket.gethostname(), socket.gethostname().split(".")[0]}
+        self.words = [word for word in words if len(word) >= 3]
+        self.patterns = [
+            (re.compile(r"(/Users/|/home/|[A-Za-z]:\\Users\\)[^/\\\s:\"']+"), "~"),
+            (re.compile(r"([a-z][a-z0-9+.-]*://)[^\s/:@'\"]+:[^\s@'\"]+@"), r"\1<가림>@"),
+            (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "<이메일>"),
+            (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|sk-[\w-]{20,}"
+                        r"|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,})"), "<가림>"),
+            (re.compile(r"(?i)\b(authorization|bearer|token|secret|password|passwd|api[_-]?key)(\"?\s*[:=]\s*|\s+)[^\s,;]{6,}"), r"\1\2<가림>"),
+            (re.compile(r"\b[A-Za-z0-9+/=_-]{40,}\b"), "<가림>"),
+        ]
+
+    def __call__(self, text):
+        for value, label in self.exact:
+            text = text.replace(value, label)
+        for pattern, label in self.patterns:
+            text = pattern.sub(label, text)
+        for word in self.words:
+            text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(word) + r"(?![A-Za-z0-9])", "<가림>", text)
+        return text
+
+
+def execute(argv, env, cwd, log_path, timeout):
+    """(종료 코드, 걸린 초, 시간 초과였나). 출력은 이 터미널과 로그 파일에 함께 쓴다."""
+    started = time.monotonic()
+    timed_out = []
+    with open(log_path, "wb") as log:
+        posix = os.name == "posix"
+        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                start_new_session=posix)
+
+        def stop():
+            timed_out.append(True)
+            try:
+                os.killpg(proc.pid, signal.SIGKILL) if posix else proc.kill()
+            except OSError:
+                pass
+
+        timer = threading.Timer(timeout, stop)
+        timer.start()
+        try:
+            for raw in proc.stdout:
+                log.write(raw)
+                sys.stdout.buffer.write(raw)
+                sys.stdout.buffer.flush()
+            code = proc.wait()
+        except KeyboardInterrupt:
+            stop()
+            raise
+        finally:
+            timer.cancel()
+    return code, time.monotonic() - started, bool(timed_out)
+
+
+def expand(value, context):
+    def one(found):
+        name = found.group(1)
+        if name not in context:
+            raise KeyError(name)
+        return str(context[name])
+    return re.sub(r"\$\{\{\s*(.+?)\s*\}\}", one, value)
+
+
+def shell_command(shell, script_path):
+    """그 셸로 스크립트를 돌리는 명령. 이 기기에 없는 셸이면 None."""
+    kind = (shell or "").split()[0] if shell else ""
+    if kind == "" and platform.system() == "Windows":
+        kind = "pwsh"  # GitHub 의 Windows 러너에서 shell 을 적지 않은 단계는 pwsh 로 돈다.
+    if kind in ("", "sh", "bash"):
+        if not shutil.which("bash"):
+            return None
+        return ["bash", "-e", script_path] if kind == "" else (
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", script_path] if kind == "bash" else ["sh", "-e", script_path])
+    if kind == "python":
+        return [sys.executable, script_path]
+    if kind in ("pwsh", "powershell") and shutil.which(kind):
+        return [kind, "-NoProfile", "-NonInteractive", "-File", script_path]
+    if kind == "cmd" and platform.system() == "Windows":
+        return ["cmd", "/D", "/E:ON", "/V:OFF", "/S", "/C", script_path]
+    return None
+
+
+class Run:
+    def __init__(self, root, listing, only=(), dry=False):
+        self.root, self.listing, self.only, self.dry = root, listing, [text.lower() for text in only], dry
+        self.flows = report.read_workflows(root)
+        self.cache = cache_dir()
+        self.logs_dir = os.path.join(self.cache, "logs")
+        self.work = None
+        self.rows, self.logs, self.number = [], [], 0
+        head = git_text(root, "rev-parse", "HEAD")
+        branch = git_text(root, "rev-parse", "--abbrev-ref", "HEAD")
+        base = listing.get("base", "dev")
+        try:
+            merge_base = git_text(root, "merge-base", f"origin/{base}", "HEAD")
+        except subprocess.CalledProcessError:
+            merge_base = ""
+        repo = listing.get("repo", "")
+        self.head, self.branch = head, branch
+        self.context = {
+            "github.event_name": "pull_request", "github.event.pull_request.base.sha": merge_base,
+            "github.event.pull_request.head.sha": head, "github.event.pull_request.head.repo.full_name": repo,
+            "github.base_ref": base, "github.head_ref": branch, "github.ref_name": branch, "github.sha": head,
+            "github.repository": repo, "github.workspace": root, "runner.os": SYSTEMS.get(platform.system(), platform.system()),
+            "github.run_id": f"local{int(time.time())}", "github.run_attempt": "1",
+        }
+        self.context.update(listing.get("context", {}))
+
+    def row(self, job, step, required, result, seconds=None, tests="-", reason="-"):
+        self.rows.append((job["workflow"], job["job"], step, "필수" if required else "-", result,
+                          duration(seconds) if seconds is not None else "-", tests, reason or "-"))
+        mark = {PASS: "통과", FAIL: "실패", SKIP: "건너뜀", ALLOWED: "실패(허용)"}[result]
+        print(f"[local_ci] {mark}: {job['workflow']} › {job['job']} › {step}" + (f" — {reason}" if reason and reason != "-" else ""), flush=True)
+
+    def cannot_run(self, entry, env):
+        """이 기기에서 돌 수 없는 까닭, 없으면 None."""
+        if entry.get("local") is False:
+            return entry.get("reason") or "이 기기에서 돌 수 없는 단계"
+        systems = entry.get("os")
+        if systems and platform.system() not in systems:
+            return entry.get("reason") or f"{' · '.join(SYSTEMS.get(s, s) for s in systems)} 에서만 도는 단계"
+        missing = [tool for tool in entry.get("tools", []) if not shutil.which(tool, path=env.get("PATH"))]
+        if missing:
+            return f"이 기기에 {', '.join(missing)} 이(가) 없음"
+        return None
+
+    def job(self, job):
+        flow = self.flows.get(job["workflow"], {"env": {}, "shell": None, "jobs": {}})
+        body = flow["jobs"].get(job["job"], {"env": {}, "shell": None, "steps": []})
+        temp = os.path.join(self.work, re.sub(r"[^\w.-]", "_", f"{job['workflow']}-{job['job']}"))
+        os.makedirs(temp, exist_ok=True)
+        env = dict(os.environ, LOCAL_CI="1", PYTHONDONTWRITEBYTECODE="1", RUNNER_TEMP=temp, RUNNER_TOOL_CACHE=os.path.join(self.cache, "tools"),
+                   RUNNER_OS=self.context["runner.os"], GITHUB_WORKSPACE=self.root)
+        os.makedirs(env["RUNNER_TOOL_CACHE"], exist_ok=True)
+        context = dict(self.context, **{"runner.temp": temp})
+        job_reason = self.cannot_run(job, env)
+        blocked = None
+        entries = ([dict(entry, local_only=True) for entry in job.get("before", [])] + list(job.get("steps", []))
+                   + [dict(entry, local_only=True, always=True) for entry in job.get("after", [])])
+        for entry in entries:
+            name, required = entry["step"], report.required_on(job, entry, platform.system())
+            if self.only and not any(text in name.lower() or text in job["job"].lower() for text in self.only):
+                continue
+            step = entry if entry.get("local_only") else next((s for s in body["steps"] if s["name"] == name), None)
+            # always: 앞 단계가 실패해도 도는 단계(만든 것을 치우는 단계 — 워크플로의 if: always() 와 같다).
+            reason = job_reason or self.cannot_run(entry, env) or (None if entry.get("always") else blocked)
+            if step is None:
+                self.row(job, name, required, FAIL, reason="워크플로에 이 단계가 없음")
+                continue
+            shell = step.get("shell") or body.get("shell") or flow.get("shell")
+            self.number += 1
+            script = os.path.join(temp, f"step-{self.number}" + (".py" if shell == "python" else ".ps1" if shell in ("pwsh", "powershell")
+                                                                else ".cmd" if shell == "cmd" else ".sh"))
+            argv = shell_command(shell, script)
+            if not reason and argv is None:
+                reason = f"이 기기에 없는 셸(shell: {shell})"
+            if self.dry:
+                print(f"{'건너뜀' if reason else '돌림  '} {'필수' if required else '    '} {job['workflow']} › {job['job']} › {name}" + (f" — {reason}" if reason else ""))
+                continue
+            if reason:
+                self.row(job, name, required, SKIP, reason=reason)
+                continue
+            step_env = dict(env)
+            files = {key: os.path.join(temp, f"{key.lower()}-{self.number}") for key in
+                     ("GITHUB_PATH", "GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
+            for path in files.values():
+                open(path, "w").close()
+            try:
+                for source in (flow["env"], body["env"], job.get("env", {}), step.get("env") or {}):
+                    step_env.update({key: expand(str(value), context) for key, value in source.items()})
+            except KeyError as error:
+                self.row(job, name, required, FAIL, reason=f"워크플로의 식({error.args[0]})을 로컬에서 알 수 없음 — {report.STEPS} 의 context 에 값을 적어요")
+                blocked = "앞 단계가 실패해서 돌지 않음"
+                continue
+            step_env.update(files)
+            with open(script, "w", encoding="utf-8") as f:
+                f.write(step["run"])
+            os.makedirs(self.logs_dir, exist_ok=True)
+            log_path = os.path.join(self.logs_dir, f"{self.number:02d}-" + re.sub(r"[^\w.-]+", "_", f"{job['job']}-{name}")[:80] + ".log")
+            print(f"\n[local_ci] ▶ {job['workflow']} › {job['job']} › {name}", flush=True)
+            cwd = os.path.join(self.root, step.get("working-directory") or "")
+            code, seconds, timed_out = execute(argv, step_env, cwd, log_path, 60 * float(entry.get("timeout_minutes", 60)))
+            with open(log_path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            if code == 0:
+                self.row(job, name, required, PASS, seconds, test_count(text))
+            else:
+                allowed = str(step.get("continue-on-error", "")).lower() == "true"
+                why = "시간 초과" if timed_out else f"종료 코드 {code}"
+                self.row(job, name, required, ALLOWED if allowed else FAIL, seconds, test_count(text), why)
+                if not allowed:
+                    self.logs.append((f"{job['workflow']} › {job['job']} › {name}", text.splitlines()[-TAIL_LINES:]))
+                    print(f"[local_ci] 전체 로그: {log_path}", flush=True)
+                    blocked = "앞 단계가 실패해서 돌지 않음"
+                    continue
+            with open(files["GITHUB_PATH"], encoding="utf-8") as f:
+                added = [line.strip() for line in f if line.strip()]
+            if added:
+                env["PATH"] = os.pathsep.join(reversed(added)) + os.pathsep + env["PATH"]
+            with open(files["GITHUB_ENV"], encoding="utf-8") as f:
+                for line in f:
+                    key, sep, value = line.rstrip("\n").partition("=")
+                    if sep and re.match(r"^\w+$", key):
+                        env[key] = value
+
+    def all(self):
+        self.work = tempfile.mkdtemp(prefix="local-ci-")
+        try:
+            shutil.rmtree(self.logs_dir, ignore_errors=True)
+            local = {"workflow": "-", "job": "로컬"}
+            problems = report.coverage_problems(self.root, self.listing)
+            name = "단계 목록이 워크플로와 맞는지"
+            if not self.only and not self.dry:
+                self.row(local, name, True, FAIL if problems else PASS, reason="어긋난 곳이 있음" if problems else "-")
+                if problems:
+                    self.logs.append((name, problems))
+            for job in self.listing.get("jobs", []):
+                self.job(job)
+            if not self.only and not self.dry:
+                changed = changed_files(self.root)
+                name = "단계들이 작업 폴더를 바꾸지 않았는지"
+                self.row(local, name, True, FAIL if changed else PASS, reason="검사가 본 코드가 커밋과 다름" if changed else "-")
+                if changed:
+                    self.logs.append((name, changed[:TAIL_LINES]))
+        finally:
+            redact = Redactor(self.root, [(self.work, "<임시>"), (self.cache, "<캐시>")])
+            self.logs = [(name, [redact(line) for line in tail]) for name, tail in self.logs]
+            self.rows = [row[:7] + (redact(row[7]),) for row in self.rows]
+            shutil.rmtree(self.work, ignore_errors=True)
+        return all(row[4] in (PASS, ALLOWED) or (row[4] == SKIP and row[3] != "필수") for row in self.rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="로컬 CI: 이 기기에서 CI 전체를 돌리고 결과서를 쓴다")
+    parser.add_argument("--root", help="저장소 폴더(기본: 지금 있는 저장소)")
+    parser.add_argument("--list", action="store_true", help="돌 단계와 건너뛸 단계만 보여 준다")
+    parser.add_argument("--only", action="append", default=[], metavar="글자", help="이름에 그 글자가 든 단계 · 잡만 돌린다(결과서는 쓰지 않는다)")
+    args = parser.parse_args()
+    root = args.root or subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True).stdout.strip()
+    root = os.path.realpath(root)
+    listing = report.load_steps(root)
+    if args.list:
+        Run(root, listing, dry=True).all()
+        problems = report.coverage_problems(root, listing)
+        print("\n".join(problems) if problems else "단계 목록이 워크플로와 맞아요.")
+        return 1 if problems else 0
+    changed = changed_files(root)
+    if changed:
+        print("[local_ci] 커밋 안 된 변경이 있어 돌지 않아요. 결과서가 가리키는 코드가 분명해야 해요 — 커밋하거나 치운 뒤 다시 돌려 주세요:")
+        print("\n".join("  " + line for line in changed[:20]))
+        return 2
+    started = datetime.datetime.now(KST)
+    run = Run(root, listing, only=args.only)
+    ok = run.all()
+    if args.only:
+        print(f"\n[local_ci] 일부만 돌렸어요({'통과' if ok else '실패'}). 결과서는 쓰지 않았어요 — PR 전에는 전부 돌려 주세요.")
+        return 0 if ok else 1
+    try:
+        runner = git_text(root, "config", "user.name")
+    except subprocess.CalledProcessError:
+        runner = "알 수 없음"
+    header = dict(zip(report.HEADER_KEYS, (
+        report.FORMAT, listing.get("repo", ""), run.branch, run.head, report.fingerprint(root), runner, machine(),
+        started.isoformat(timespec="seconds"), datetime.datetime.now(KST).isoformat(timespec="seconds"), PASS if ok else FAIL)))
+    notes = ["워크플로의 run 단계를 그대로 돌렸어요. uses 단계(checkout · setup-* · upload-artifact)는 돌지 않고, 이 기기에 깔린 도구를 써요.",
+             "코드 지문은 git ls-tree -r HEAD 에서 이 파일 줄을 뺀 것의 sha256 이에요. 이 파일을 커밋해도 바뀌지 않아요."]
+    with open(os.path.join(root, report.REPORT), "w", encoding="utf-8") as f:
+        f.write(report.render_report(header, run.rows, run.logs, notes))
+    print(f"\n[local_ci] 전체 결과: {header['result']} — 결과서를 {report.REPORT} 에 썼어요.")
+    if ok:
+        print(f"[local_ci] 다음: git add {report.REPORT} && git commit -m '로컬 CI 결과서' 로 커밋한 뒤 PR 을 올려요.")
+    else:
+        print("[local_ci] 실패한 단계를 고친 뒤 다시 돌려 주세요. 실패한 채로는 PR 을 올리지 않아요.")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
