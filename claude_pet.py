@@ -1027,7 +1027,7 @@ def discover_pets():
 SESSION_HOURS = 5
 REFRESH_SEC = 30
 
-APP_VERSION = "1.5.0"                # CFBundleShortVersionString 과 일치해야 한다
+APP_VERSION = "1.5.1"                # CFBundleShortVersionString 과 일치해야 한다
 GITHUB_REPO = "BrilliantTiger/token-pet"  # 자동 업데이트 확인용
 UPDATE_CHECK_SEC = 3600             # 새 릴리즈 확인 주기(1시간). 시작 시엔 확인하지 않고 한 주기 뒤부터 — run_gui 참조
 _upd_cache = {"t": 0.0, "busy": False}
@@ -13999,7 +13999,116 @@ SUMMARY_EDGE = 4          # 논리 창 가장자리와 필 사이 여백. 폭의
                           # 배치와 상한이 같은 숫자를 쓰는 것이 요점이다(한쪽만 바뀌면 필이 잘린다).
 
 
-def roam_pill_rect(mode, right, bottom, W, PW, PH, pill_h, text_w=0, text_h=SUMMARY_H):
+# ─────────── 펫의 보이는 영역 — 투명 여백을 뺀, 애니메이션과 무관하게 고정된 사각형 ───────────
+# 스프라이트 칸은 달리기·점프 프레임이 들어갈 만큼 넓어서, 가만히 있는 펫 양옆에는 투명 여백이
+# 크다(동봉 펫의 idle 은 192 칸 중 좌우 30 안팎). 접기 버튼과 필을 **칸**에 맞추면 버튼은 펫에서
+# 멀리 떨어지고 필은 펫 옆으로 치우친다. 그래서 둘은 칸이 아니라 '보이는 영역'에 맞춘다.
+#
+# 보이는 영역은 **쉬는 자세(idle) 프레임 전부의 합집합**이고 펫을 불러올 때 한 번만 잰다. 지금
+# 그리는 프레임에서 재지 않는 이유: 프레임마다 재면 숨쉬기·인사·달리기에 따라 버튼과 필이 같이
+# 움직인다. 모든 상태의 합집합을 쓰지 않는 이유: 달리기·점프가 칸을 거의 다 채워서 합집합이 칸
+# 전체가 되고, 그러면 아무것도 고쳐지지 않는다. 값은 칸에 대한 비율이라 배율과 무관하다.
+PET_ALPHA_MIN = 16          # 이 값 이하의 알파(0~255)는 보이지 않는 것으로 친다(가장자리 번짐)
+PET_VISIBLE_SCAN_MAX = 192  # 알파를 잴 때 프레임 한 변의 최대 픽셀 수(더 크면 줄여서 잰다)
+FOLD_GAP_MIN = 8            # 접기 버튼과 보이는 펫 사이 간격의 하한·상한(논리 포인트)
+FOLD_GAP_MAX = 12
+PET_REACH_PAD = 2           # 펫 ∪ 버튼 둘레에 남기는 여백(창 crop 이 넓히는 값과 같다)
+_ALPHA_SEEN = {}            # threshold → bytes.translate 표 (보이면 1, 아니면 0)
+
+
+def alpha_bounds(alpha, w, h, threshold=PET_ALPHA_MIN):
+    """알파 바이트(행 우선, 위에서 아래, 픽셀당 1바이트) → 보이는 픽셀의 (x0, y0, x1, y1) (끝 제외).
+    보이는 픽셀이 없거나 입력이 맞지 않으면 None."""
+    try:
+        w, h = int(w), int(h)
+        if w <= 0 or h <= 0 or len(alpha) < w * h:
+            return None
+        table = _ALPHA_SEEN.get(threshold)
+        if table is None:
+            table = _ALPHA_SEEN[threshold] = bytes(0 if i <= threshold else 1 for i in range(256))
+        seen = bytes(alpha[:w * h]).translate(table)
+    except (TypeError, ValueError):
+        return None
+    blank = bytes(w)
+    x0 = y0 = None
+    x1 = y1 = 0
+    for r in range(h):
+        row = seen[r * w:(r + 1) * w]
+        if row == blank:
+            continue
+        left = w - len(row.lstrip(b"\0"))
+        right = len(row.rstrip(b"\0"))
+        if y0 is None:
+            y0 = r
+        y1 = r + 1
+        x0 = left if x0 is None else min(x0, left)
+        x1 = max(x1, right)
+    return None if y0 is None else (x0, y0, x1, y1)
+
+
+def pet_visible_box(items):
+    """[(bounds 또는 None, w, h), …] → 프레임들의 보이는 영역 합집합을 칸에 대한 비율
+    (fx0, fy0, fx1, fy1) 로. 프레임 크기가 서로 달라도 각자 제 크기로 나눈 뒤 합친다(그릴 때 모두
+    같은 사각형에 맞춰 그리므로). 보이는 것이 하나도 없으면 None."""
+    box = None
+    for bounds, w, h in items or ():
+        if not bounds or w <= 0 or h <= 0:
+            continue
+        cur = (max(0.0, bounds[0] / float(w)), max(0.0, bounds[1] / float(h)),
+               min(1.0, bounds[2] / float(w)), min(1.0, bounds[3] / float(h)))
+        if cur[2] <= cur[0] or cur[3] <= cur[1]:
+            continue
+        box = cur if box is None else (min(box[0], cur[0]), min(box[1], cur[1]),
+                                       max(box[2], cur[2]), max(box[3], cur[3]))
+    return box
+
+
+def pet_visible_rect(box, PW, PH):
+    """비율 상자 → 스프라이트 사각형 안의 보이는 영역 (vx, vy, vw, vh), 정수 포인트, 바깥쪽으로 올림.
+    box 가 없으면(못 쟀다·전부 투명) 스프라이트 전체다 — 그러면 예전 배치와 같은 기준이 된다."""
+    PW, PH = max(1, int(PW)), max(1, int(PH))
+    if not box:
+        return (0, 0, PW, PH)
+    try:
+        x0 = min(PW - 1, max(0, int(math.floor(box[0] * PW))))
+        y0 = min(PH - 1, max(0, int(math.floor(box[1] * PH))))
+        x1 = max(x0 + 1, min(PW, int(math.ceil(box[2] * PW))))
+        y1 = max(y0 + 1, min(PH, int(math.ceil(box[3] * PH))))
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return (0, 0, PW, PH)
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
+def fold_button_gap(scale):
+    """접기 버튼과 보이는 펫 사이 간격. 배율을 따라가되 FOLD_GAP_MIN~FOLD_GAP_MAX 안에 머문다."""
+    try:
+        want = int(round(10.0 * float(scale)))
+    except (TypeError, ValueError, OverflowError):
+        want = FOLD_GAP_MIN
+    return min(FOLD_GAP_MAX, max(FOLD_GAP_MIN, want))
+
+
+def pet_reach(visible, scale):
+    """보이는 영역의 가로 중심에서 '펫 ∪ 접기 버튼'의 끝까지 거리. 버튼은 어느 쪽에도 붙을 수 있어
+    좌우가 같다. 화면 안에 남아야 하는 것은 논리 창 전체가 아니라 이 폭이다 — 필은 화면에 맞춰
+    옆으로 밀리므로, 펫은 화면 가장자리까지 갈 수 있다."""
+    return visible[2] / 2.0 + fold_button_gap(scale) + BTN_R * 2 + PET_REACH_PAD
+
+
+def roam_sprite_origin(right, bottom, W, PW, pill_h, visible=None):
+    """스프라이트 사각형의 원점 (px, py), 논리 창 flipped 좌표.
+
+    visible 이 없으면 예전 그대로다: 펫이 논리 창의 화면 가장자리 쪽 끝에 붙는다.
+    visible 이 있으면 **보이는 영역의 가로 중심이 논리 창의 가로 중심**이다 — right 와 무관하므로
+    좌우 배치가 바뀌어도 펫은 제자리고, 움직이는 것은 버튼뿐이다."""
+    py = pill_h + GAP if bottom else 2
+    if visible is None:
+        return (W - PW - 6 if right else 6, py)
+    return (int(round(W / 2.0 - visible[0] - visible[2] / 2.0)), py)
+
+
+def roam_pill_rect(mode, right, bottom, W, PW, PH, pill_h, text_w=0, text_h=SUMMARY_H,
+                   visible=None, room=None):
     """표시 모드의 필 사각형 (논리 창 flipped 좌표: 좌상단 원점). "folded" 면 None.
 
     full 과 summary 는 같은 필이다: **글자 폭에 맞춰** 늘어나는 필을 펫 쪽에 정렬해 펫 위/아래에 붙인다.
@@ -14013,13 +14122,29 @@ def roam_pill_rect(mode, right, bottom, W, PW, PH, pill_h, text_w=0, text_h=SUMM
     3분의 1을 못 채우므로, 현실에서 이 상한에 닿는 일은 없다.
 
     하한은 그대로 SUMMARY_MIN_W 다. 짧은 내용에 넓은 필이 붙어 있는 것이 제일 안 유려하다.
+
+    visible(스프라이트 안의 보이는 영역, pet_visible_rect)을 주면 배치가 달라진다: 필의 가로 중심이
+    **보이는 영역의 가로 중심**이고, 세로는 스프라이트 칸이 아니라 보이는 영역의 위/아래에 붙는다.
+    room=(lo, hi) 는 필이 들어가야 하는 가로 구간(논리 창 좌표; 화면의 좌우 끝에서 SUMMARY_EDGE 를
+    뺀 것)이고, 필은 그 안으로 밀린다 — 펫이 화면 가장자리에 있을 때 필만 안쪽으로 온다. room 이
+    없으면 논리 창 안이다. 구간이 필보다 좁으면 왼쪽 끝에 맞춘다.
     """
     if mode in (DISPLAY_FULL, DISPLAY_SUMMARY):
+        limits = room   # 화면 가로 구간(인자)은 따로 둔다 — 아래에서 room 은 필 폭의 상한이다
         room = max(SUMMARY_MIN_W, W - 2 * SUMMARY_EDGE)
         w = min(room, max(SUMMARY_MIN_W, text_w + 2 * PILL_PAD))
         h = min(pill_h, text_h)
-        return (W - w - SUMMARY_EDGE if right else SUMMARY_EDGE,
-                pill_h + SUMMARY_EDGE - h if bottom else PH + GAP, w, h)
+        if visible is None:
+            return (W - w - SUMMARY_EDGE if right else SUMMARY_EDGE,
+                    pill_h + SUMMARY_EDGE - h if bottom else PH + GAP, w, h)
+        vx, vy, vw, vh = visible
+        px, py = roam_sprite_origin(right, bottom, W, PW, pill_h, visible)
+        lo, hi = limits if limits is not None else (SUMMARY_EDGE, W - SUMMARY_EDGE)
+        x = max(lo, min(px + vx + vw / 2.0 - w / 2.0, hi - w))
+        # 세로 간격은 예전과 같다(필이 위면 GAP - SUMMARY_EDGE, 아래면 GAP - 2) — 기준만 칸에서
+        # 보이는 영역으로 바뀐다. 여백만큼 펫 쪽으로 다가오므로 논리 창의 위아래를 벗어나지 않는다.
+        y = (py + vy - (GAP - SUMMARY_EDGE) - h) if bottom else (py + vy + vh + GAP - 2)
+        return (x, y, w, h)
     return None
 
 
@@ -14031,7 +14156,8 @@ def _roam_union(rects):
     return (x0, y0, x1 - x0, y1 - y0)
 
 
-def roam_frame(center, mode, right, bottom, W, H, PW, PH, pill_h, scale, text_w=0, text_h=SUMMARY_H):
+def roam_frame(center, mode, right, bottom, W, H, PW, PH, pill_h, scale, text_w=0, text_h=SUMMARY_H,
+               visible=None, room=None):
     """논리 full 창 → 표시 모드에 맞는 실제 창.
 
     center 는 논리 창 중심(스크린 좌표, y 위). 반환 dict:
@@ -14040,21 +14166,45 @@ def roam_frame(center, mode, right, bottom, W, H, PW, PH, pill_h, scale, text_w=
       origin (x, y)            실제 창 원점(AppKit, y 위)
       size   (w, h)
       sprite / button / pill   실제 창 flipped 좌표의 사각형. folded 의 pill 은 None
-    불변: crop ⊆ (0, 0, W, H) 이고, origin + sprite 의 전역 위치는 mode 와 무관하게 같다.
+      visible                  실제 창 좌표의 보이는 영역(visible 을 주었을 때만 스프라이트와 다르다)
+    불변: origin + sprite 의 전역 위치는 mode 와 무관하게 같다. visible 이 없으면 crop ⊆ (0, 0, W, H).
+
+    visible 을 주면(pet_visible_rect) 펫의 보이는 영역이 기준이다: 그 가로 중심이 논리 창 중심에 오고,
+    버튼은 보이는 영역 옆 fold_button_gap(scale) 만큼 떨어진 자리(right 면 왼쪽, 아니면 오른쪽)에
+    선다. 보이는 영역은 프레임마다 다시 재지 않는 고정값이라 버튼은 애니메이션 중에도 제자리다.
+    필은 room 안으로 밀릴 수 있어(roam_pill_rect) 이때 crop 의 **가로**는 논리 창 밖으로 나갈 수 있다 —
+    세로는 여전히 0..H 안이다.
     """
-    px = W - PW - 6 if right else 6
-    py = pill_h + GAP if bottom else 2
+    px, py = roam_sprite_origin(right, bottom, W, PW, pill_h, visible)
     sprite = (px, py, PW, PH)
-    bx = px - BTN_R * 2 - 2 if right else px + PW + 2
-    by = py + int(26 * scale)
+    if visible is None:
+        vis = sprite
+        bx = px - BTN_R * 2 - 2 if right else px + PW + 2
+        by = py + int(26 * scale)
+    else:
+        vx, vy, vw, vh = visible
+        vis = (px + vx, py + vy, vw, vh)
+        gap = fold_button_gap(scale)
+        bx = px + vx - gap - BTN_R * 2 if right else px + vx + vw + gap
+        # 보이는 영역이 버튼보다 낮은(작고 아래로 붙은) 그림에서도 버튼이 온전히 보이게:
+        # 먼저 보이는 영역의 위~(아래 - 지름) 사이로, 그다음 스프라이트 칸 안으로 묶는다.
+        top = py + vy
+        by = max(top, min(top + int(26 * scale), max(top, top + vh - BTN_R * 2)))
+        by = max(py, min(by, py + PH - BTN_R * 2))
     button = (bx, by, BTN_R * 2, BTN_R * 2)
-    pill = roam_pill_rect(mode, right, bottom, W, PW, PH, pill_h, text_w, text_h)
+    pill = roam_pill_rect(mode, right, bottom, W, PW, PH, pill_h, text_w, text_h,
+                          visible=visible, room=room)
     # 실제 창은 언제나 펫 ∪ 버튼 (∪ 필) 을 2pt 넓힌 부분 사각형이다 — 필이 하나뿐이라 full 도 예외가 아니다.
     parts = [sprite, button] + ([pill] if pill is not None else [])
     ux, uy, uw, uh = _roam_union(parts)
-    x0 = max(0, ux - 2)
+    if visible is None:
+        x0 = max(0, ux - 2)
+        x1 = min(W, ux + uw + 2)
+    else:
+        # 정수로 맞춘다: 필의 x 는 소수일 수 있고, 창 원점이 소수면 펫이 모드마다 반 픽셀씩 어긋난다.
+        x0 = math.floor(ux - 2)
+        x1 = math.ceil(ux + uw + 2)
     y0 = max(0, uy - 2)
-    x1 = min(W, ux + uw + 2)
     y1 = min(H, uy + uh + 2)
     crop = (x0, y0, x1 - x0, y1 - y0)
     cx, cy, cw, ch = crop
@@ -14065,6 +14215,7 @@ def roam_frame(center, mode, right, bottom, W, H, PW, PH, pill_h, scale, text_w=
         "sprite": (px - cx, py - cy, PW, PH),
         "button": (bx - cx, by - cy, BTN_R * 2, BTN_R * 2),
         "pill": None if pill is None else (pill[0] - cx, pill[1] - cy, pill[2], pill[3]),
+        "visible": (vis[0] - cx, vis[1] - cy, vis[2], vis[3]),
     }
 
 
@@ -14239,6 +14390,69 @@ def run_gui():
             frames_.setdefault(need, frames_["idle"])
         return frames_
 
+    # ── 펫의 보이는 영역(투명 여백 제외) — 불러온 프레임의 알파에서 한 번 잰다 ──
+    def _frame_alpha(img):
+        """NSImage 한 장 → (알파 바이트, w, h). 위에서 아래로, 픽셀당 1바이트. 못 재면 None.
+        우리가 만든 8비트 RGBA 비트맵에 그려서 읽는다 — 원본의 픽셀 형식에 기대지 않는다."""
+        reps = img.representations()
+        if reps:
+            w, h = int(reps[0].pixelsWide()), int(reps[0].pixelsHigh())
+        else:
+            w = h = 0
+        if w <= 0 or h <= 0:
+            size = img.size()
+            w, h = int(size.width), int(size.height)
+        if w <= 0 or h <= 0:
+            return None
+        big = max(w, h)
+        if big > PET_VISIBLE_SCAN_MAX:
+            w = max(1, int(round(w * PET_VISIBLE_SCAN_MAX / float(big))))
+            h = max(1, int(round(h * PET_VISIBLE_SCAN_MAX / float(big))))
+        from AppKit import NSBitmapImageRep, NSGraphicsContext, NSCompositingOperationCopy
+        bmp = NSBitmapImageRep.alloc().initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel_(
+            None, w, h, 8, 4, True, False, "NSDeviceRGBColorSpace", w * 4, 32)
+        if bmp is None:
+            return None
+        ctx = NSGraphicsContext.graphicsContextWithBitmapImageRep_(bmp)
+        if ctx is None:
+            return None
+        NSGraphicsContext.saveGraphicsState()
+        try:
+            NSGraphicsContext.setCurrentContext_(ctx)
+            img.drawInRect_fromRect_operation_fraction_(
+                NSMakeRect(0, 0, w, h), NSZeroRect, NSCompositingOperationCopy, 1.0)
+        finally:
+            NSGraphicsContext.restoreGraphicsState()
+        raw = bytes(bmp.bitmapData()[:w * h * 4])
+        if len(raw) < w * h * 4:
+            return None
+        return raw[3::4], w, h
+
+    def pet_frames_visible_box(frames_):
+        """상태별 프레임 dict → 보이는 영역의 비율 상자(pet_visible_box) 또는 None.
+
+        쉬는 자세(idle)의 프레임 전부를 합친다. idle 이 전부 투명하면 나머지 상태 전부로 물러나고,
+        그래도 없거나 재는 중에 무엇이든 실패하면 None — 그러면 스프라이트 칸 전체가 기준이 된다
+        (pet_visible_rect). 펫 하나가 이상하다고 앱이 뜨지 못하면 안 된다."""
+        try:
+            def measure(images):
+                items, done = [], set()
+                for img in images:
+                    if id(img) in done:        # 없는 상태는 idle 프레임을 같이 쓴다 — 한 번만 잰다
+                        continue
+                    done.add(id(img))
+                    got = _frame_alpha(img)
+                    if got is not None:
+                        items.append((alpha_bounds(*got), got[1], got[2]))
+                return pet_visible_box(items)
+            box = measure(frames_.get("idle") or ())
+            if box is None:
+                box = measure([img for seq in frames_.values() for img in seq])
+            return box
+        except Exception as exc:
+            _dbg("pet visible box: failed", type(exc).__name__)
+            return None
+
     # ── 스프라이트 로드 (설정에 저장된 펫, 없으면 내장 고양이) ──
     cfg = load_config()
     # 첫 실행 화면(TOK-49)을 띄울지 — 무엇이든 설정 파일을 만들기 **전에** 한 번 판단한다.
@@ -14265,6 +14479,8 @@ def run_gui():
 
     apply_config(cfg)
     g = {"scale": max(0.3, min(2.0, float(cfg.get("scale", 0.5))))}  # 기본 0.5×
+    # 펫의 보이는 영역(칸에 대한 비율). 펫을 불러올 때만 잰다 — set_pet 이 다시 잰다. None = 칸 전체.
+    g["vis_box"] = pet_frames_visible_box(frames)
 
     def pill_band():
         """논리 창이 요약 필에 내어 주는 띠 높이 — **지금 그려질 줄 수** 기준.
@@ -14385,6 +14601,18 @@ def run_gui():
     state["gemini_summary"] = lambda: gemini_summary_segment(
         RUNTIME, state.get("gemini"), auth_error=bool(GEMINI_STATUS.get("auth_error")),
         last_error=GEMINI_STATUS.get("last_error"), buckets=GEMINI_BUCKETS)
+    # 펫의 보이는 영역 훅 — 접기 버튼·필·화면 경계가 스프라이트 칸이 아니라 이것을 기준으로 삼는다.
+    # 훅인 이유는 위와 같다: state 를 손으로 만드는 시험에는 이 키들이 없고, 그때는 예전 배치 그대로다.
+    #   pet_visible:   스프라이트 안의 보이는 영역 (vx, vy, vw, vh) — 지금 배율의 PW×PH 기준.
+    #   pet_reach:     보이는 영역 중심에서 '펫 ∪ 버튼' 끝까지의 가로 거리(화면 안에 남길 폭).
+    #   pill_room:     필이 들어가야 하는 가로 구간(논리 창 좌표) — 화면 끝에서 필이 안쪽으로 밀린다.
+    #   roam_fallback: 표시 계층이 아직 안 돈 틱의 사각형들(논리 창 = 실제 창).
+    #   roam_save_x:   저장할 x 를 '시작할 때의 논리 창 폭' 기준으로 바꾼다(_save_origin_x).
+    state["pet_visible"] = lambda: pet_visible_rect(g.get("vis_box"), PW, PH)
+    state["pet_reach"] = lambda: pet_reach(pet_visible_rect(g.get("vis_box"), PW, PH), g["scale"])
+    state["pill_room"] = lambda: _pill_room()
+    state["roam_fallback"] = lambda: roam_layout_fallback()
+    state["roam_save_x"] = lambda lx: _save_origin_x(lx)
     sticky = {"on": False}
     ui = {}   # 설정 창 위젯 참조 (GC 방지)
     def _run_update_check():
@@ -14493,6 +14721,9 @@ def run_gui():
             rects = state.get("roam_rects")
             if rects:
                 return rects.get("pill")
+            fallback = state.get("roam_fallback")
+            if fallback is not None:
+                return fallback()["pill"]
             _blocks, text_w, text_h = roam_summary_text()
             return roam_pill_rect(roam_mode_now(), self.petOnRight(), self.petOnBottom(),
                                   W, PW, PH, pill_band(), text_w, text_h)
@@ -14501,6 +14732,9 @@ def run_gui():
             rects = state.get("roam_rects")
             if rects:
                 return (rects["sprite"][0], rects["sprite"][1])
+            fallback = state.get("roam_fallback")
+            if fallback is not None:
+                return tuple(fallback()["sprite"][:2])
             py = pill_band() + GAP if self.petOnBottom() else 2
             # 버튼이 안쪽에 붙으므로 펫은 창 가장자리에 밀착
             if self.petOnRight():
@@ -14511,11 +14745,27 @@ def run_gui():
             rects = state.get("roam_rects")
             if rects:
                 return (rects["button"][0], rects["button"][1])
+            fallback = state.get("roam_fallback")
+            if fallback is not None:
+                return tuple(fallback()["button"][:2])
             px, py = self.petOrigin()
             by = py + int(26 * g["scale"])
             if self.petOnRight():
                 return (px - BTN_R * 2 - 2, by)      # 펫 오른쪽 → 버튼 왼쪽
             return (px + PW + 2, by)                 # 펫 왼쪽 → 버튼 오른쪽
+
+        def petVisibleRect(self):
+            """펫의 보이는 영역(투명 여백 제외), 실제 창 flipped 좌표. 프레임마다 재지 않는 고정값이라
+            애니메이션 중에도 같다. 잰 것이 없으면 스프라이트 사각형 전체다.
+            (이름이 visibleRect 가 아닌 이유: 그건 NSView 자신의 메서드다.)"""
+            rects = state.get("roam_rects")
+            if rects and rects.get("visible"):
+                return tuple(rects["visible"])
+            fallback = state.get("roam_fallback")
+            if fallback is not None:
+                return tuple(fallback()["visible"])
+            px, py = self.petOrigin()
+            return (px, py, PW, PH)
 
         def drawRect_(self, rect):
             stats = state["stats"]
@@ -14615,6 +14865,9 @@ def run_gui():
                     # 다음 실행에서 full 창이 같은 자리에 뜬다.
                     lx = f.origin.x - crop[0]
                     ly = f.origin.y - (env[1] - crop[1] - crop[3])
+                save_x = state.get("roam_save_x")   # 훅 — 창 없는 시험에선 없다(_save_origin_x)
+                if save_x is not None:
+                    lx = save_x(lx)
                 cfg["x"], cfg["y"] = lx, ly
                 merge_config_updates({"x": lx, "y": ly})   # 이 경로가 가진 키만
             # Roamer 에는 state 의 훅으로 알린다(창 없는 시험에선 훅이 없다).
@@ -14854,8 +15107,12 @@ def run_gui():
                 best, best_d = vf, d
         if best is None:
             return
-        # 논리 창 전체가 화면 안에 있도록 (필은 안쪽으로 플립되므로 이게 자연스러움)
-        nx = min(max(lx, best.origin.x), best.origin.x + best.size.width - w_)
+        # 세로는 논리 창 전체가 화면 안에 있도록(필은 안쪽으로 플립된다). 가로는 보이는 영역 훅이
+        # 있으면 '펫 ∪ 버튼'(pet_reach)만 화면 안에 두면 된다 — 필은 화면에 맞춰 옆으로 밀리므로
+        # (roam_pill_rect 의 room) 펫이 화면 끝까지 갈 수 있다. 훅이 없으면 예전처럼 논리 창 전체다.
+        reach = (state.get("pet_reach") or (lambda: None))()
+        hx = min(reach, best.size.width / 2.0) if reach else w_ / 2
+        nx = min(max(cx, best.origin.x + hx), best.origin.x + best.size.width - hx) - w_ / 2
         ny = min(max(ly, best.origin.y), best.origin.y + best.size.height - h_)
         if abs(nx - lx) > 0.5 or abs(ny - ly) > 0.5:
             ccx, ccy, ccw, cch = roam_crop_now()
@@ -15002,8 +15259,10 @@ def run_gui():
     def roam_screen_bounds(scr):
         vf = scr.visibleFrame()
         w_, h_ = roam_env()
-        return (vf.origin.x + w_ / 2, vf.origin.y + h_ / 2,
-                vf.origin.x + vf.size.width - w_ / 2,
+        # 가로는 보이는 영역 훅이 있으면 '펫 ∪ 버튼' 만 화면 안에 남기면 된다(clamp_to_screen 과 같은 값).
+        hx = (state.get("pet_reach") or (lambda: None))() or w_ / 2
+        return (vf.origin.x + hx, vf.origin.y + h_ / 2,
+                vf.origin.x + vf.size.width - hx,
                 vf.origin.y + vf.size.height - h_ / 2)
 
     def roam_screen_id(scr):
@@ -15054,6 +15313,52 @@ def run_gui():
         if mode is None:
             return DISPLAY_FULL if state["show_panel"] else DISPLAY_FOLDED
         return mode
+
+    def _pill_room():
+        """필이 들어가야 하는 가로 구간 (lo, hi), 논리 창 좌표 — 펫이 있는 화면의 좌우 끝에서
+        SUMMARY_EDGE 를 뺀 것. roam_pill_rect 가 필을 이 안으로 민다. 화면이 없으면 None(논리 창 안)."""
+        cx, cy = window_center()
+        best, best_d = None, None
+        for scr in NSScreen.screens():
+            vf = scr.visibleFrame()
+            dx = max(vf.origin.x - cx, 0, cx - (vf.origin.x + vf.size.width))
+            dy = max(vf.origin.y - cy, 0, cy - (vf.origin.y + vf.size.height))
+            d = dx * dx + dy * dy
+            if best_d is None or d < best_d:
+                best, best_d = vf, d
+        if best is None:
+            return None
+        lx = cx - roam_env()[0] / 2.0
+        return (math.ceil(best.origin.x - lx + SUMMARY_EDGE),
+                math.floor(best.origin.x + best.size.width - lx - SUMMARY_EDGE))
+
+    def roam_layout_fallback():
+        """표시 계층이 아직 안 돈 틱(시작 직후, 크기·펫이 바뀐 직후)의 사각형들 — 실제 창이 논리 창
+        전체일 때다. roam_frame 과 같은 규칙으로 계산해 **논리 창 좌표**로 돌려준다. 필은 논리 창
+        안에 둔다(room 없음): 이때의 창은 논리 창 크기라 그 밖은 그려지지 않는다."""
+        mode = roam_mode_now()
+        text_w, text_h = (roam_summary_text()[1:] if mode != DISPLAY_FOLDED else (0.0, SUMMARY_H))
+        lay = roam_frame((0.0, 0.0), mode, view.petOnRight(), view.petOnBottom(),
+                         W, H, PW, PH, pill_band(), g["scale"], text_w, text_h,
+                         visible=pet_visible_rect(g.get("vis_box"), PW, PH))
+        cx, cy = lay["crop"][0], lay["crop"][1]
+        return {key: (None if lay[key] is None
+                      else (lay[key][0] + cx, lay[key][1] + cy, lay[key][2], lay[key][3]))
+                for key in ("sprite", "button", "pill", "visible")}
+
+    def _save_origin_x(lx):
+        """저장할 논리 원점 x 를 **시작할 때의 논리 창 폭** 기준으로 바꾼다.
+
+        펫은 논리 창의 가로 중심에 있고, 논리 창 폭은 필 내용에 따라 변한다. 지금 폭의 원점을
+        그대로 저장하면 다음 실행은 아직 아무 글자도 재지 않은 폭(PILL_W 기준)으로 그 원점에 뜨므로
+        펫이 두 폭 차이의 절반만큼 옆에 놓인다. 중심이 같아지도록 원점을 옮겨 저장한다."""
+        keep = g.pop("pill_w", None)
+        try:
+            start_w = geom()[2]
+        finally:
+            if keep is not None:
+                g["pill_w"] = keep
+        return lx + (roam_env()[0] - start_w) / 2.0
 
     _summary_memo = {"key": None, "value": None}
 
@@ -15404,8 +15709,16 @@ def run_gui():
                 NSMakeRect(x, y, w, h), SUMMARY_RADIUS, SUMMARY_RADIUS).fill()
             px, py = view.petOrigin()
             tx = (x + w - SUMMARY_RADIUS - 8) if px >= x + w / 2.0 else (x + SUMMARY_RADIUS + 8)
+            above = y + h <= py + 1
+            # 보이는 영역을 아는 뷰면 꼬리는 펫의 보이는 중심을 가리킨다(필 모서리 곡선 안쪽으로 제한).
+            # 필이 스프라이트 칸의 투명 여백과 겹칠 수 있어 위/아래도 칸이 아니라 보이는 영역으로 가른다.
+            vis_rect = getattr(view, "petVisibleRect", None)
+            vis = vis_rect() if vis_rect is not None else None
+            if vis:
+                tx = min(max(vis[0] + vis[2] / 2.0, x + SUMMARY_RADIUS + 8), x + w - SUMMARY_RADIUS - 8)
+                above = y + h / 2.0 <= vis[1] + vis[3] / 2.0
             tail = NSBezierPath.bezierPath()
-            if y + h <= py + 1:          # 필이 펫 위(flipped: 작은 y) → 아래로 꼬리
+            if above:                    # 필이 펫 위(flipped: 작은 y) → 아래로 꼬리
                 tail.moveToPoint_(NSMakePoint(tx - 5, y + h - 0.5))
                 tail.lineToPoint_(NSMakePoint(tx, y + h + GAP - 1))
                 tail.lineToPoint_(NSMakePoint(tx + 5, y + h - 0.5))
@@ -15457,8 +15770,22 @@ def run_gui():
             mode = DISPLAY_SUMMARY
         text_w, text_h = (roam_summary_text()[1:] if mode != DISPLAY_FOLDED else (0.0, SUMMARY_H))
         w_, h_ = roam_env()
+        # 보이는 영역 훅이 있으면 버튼·필이 그것을 기준으로 놓이고, 필은 화면 안으로 밀린다(pill_room).
+        # 훅이 없는 스코프(창 없는 시험)에서는 인자를 더하지 않는다 — 예전 호출 그대로다.
+        vis_hook, room_hook = state.get("pet_visible"), state.get("pill_room")
+        if (vis_hook is not None and state.get("dragging") and state.get("roam_rects")
+                and mode == state.get("roam_mode")):
+            # 끄는 동안에는 배치를 다시 잡지 않는다. 화면 중앙선을 넘어 버튼이 반대편으로 가거나 필이
+            # 화면 끝에서 밀리면 crop 이 바뀌어 실제 창의 원점이 움직이는데, 끌기는 창 안의 누른
+            # 자리를 기준으로 계산하므로 그 순간 펫이 튄다. 놓은 뒤 첫 틱이 새 자리로 다시 놓는다.
+            return False
+        extra = {}
+        if vis_hook is not None:
+            extra["visible"] = vis_hook()
+            if room_hook is not None and mode != DISPLAY_FOLDED:
+                extra["room"] = room_hook()
         lay = roam_frame(roamer.pos, mode, view.petOnRight(), view.petOnBottom(),
-                         w_, h_, PW, PH, pill_band(), g["scale"], text_w, text_h)
+                         w_, h_, PW, PH, pill_band(), g["scale"], text_w, text_h, **extra)
         crop = tuple(lay["crop"])
         changed = crop != state.get("roam_crop") or mode != state.get("roam_mode")
         if changed:
@@ -15696,7 +16023,10 @@ def run_gui():
             return False
         g["lines"] = lines
         lx, ly = roam_logical_origin()
+        old_w = roam_env()[0]
         PW, PH, W, H = geom()
+        if state.get("pet_visible") is not None:
+            lx += (old_w - W) / 2.0             # 펫은 논리 창 가로 중심에 있다 — 중심을 지킨다
         win.setFrame_display_(NSMakeRect(lx, ly, W, H), True)
         view.setFrame_(NSMakeRect(0, 0, W, H))
         roam_env_update()
@@ -15711,7 +16041,10 @@ def run_gui():
             return
         g["scale"] = new
         lx, ly = roam_logical_origin()      # 실제 창이 접혀 있어도 논리 full 창 기준
+        old_w = roam_env()[0]
         PW, PH, W, H = geom()
+        if state.get("pet_visible") is not None:
+            lx += (old_w - W) / 2.0             # 펫은 논리 창 가로 중심에 있다 — 중심을 지킨다
         win.setFrame_display_(NSMakeRect(lx, ly, W, H), True)
         view.setFrame_(NSMakeRect(0, 0, W, H))
         view.setNeedsDisplay_(True)
@@ -15731,12 +16064,16 @@ def run_gui():
             return
         frames.clear()
         frames.update(nf)                       # PetView/Ticker가 참조하는 dict를 제자리 갱신
+        g["vis_box"] = pet_frames_visible_box(frames)   # 새 펫의 보이는 영역 — 여기서만 다시 잰다
         sz2 = frames["idle"][0].size()
         PW0 = int(sz2.width // PET_SCALE_DOWN)
         PH0 = int(sz2.height // PET_SCALE_DOWN)
         lx, ly = roam_logical_origin()          # 실제 창이 접혀 있어도 논리 full 창 기준
         top = ly + roam_env()[1]                # 상단 고정한 채 크기만 갱신
+        old_w = roam_env()[0]
         PW, PH, W, H = geom()
+        if state.get("pet_visible") is not None:
+            lx += (old_w - W) / 2.0             # 펫은 논리 창 가로 중심에 있다 — 중심을 지킨다
         win.setFrame_display_(NSMakeRect(lx, top - H, W, H), True)
         view.setFrame_(NSMakeRect(0, 0, W, H))
         state["frame"] = 0                      # 애니메이션 처음부터
@@ -16669,9 +17006,12 @@ def run_gui():
                     mpos = NSEvent.mouseLocation()
                     f = win.frame()
                     px, py = view.petOrigin()          # 실제(접힐 수 있는) 창 좌표
-                    cx = f.origin.x + px + PW / 2
-                    cy = f.origin.y + (f.size.height - py - PH / 2)
-                    if math.hypot(mpos.x - cx, mpos.y - cy) < NEAR_PX + PW / 2:
+                    # 거리는 스프라이트 칸이 아니라 보이는 펫까지다(투명 여백은 펫이 아니다).
+                    vis_rect = getattr(view, "petVisibleRect", None)
+                    vx_, vy_, vw_, vh_ = vis_rect() if vis_rect is not None else (px, py, PW, PH)
+                    cx = f.origin.x + vx_ + vw_ / 2
+                    cy = f.origin.y + (f.size.height - vy_ - vh_ / 2)
+                    if math.hypot(mpos.x - cx, mpos.y - cy) < NEAR_PX + vw_ / 2:
                         set_override("waving")
                         state["greet_cool"] = now + GREET_COOLDOWN
                         dirty = True
