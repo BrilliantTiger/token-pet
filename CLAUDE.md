@@ -375,7 +375,7 @@ A change whose local CI fails is not opened as a pull request (pushing the branc
 
 ```sh
 ci/local_ci                                  # runs the pull-request workflows' steps on this machine, writes the report
-git add -A ci/local-reports && git commit   # commit the report with the change (trailers as for any commit)
+git add ci/local-reports && git commit      # commit the report with the change (trailers as for any commit)
 ```
 
 - `ci/local_ci` reads the `run:` steps straight out of `.github/workflows/*.yml` — nothing is copied, so the two
@@ -387,10 +387,11 @@ git add -A ci/local-reports && git commit   # commit the report with the change 
   head commit and stops that workflow's other jobs when it is wrong. `security.yml` has no such job: its job list
   is pinned by `tests/test_security_workflow.py`, so the security jobs run either way and the pull request is red
   through `tests.yml`.
-- Every branch has its own report file (`/` in the branch name becomes `_`), so pull requests do not conflict on
-  it: when one merges, the others have nothing to redo. `ci/local_ci` deletes the other files in
-  `ci/local-reports/` (reports of pull requests merged earlier) as it writes its own — hence `git add -A`. Two
-  branches deleting the same file is not a conflict, and the folder does not grow.
+- Every branch has its own report file (`/` in the branch name becomes `_`) and touches no other, so pull requests
+  do not conflict on it: when one merges, the others have nothing to redo. `ci/local_ci` leaves the other files in
+  `ci/local-reports/` (reports of pull requests merged earlier) alone. Do not delete them in a pull request: reports
+  are nearly identical, so git reads "deleted an old report, added mine" as a rename, and two pull requests doing
+  that conflict (rename/rename). The folder keeps one small file per merged pull request.
 - The report's code fingerprint is the SHA-256 of `git ls-tree -r HEAD` without the lines under
   `ci/local-reports/`, so committing a report does not change it. Any other commit does: run `ci/local_ci` again.
   `local-report` checks out the pull request's head commit, not the merge commit, so the base moving on does not

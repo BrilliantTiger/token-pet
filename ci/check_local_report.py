@@ -3,9 +3,10 @@
 
 CI 순서: 로컬에서 ci/local_ci 를 돌려 통과한 결과서(ci/local-reports/<브랜치>.md)를 PR 에 같이 올린다 → GitHub CI 가 이 검사부터 돈다.
 
-결과서는 브랜치마다 파일이 다르다(ci/local-reports/ 아래, 브랜치 이름에서 파일 이름에 못 쓰는 글자는 _ 로). 그래서 PR 하나가
-머지돼도 열려 있는 다른 PR 은 충돌하지 않고, 다시 돌릴 것도 없다. ci/local_ci 는 자기 결과서를 쓰면서 그 폴더의 다른 결과서를
-지운다 — 양쪽이 같은 파일을 지우는 것은 충돌이 아니고, 폴더에 파일이 쌓이지 않는다.
+결과서는 브랜치마다 파일이 다르다(ci/local-reports/ 아래, 브랜치 이름에서 파일 이름에 못 쓰는 글자는 _ 로). 브랜치는 자기
+파일만 만진다 — 그래서 PR 하나가 머지돼도 열려 있는 다른 PR 은 충돌하지 않고, 다시 돌릴 것도 없다. 남의 결과서는 지우지 않는다:
+결과서끼리는 내용이 거의 같아서, 지우고 자기 것을 더하면 git 이 이름 바꾸기로 읽어 두 PR 이 rename/rename 으로 충돌한다.
+폴더에는 머지된 PR 마다 파일이 하나씩 남는다(지문에는 들지 않는다).
 
 실패하는 경우
 - 이 브랜치의 결과서가 없다 · 머리(형식 판 · 필수 키)가 없거나 틀리다 · 머리의 브랜치가 이 브랜치가 아니다(남의 결과서).
@@ -37,7 +38,7 @@ WORKFLOWS = ".github/workflows"
 HEADER_KEYS = ("format", "repo", "branch", "commit", "fingerprint", "runner", "machine", "started", "finished", "result")
 PASS, FAIL, SKIP, ALLOWED = "통과", "실패", "건너뜀", "실패(허용)"
 REPORT_JOB = "local-report"
-FIX = "ci/local_ci 를 다시 돌리고 " + REPORTS + "/ 를 커밋해 주세요(git add -A " + REPORTS + ")"
+FIX = "ci/local_ci 를 다시 돌리고 " + REPORTS + "/ 를 커밋해 주세요(git add " + REPORTS + ")"
 COLUMNS = ("워크플로", "잡", "단계", "필수", "결과", "걸린 시간", "테스트 수", "건너뜀 사유")
 TICK = chr(96)
 FENCE = TICK * 3
@@ -50,8 +51,8 @@ def git(root, *args):
 
 def report_path(branch):
     """그 브랜치의 결과서 자리. 파일 이름에 못 쓰는 글자(/ 등)는 _ 로 바꾼다."""
-    name = re.sub(r"[^A-Za-z0-9._-]", "_", branch or "")
-    if not name.strip("._"):
+    name = re.sub(r"[^\w.-]", "_", branch or "")
+    if not name.strip("._-"):
         return None
     return REPORTS + "/" + ("_" if name.startswith(".") else "") + name + ".md"
 
@@ -332,7 +333,7 @@ def check(root, env=None):
     path = os.path.join(root, rel)
     if not os.path.isfile(path):
         return problems + [f"이 브랜치({branch})의 결과서({rel})가 없어요 — 로컬에서 ci/local_ci 를 돌려 통과시키고, "
-                           f"만들어진 결과서를 커밋해 주세요(git add -A {REPORTS})"], []
+                           f"만들어진 결과서를 커밋해 주세요(git add {REPORTS})"], []
     with open(path, encoding="utf-8", errors="replace") as f:
         header, rows = parse_report(f.read())
     if header is None:
@@ -466,7 +467,7 @@ def _sample_report(root, result=PASS, unit=PASS, reason="-", drop=None, windows=
 
 def two_branches(runner):
     """같은 base 에서 나온 두 브랜치가 각각 로컬 CI 를 돌리고 차례로 머지된다. 충돌이 없어야 하고, 두 번째 PR 은 base 를 다시
-    합치지 않은 머리 커밋 그대로 검사를 지나야 한다. 머지된 뒤의 다음 브랜치는 쌓인 결과서를 지우고 자기 것만 남긴다."""
+    합치지 않은 머리 커밋 그대로 검사를 지나야 한다. 브랜치는 자기 결과서만 더하고 남의 것은 건드리지 않는다."""
     label = "두 브랜치가 차례로 머지돼도 충돌이 없고, 두 번째는 손대지 않고 통과"
     notes = []
     who = ("-c", "user.name=planted", "-c", "user.email=planted@example.invalid", "-c", "commit.gpgsign=false")
@@ -477,11 +478,12 @@ def two_branches(runner):
     with tempfile.TemporaryDirectory(prefix="local-report-") as root:
         root = os.path.realpath(root)
         _sample(root)
-        # base 에는 앞서 머지된 PR 의 결과서가 하나 있다.
-        _sample_report(root)
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", LOCAL_CI_CACHE=os.path.join(root, ".git", "local-ci-cache"))
+        # base 에는 앞서 머지된 PR 의 결과서가 하나 있다 — ci/local_ci 가 실제로 쓴 것(뒤의 결과서들과 거의 같은 글이다.
+        # 손으로 심은 다른 모양의 글로는 git 의 이름 바꾸기 판정이 재현되지 않는다).
+        subprocess.run([sys.executable, runner, "--root", root], capture_output=True, text=True, env=env)
         _commit(root, "an earlier merged report")
         git(root, "branch", "-m", "base")
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", LOCAL_CI_CACHE=os.path.join(root, ".git", "local-ci-cache"))
 
         def work(branch, change):
             git(root, "checkout", "-q", "-b", branch, "base")
@@ -499,8 +501,8 @@ def two_branches(runner):
             return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
 
         first_head = work("tok-1-first", "one.txt")
-        if reports() != ["tok-1-first.md"]:
-            notes.append(f"첫 브랜치에 자기 결과서만 남아야 하는데 {reports()}")
+        if reports() != ["tok-0-sample.md", "tok-1-first.md"]:
+            notes.append(f"첫 브랜치는 자기 결과서만 더해야 하는데(남의 것은 그대로) {reports()}")
         second_head = work("tok-2-second", "two.txt")
         git(root, "checkout", "-q", "base")
         for branch in ("tok-1-first", "tok-2-second"):
@@ -519,8 +521,8 @@ def two_branches(runner):
         if problems:
             notes.append("첫 번째 PR 의 머리 커밋이 검사를 지나지 못함: " + problems[0])
         work("tok-3-third", None)
-        if reports() != ["tok-3-third.md"]:
-            notes.append(f"머지 뒤 다음 브랜치에 자기 결과서만 남아야 하는데 {reports()}")
+        if reports() != ["tok-0-sample.md", "tok-1-first.md", "tok-2-second.md", "tok-3-third.md"]:
+            notes.append(f"머지 뒤 다음 브랜치는 자기 결과서만 더해야 하는데 {reports()}")
         problems, _ = check(root, env_of("tok-3-third"))
         if problems:
             notes.append("결과서만 커밋한 세 번째 브랜치가 검사를 지나지 못함: " + problems[0])
@@ -581,6 +583,10 @@ def self_test():
     case("옛 자리(ci/LOCAL_CI_REPORT.md)에만 결과서가 있음", True, lambda root: _sample_report(root, at="ci/LOCAL_CI_REPORT.md"))
     case("전체 결과는 통과인데 실패한 단계가 적혀 있음", True, lambda root: _sample_report(
         root, extra=[("tests.yml", "unit", "extra", "-", FAIL, "1.0초", "-", "종료 코드 1")]))
+    case("한글 브랜치 이름도 자기 결과서 자리가 있음", False, lambda root: (
+        git(root, "branch", "-m", "기능/로그인"),
+        _sample_report(root, at=REPORTS + "/기능_로그인.md", branch="기능/로그인")),
+        dict(pr, LOCAL_REPORT_HEAD_REF="기능/로그인"))
     case("브랜치 이름의 / 는 파일 이름에서 _ 가 됨", False, lambda root: (
         git(root, "branch", "-m", "feature/tok-0"),
         _sample_report(root, at=REPORTS + "/feature_tok-0.md", branch="feature/tok-0")),
