@@ -1,7 +1,7 @@
 """TOK-185 — the local CI report check (ci/check_local_report.py) and ci/local_ci.
 
 The order of work is: run ci/local_ci on your own machine, commit the report it writes
-(ci/LOCAL_CI_REPORT.md), open the pull request; the workflow's first job, local-report, then
+(ci/local-reports/<branch>.md), open the pull request; the workflow's first job, local-report, then
 checks that report against the pull request's head commit.
 
 A check that cannot fail is not a check. The script's own self-test builds temporary repositories

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""로컬 CI(TOK-185). PR 을 올리기 전에 이 기기에서 CI 전체를 돌리고 결과서(ci/LOCAL_CI_REPORT.md)를 쓴다.
+"""로컬 CI(TOK-185). PR 을 올리기 전에 이 기기에서 CI 전체를 돌리고 결과서(ci/local-reports/<브랜치>.md)를 쓴다.
 
-    ci/local_ci            # 전부 돌리고 결과서를 덮어쓴다(실패해도 쓴다). 통과 0 · 실패 1 · 돌지 않음 2
+    ci/local_ci            # 전부 돌리고 이 브랜치의 결과서를 쓴다(실패해도 쓴다). 통과 0 · 실패 1 · 돌지 않음 2
     ci/local_ci --list     # 무엇이 돌고 무엇이 건너뛰는지만 본다
     ci/local_ci --only gofmt   # 이름에 그 글자가 든 단계만(고치는 동안 쓴다 — 결과서는 쓰지 않는다)
 
@@ -9,6 +9,8 @@
   어떤 단계를 돌리고, 어떤 단계가 필수인지는 ci/local_ci_steps.json 에 있다. 워크플로에 단계가 생겼는데 목록에 없으면 실패한다.
 - 이 기기에서 돌 수 없는 단계는 건너뜀과 사유를 적는다. 필수 단계가 건너뜀이면 전체 결과는 실패다.
 - 커밋 안 된 변경이 있으면 돌지 않는다. 결과서가 가리키는 코드가 분명해야 한다.
+- 결과서는 브랜치마다 파일이 다르다. 자기 결과서를 쓰면서 ci/local-reports/ 의 다른 결과서(앞서 머지된 PR 들의 것)는 지운다.
+  그래서 PR 끼리 충돌하지 않고 폴더에 파일이 쌓이지 않는다. 커밋은 git add -A ci/local-reports 로 한다(지운 것까지).
 - 결과서에는 로그 끝 줄만 들어가고, 경로 · 계정 · 비밀값으로 보이는 것은 가린다. 전체 로그는 이 기기의 캐시 폴더에만 남는다.
 
 표준 라이브러리만 쓴다.
@@ -39,6 +41,7 @@ PASS, FAIL, SKIP, ALLOWED = report.PASS, report.FAIL, report.SKIP, report.ALLOWE
 KST = datetime.timezone(datetime.timedelta(hours=9))
 TAIL_LINES = 30
 SYSTEMS = report.SYSTEMS
+TICK = report.TICK
 
 
 def git_text(root, *args):
@@ -47,7 +50,7 @@ def git_text(root, *args):
 
 def changed_files(root):
     out = report.git(root, "status", "--porcelain", "--untracked-files=all").decode("utf-8", "replace")
-    return [line for line in out.splitlines() if line[3:].strip('"') != report.REPORT]
+    return [line for line in out.splitlines() if not report.is_report(line[3:])]
 
 
 def machine():
@@ -182,7 +185,7 @@ class Run:
         self.work = None
         self.rows, self.logs, self.number = [], [], 0
         head = git_text(root, "rev-parse", "HEAD")
-        branch = git_text(root, "rev-parse", "--abbrev-ref", "HEAD")
+        branch = report.current_branch(root) or git_text(root, "rev-parse", "--abbrev-ref", "HEAD")
         base = listing.get("base", "dev")
         try:
             merge_base = git_text(root, "merge-base", f"origin/{base}", "HEAD")
@@ -337,6 +340,10 @@ def main():
         problems = report.coverage_problems(root, listing)
         print("\n".join(problems) if problems else "단계 목록이 워크플로와 맞아요.")
         return 1 if problems else 0
+    rel = report.report_path(report.current_branch(root))
+    if rel is None and not args.only:
+        print("[local_ci] 브랜치 위가 아니라서(detached HEAD) 돌지 않아요. 결과서는 브랜치 이름으로 자리를 정해요 — 브랜치를 만든 뒤 다시 돌려 주세요.")
+        return 2
     changed = changed_files(root)
     if changed:
         print("[local_ci] 커밋 안 된 변경이 있어 돌지 않아요. 결과서가 가리키는 코드가 분명해야 해요 — 커밋하거나 치운 뒤 다시 돌려 주세요:")
@@ -356,12 +363,23 @@ def main():
         report.FORMAT, listing.get("repo", ""), run.branch, run.head, report.fingerprint(root), runner, machine(),
         started.isoformat(timespec="seconds"), datetime.datetime.now(KST).isoformat(timespec="seconds"), PASS if ok else FAIL)))
     notes = ["워크플로의 run 단계를 그대로 돌렸어요. uses 단계(checkout · setup-* · upload-artifact)는 돌지 않고, 이 기기에 깔린 도구를 써요.",
-             "코드 지문은 git ls-tree -r HEAD 에서 이 파일 줄을 뺀 것의 sha256 이에요. 이 파일을 커밋해도 바뀌지 않아요."]
-    with open(os.path.join(root, report.REPORT), "w", encoding="utf-8") as f:
+             f"코드 지문은 git ls-tree -r HEAD 에서 {report.REPORTS}/ 아래 줄을 뺀 것의 sha256 이에요. 결과서를 커밋해도 바뀌지 않아요.",
+             f"결과서는 브랜치마다 파일이 달라요. 이 폴더의 다른 결과서는 {TICK}ci/local_ci{TICK} 가 지워요 — 같이 커밋해요(git add -A {report.REPORTS})."]
+    folder = os.path.join(root, report.REPORTS)
+    os.makedirs(folder, exist_ok=True)
+    removed = []
+    for name in sorted(os.listdir(folder)):
+        other = os.path.join(folder, name)
+        if os.path.isfile(other) and report.REPORTS + "/" + name != rel:
+            os.remove(other)
+            removed.append(name)
+    with open(os.path.join(root, rel), "w", encoding="utf-8") as f:
         f.write(report.render_report(header, run.rows, run.logs, notes))
-    print(f"\n[local_ci] 전체 결과: {header['result']} — 결과서를 {report.REPORT} 에 썼어요.")
+    print(f"\n[local_ci] 전체 결과: {header['result']} — 결과서를 {rel} 에 썼어요.")
+    if removed:
+        print(f"[local_ci] 앞서 머지된 다른 브랜치의 결과서 {len(removed)}개를 지웠어요: {', '.join(removed)}")
     if ok:
-        print(f"[local_ci] 다음: git add {report.REPORT} && git commit -m '로컬 CI 결과서' 로 커밋한 뒤 PR 을 올려요.")
+        print(f"[local_ci] 다음: git add -A {report.REPORTS} && git commit -m '로컬 CI 결과서' 로 커밋한 뒤 PR 을 올려요.")
     else:
         print("[local_ci] 실패한 단계를 고친 뒤 다시 돌려 주세요. 실패한 채로는 PR 을 올리지 않아요.")
     return 0 if ok else 1

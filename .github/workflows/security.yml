@@ -141,6 +141,7 @@ jobs:
       - name: gitleaks 결과 올리기(값은 가림)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true # 올리기만 실패해도(저장 한도 등) 잡을 빨갛게 만들지 않는다 — 판정은 앞 단계가 한다(TOK-185)
         with:
           name: gitleaks-report
           path: ${{ runner.temp }}/gitleaks-report.json
@@ -224,6 +225,7 @@ jobs:
       - name: trivy 결과 올리기
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true # 올리기만 실패해도(저장 한도 등) 잡을 빨갛게 만들지 않는다 — 판정은 앞 단계가 한다(TOK-185)
         with:
           name: trivy-report
           path: ${{ runner.temp }}/trivy.json

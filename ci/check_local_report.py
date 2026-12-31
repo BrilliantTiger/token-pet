@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """로컬 CI 결과서 검사(TOK-185). 워크플로의 첫 잡 local-report 가 PR 머리 커밋에서 돌린다.
 
-CI 순서: 로컬에서 ci/local_ci 를 돌려 통과한 결과서(ci/LOCAL_CI_REPORT.md)를 PR 에 같이 올린다 → GitHub CI 가 이 검사부터 돈다.
+CI 순서: 로컬에서 ci/local_ci 를 돌려 통과한 결과서(ci/local-reports/<브랜치>.md)를 PR 에 같이 올린다 → GitHub CI 가 이 검사부터 돈다.
+
+결과서는 브랜치마다 파일이 다르다(ci/local-reports/ 아래, 브랜치 이름에서 파일 이름에 못 쓰는 글자는 _ 로). 그래서 PR 하나가
+머지돼도 열려 있는 다른 PR 은 충돌하지 않고, 다시 돌릴 것도 없다. ci/local_ci 는 자기 결과서를 쓰면서 그 폴더의 다른 결과서를
+지운다 — 양쪽이 같은 파일을 지우는 것은 충돌이 아니고, 폴더에 파일이 쌓이지 않는다.
 
 실패하는 경우
-- 결과서가 없다 · 머리(형식 판 · 필수 키)가 없거나 틀리다.
+- 이 브랜치의 결과서가 없다 · 머리(형식 판 · 필수 키)가 없거나 틀리다 · 머리의 브랜치가 이 브랜치가 아니다(남의 결과서).
 - 코드 지문이 PR 머리와 다르다(결과서를 만든 뒤 코드가 바뀌었다).
-- 전체 결과가 통과가 아니다.
+- 전체 결과가 통과가 아니다 · 실패한 단계가 적혀 있다.
 - 필수 단계가 결과서에 없거나, 통과가 아니다(건너뜀 포함).
 - 워크플로의 단계가 단계 목록(ci/local_ci_steps.json)에 없다 — 로컬에서 돌지 않는 검사가 생긴 것이다.
 
-코드 지문 = "git ls-tree -r HEAD" 에서 ci/LOCAL_CI_REPORT.md 줄을 뺀 것의 sha256. 결과서를 커밋해도 바뀌지 않는다.
+코드 지문 = "git ls-tree -r HEAD" 에서 ci/local-reports/ 아래 줄을 모두 뺀 것의 sha256. 결과서를 커밋해도, 남의 결과서가
+들어오거나 지워져도 바뀌지 않는다. 워크플로는 PR 의 머리 커밋을 받아 이 검사를 돌린다(머지 뒤 트리가 아니다) — base 가 앞서가도 같다.
 
     python3 ci/check_local_report.py              # 이 저장소의 HEAD 를 본다
     python3 ci/check_local_report.py --self-test  # 일부러 틀린 결과서를 만들어 경우마다 실패하는지 본다
@@ -26,13 +31,13 @@ import sys
 import tempfile
 
 FORMAT = "1"
-REPORT = "ci/LOCAL_CI_REPORT.md"
+REPORTS = "ci/local-reports"
 STEPS = "ci/local_ci_steps.json"
 WORKFLOWS = ".github/workflows"
 HEADER_KEYS = ("format", "repo", "branch", "commit", "fingerprint", "runner", "machine", "started", "finished", "result")
 PASS, FAIL, SKIP, ALLOWED = "통과", "실패", "건너뜀", "실패(허용)"
 REPORT_JOB = "local-report"
-FIX = "ci/local_ci 를 다시 돌리고 " + REPORT + " 를 커밋해 주세요"
+FIX = "ci/local_ci 를 다시 돌리고 " + REPORTS + "/ 를 커밋해 주세요(git add -A " + REPORTS + ")"
 COLUMNS = ("워크플로", "잡", "단계", "필수", "결과", "걸린 시간", "테스트 수", "건너뜀 사유")
 TICK = chr(96)
 FENCE = TICK * 3
@@ -43,9 +48,30 @@ def git(root, *args):
     return subprocess.run(["git", "-C", root, *args], check=True, capture_output=True).stdout
 
 
+def report_path(branch):
+    """그 브랜치의 결과서 자리. 파일 이름에 못 쓰는 글자(/ 등)는 _ 로 바꾼다."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", branch or "")
+    if not name.strip("._"):
+        return None
+    return REPORTS + "/" + ("_" if name.startswith(".") else "") + name + ".md"
+
+
+def is_report(path):
+    """결과서 폴더 아래의 파일인가(git 이 따옴표로 감싼 경로도 본다)."""
+    return path.lstrip('"').startswith(REPORTS + "/")
+
+
+def current_branch(root):
+    try:
+        return git(root, "symbolic-ref", "--quiet", "--short", "HEAD").decode("utf-8", "replace").strip()
+    except subprocess.CalledProcessError:
+        return ""
+
+
 def fingerprint(root, rev="HEAD"):
     out = git(root, "-c", "core.quotePath=true", "ls-tree", "-r", rev)
-    lines = [line for line in out.split(b"\n") if line and not line.endswith(b"\t" + REPORT.encode())]
+    lines = [line for line in out.split(b"\n")
+             if line and not is_report(line.partition(b"\t")[2].decode("utf-8", "replace"))]
     return "sha256:" + hashlib.sha256(b"\n".join(lines) + b"\n").hexdigest()
 
 
@@ -299,9 +325,14 @@ def check(root, env=None):
     if same_repo and head_ref in listing.get("exempt_heads", []):
         return [], [f"{head_ref} 에서 올리는 승격 PR 이라 결과서를 보지 않아요 — 이 브랜치의 코드는 들어올 때 이미 검사를 거쳤어요"]
     problems = coverage_problems(root, listing)
-    path = os.path.join(root, REPORT)
+    branch = head_ref or current_branch(root)
+    rel = report_path(branch)
+    if rel is None:
+        return problems + [f"브랜치 이름({branch or '없음'})으로 결과서 자리를 정할 수 없어요 — 브랜치에서 ci/local_ci 를 돌려 주세요"], []
+    path = os.path.join(root, rel)
     if not os.path.isfile(path):
-        return problems + [f"결과서({REPORT})가 없어요 — 로컬에서 ci/local_ci 를 돌려 통과시키고, 만들어진 결과서를 커밋해 주세요"], []
+        return problems + [f"이 브랜치({branch})의 결과서({rel})가 없어요 — 로컬에서 ci/local_ci 를 돌려 통과시키고, "
+                           f"만들어진 결과서를 커밋해 주세요(git add -A {REPORTS})"], []
     with open(path, encoding="utf-8", errors="replace") as f:
         header, rows = parse_report(f.read())
     if header is None:
@@ -312,10 +343,17 @@ def check(root, env=None):
     if header.get("format") != FORMAT:
         problems.append(f"결과서의 형식 판이 '{header.get('format') or '없음'}' 이에요(지금은 {FORMAT}) — {FIX}")
         return problems, []
+    if header.get("branch") != branch:
+        problems.append(f"결과서 머리의 브랜치가 '{header.get('branch') or '없음'}' 이에요(이 PR 의 브랜치는 {branch}) — "
+                        f"다른 브랜치의 결과서는 쓸 수 없어요. 이 브랜치에서 {FIX}")
     if header.get("fingerprint") != fingerprint(root):
         problems.append(f"결과서의 코드 지문이 이 PR 의 머리 커밋과 달라요(결과서를 만든 뒤 코드가 바뀌었어요) — {FIX}")
     if header.get("result") != PASS:
         problems.append(f"결과서에 전체 결과가 '{header.get('result') or '없음'}'(으)로 적혀 있어요 — 로컬에서 실패한 것을 고친 뒤 {FIX}")
+    failed = [row for row in rows if row["결과"] == FAIL]
+    if failed and header.get("result") == PASS:
+        problems.append(f"결과서의 전체 결과는 통과인데 실패한 단계가 적혀 있어요({failed[0]['잡']} › {failed[0]['단계']}) — "
+                        f"결과서는 손으로 고치지 않아요. 실패한 것을 고친 뒤 {FIX}")
     seen = {(row["워크플로"], row["잡"], row["단계"]): row for row in rows}
     made_on = {label: system for system, label in SYSTEMS.items()}.get(header.get("machine", "").split(" ")[0])
     if made_on is None:
@@ -400,29 +438,98 @@ SAMPLE_LIST = {
 }
 
 
+SAMPLE_BRANCH = "tok-0-sample"
+SAMPLE_REPORT = REPORTS + "/tok-0-sample.md"
+
+
 def _sample(root, flow=SAMPLE_FLOW):
     git(root, "init", "-q")
+    git(root, "checkout", "-q", "-b", SAMPLE_BRANCH)
     _write(root, ".github/workflows/tests.yml", flow)
     _write(root, STEPS, json.dumps(SAMPLE_LIST, ensure_ascii=False, indent=2) + "\n")
     _write(root, "app.txt", "one\n")
     _commit(root, "sample")
 
 
-def _sample_report(root, result=PASS, unit=PASS, reason="-", drop=None, windows=SKIP, **changes):
-    header = dict(zip(HEADER_KEYS, (FORMAT, "example/sample", "tok-0-sample", git(root, "rev-parse", "HEAD").decode().strip(),
+def _sample_report(root, result=PASS, unit=PASS, reason="-", drop=None, windows=SKIP, at=SAMPLE_REPORT, extra=(), **changes):
+    header = dict(zip(HEADER_KEYS, (FORMAT, "example/sample", SAMPLE_BRANCH, git(root, "rev-parse", "HEAD").decode().strip(),
                                     fingerprint(root), "planted", "macOS 27.2 (arm64)", "2026-12-28T10:00:00+09:00",
                                     "2026-12-28T10:01:00+09:00", result)))
     header.update(changes)
     rows = [("tests.yml", "unit", "unit tests", "필수", unit, "1.0초", "3", reason),
             ("tests.yml", "unit", "windows only", "-", windows, "-", "-", "-" if windows == PASS else "Windows 에서만 도는 단계")]
-    text = render_report(header, [row for row in rows if row[2] != drop])
+    text = render_report(header, [row for row in rows if row[2] != drop] + list(extra))
     if header["format"] is None:
         text = text.replace("format: None\n", "")
-    _write(root, REPORT, text)
+    _write(root, at, text)
+
+
+def two_branches(runner):
+    """같은 base 에서 나온 두 브랜치가 각각 로컬 CI 를 돌리고 차례로 머지된다. 충돌이 없어야 하고, 두 번째 PR 은 base 를 다시
+    합치지 않은 머리 커밋 그대로 검사를 지나야 한다. 머지된 뒤의 다음 브랜치는 쌓인 결과서를 지우고 자기 것만 남긴다."""
+    label = "두 브랜치가 차례로 머지돼도 충돌이 없고, 두 번째는 손대지 않고 통과"
+    notes = []
+    who = ("-c", "user.name=planted", "-c", "user.email=planted@example.invalid", "-c", "commit.gpgsign=false")
+
+    def env_of(branch):
+        return {"LOCAL_REPORT_HEAD_REF": branch, "LOCAL_REPORT_HEAD_REPO": "example/sample", "LOCAL_REPORT_REPO": "example/sample"}
+
+    with tempfile.TemporaryDirectory(prefix="local-report-") as root:
+        root = os.path.realpath(root)
+        _sample(root)
+        # base 에는 앞서 머지된 PR 의 결과서가 하나 있다.
+        _sample_report(root)
+        _commit(root, "an earlier merged report")
+        git(root, "branch", "-m", "base")
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", LOCAL_CI_CACHE=os.path.join(root, ".git", "local-ci-cache"))
+
+        def work(branch, change):
+            git(root, "checkout", "-q", "-b", branch, "base")
+            if change:
+                _write(root, change, branch + "\n")
+                _commit(root, "work on " + branch)
+            done = subprocess.run([sys.executable, runner, "--root", root], capture_output=True, text=True, env=env)
+            if done.returncode != 0:
+                notes.append(f"{branch}: ci/local_ci 종료 코드 {done.returncode} {done.stdout[-400:]}{done.stderr[-400:]}")
+            _commit(root, "report of " + branch)
+            return git(root, "rev-parse", "HEAD").decode().strip()
+
+        def reports():
+            folder = os.path.join(root, REPORTS)
+            return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+
+        first_head = work("tok-1-first", "one.txt")
+        if reports() != ["tok-1-first.md"]:
+            notes.append(f"첫 브랜치에 자기 결과서만 남아야 하는데 {reports()}")
+        second_head = work("tok-2-second", "two.txt")
+        git(root, "checkout", "-q", "base")
+        for branch in ("tok-1-first", "tok-2-second"):
+            merged = subprocess.run(["git", "-C", root, *who, "merge", "-q", "--no-ff", "-m", "merge " + branch, branch],
+                                    capture_output=True, text=True)
+            if merged.returncode != 0:
+                notes.append(f"{branch} 를 base 에 머지하다 충돌: {merged.stdout[-300:]}")
+                subprocess.run(["git", "-C", root, "merge", "--abort"], capture_output=True)
+        # 두 번째 PR: 첫 번째가 머지된 뒤에도 머리 커밋은 그대로다. 그 커밋을 받아 검사한다.
+        git(root, "checkout", "-q", "--detach", second_head)
+        problems, _ = check(root, env_of("tok-2-second"))
+        if problems:
+            notes.append("두 번째 PR 의 머리 커밋이 검사를 지나지 못함: " + problems[0])
+        git(root, "checkout", "-q", "--detach", first_head)
+        problems, _ = check(root, env_of("tok-1-first"))
+        if problems:
+            notes.append("첫 번째 PR 의 머리 커밋이 검사를 지나지 못함: " + problems[0])
+        work("tok-3-third", None)
+        if reports() != ["tok-3-third.md"]:
+            notes.append(f"머지 뒤 다음 브랜치에 자기 결과서만 남아야 하는데 {reports()}")
+        problems, _ = check(root, env_of("tok-3-third"))
+        if problems:
+            notes.append("결과서만 커밋한 세 번째 브랜치가 검사를 지나지 못함: " + problems[0])
+    print(f"{'ok  ' if not notes else 'MISS'} {label}" + (": " + " / ".join(notes) if notes else ""))
+    return label, not notes
 
 
 def self_test():
-    pr = {"LOCAL_REPORT_HEAD_REF": "tok-0-sample", "LOCAL_REPORT_HEAD_REPO": "example/sample", "LOCAL_REPORT_REPO": "example/sample"}
+    pr = {"LOCAL_REPORT_HEAD_REF": SAMPLE_BRANCH, "LOCAL_REPORT_HEAD_REPO": "example/sample", "LOCAL_REPORT_REPO": "example/sample"}
     results = []
 
     def case(label, want_fail, build, env=pr):
@@ -468,7 +575,16 @@ def self_test():
     case("형식 판이 다름", True, lambda root: _sample_report(root, format="2"))
     case("형식 판이 없음", True, lambda root: _sample_report(root, format=None))
     case("필수 키(끝 시각)가 빔", True, lambda root: _sample_report(root, finished=""))
-    case("머리 블록이 없음", True, lambda root: _write(root, REPORT, "# 로컬 CI 결과서\n\n전체 결과: 통과\n"))
+    case("머리 블록이 없음", True, lambda root: _write(root, SAMPLE_REPORT, "# 로컬 CI 결과서\n\n전체 결과: 통과\n"))
+    case("다른 브랜치 이름의 파일에만 결과서가 있음", True, lambda root: _sample_report(root, at=REPORTS + "/tok-9-other.md"))
+    case("남의 결과서를 베껴 옴(머리의 브랜치가 다름)", True, lambda root: _sample_report(root, branch="tok-9-other"))
+    case("옛 자리(ci/LOCAL_CI_REPORT.md)에만 결과서가 있음", True, lambda root: _sample_report(root, at="ci/LOCAL_CI_REPORT.md"))
+    case("전체 결과는 통과인데 실패한 단계가 적혀 있음", True, lambda root: _sample_report(
+        root, extra=[("tests.yml", "unit", "extra", "-", FAIL, "1.0초", "-", "종료 코드 1")]))
+    case("브랜치 이름의 / 는 파일 이름에서 _ 가 됨", False, lambda root: (
+        git(root, "branch", "-m", "feature/tok-0"),
+        _sample_report(root, at=REPORTS + "/feature_tok-0.md", branch="feature/tok-0")),
+        dict(pr, LOCAL_REPORT_HEAD_REF="feature/tok-0"))
     case("워크플로 단계가 목록에 없음", True, unlisted_step)
     case("단계 목록이 없음", True, no_list)
     case("승격 PR(dev 에서 올림)은 보지 않음", False, lambda root: None,
@@ -488,7 +604,7 @@ def self_test():
             done = subprocess.run([sys.executable, runner, "--root", root], capture_output=True, text=True, env=env)
             after(root)
             problems, _ = check(root, pr)
-            with open(os.path.join(root, REPORT), encoding="utf-8") as f:
+            with open(os.path.join(root, SAMPLE_REPORT), encoding="utf-8") as f:
                 leaked = root in f.read()
         ok = done.returncode == want_code and bool(problems) == want_fail and not leaked
         print(f"{'ok  ' if ok else 'MISS'} {label}: ci/local_ci 종료 코드 {done.returncode} · {problems[0] if problems else '검사 통과'}")
@@ -509,6 +625,8 @@ def self_test():
     real("ci/local_ci 실패 → 실패가 적힌 결과서(경로는 가림)", 1, True, failing_flow)
     real("커밋 안 된 변경이 있으면 ci/local_ci 가 돌지 않음(옛 결과서는 지문이 달라 실패)", 2, True, dirty,
          lambda root: _commit(root, "the change"))
+
+    results.append(two_branches(runner))
 
     failed = [label for label, ok in results if not ok]
     if failed:
