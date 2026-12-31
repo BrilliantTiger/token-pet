@@ -368,6 +368,48 @@ guard too.
 
 ---
 
+### Before opening a pull request — local CI (TOK-185)
+
+The order is **local CI green → commit its report → pull request → GitHub CI green → merge**.
+A change whose local CI fails is not opened as a pull request (pushing the branch is fine).
+
+```sh
+ci/local_ci                                  # runs the pull-request workflows' steps on this machine, writes the report
+git add ci/local-reports && git commit      # commit the report with the change (trailers as for any commit)
+```
+
+- `ci/local_ci` reads the `run:` steps straight out of `.github/workflows/*.yml` — nothing is copied, so the two
+  cannot drift — and runs the ones `ci/local_ci_steps.json` lists. It refuses to run with uncommitted changes, and it
+  writes this branch's report, `ci/local-reports/<branch>.md`, whether the run passed or failed. Steps this machine cannot run (the other OS, the
+  real-machine jobs) are recorded as skipped with the reason; a step that is required on this OS and skipped fails
+  the run. On a Mac that is the full suite, the unsigned bundle build and the four security jobs.
+- `tests.yml`'s first job, `local-report` (`ci/check_local_report.py`), checks the report on the pull request's
+  head commit and stops that workflow's other jobs when it is wrong. `security.yml` has no such job: its job list
+  is pinned by `tests/test_security_workflow.py`, so the security jobs run either way and the pull request is red
+  through `tests.yml`.
+- Every branch has its own report file (`/` in the branch name becomes `_`) and touches no other, so pull requests
+  do not conflict on it: when one merges, the others have nothing to redo. `ci/local_ci` leaves the other files in
+  `ci/local-reports/` (reports of pull requests merged earlier) alone. Do not delete them in a pull request: reports
+  are nearly identical, so git reads "deleted an old report, added mine" as a rename, and two pull requests doing
+  that conflict (rename/rename). The folder keeps one small file per merged pull request.
+- The report's code fingerprint is the SHA-256 of `git ls-tree -r HEAD` without the lines under
+  `ci/local-reports/`, so committing a report does not change it. Any other commit does: run `ci/local_ci` again.
+  `local-report` checks out the pull request's head commit, not the merge commit, so the base moving on does not
+  change it either.
+- `ci/local_ci --list` shows what would run; `ci/local_ci --only <text>` runs matching steps and writes no report.
+
+| `local-report` says | What to do |
+| --- | --- |
+| no report for this branch, or the report names another branch | run `ci/local_ci` on this branch until it passes, commit the report |
+| the fingerprint differs | the code changed after the report was made — run it again and commit the report |
+| the result is a failure, or a required step was skipped | read the report's log tail or skip reason, fix, run again |
+| a workflow step is not in the list | add it to `ci/local_ci_steps.json` |
+
+Promotion pull requests (from `dev` or `qa`) are not asked for a report; that code was checked when it
+entered `dev`. `tests/test_local_ci_report.py` holds the check itself: every planted bad report must be refused.
+A local run shares this machine's state with a running Token Pet (see the header of `tests.yml`); a failure that
+names `~/.claude_pet.json` or `~/claudepet_debug.log` changing mid-test is that, not the code.
+
 ## Testing policy: synthetic fixtures only
 
 **Tests must never read the real `~/.claude` or `~/.codex` corpus.** `tests/test_log_estimate.py`

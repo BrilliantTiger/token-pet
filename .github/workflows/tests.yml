@@ -41,7 +41,36 @@ permissions:
   contents: read
 
 jobs:
+  # 로컬 CI 결과서 검사(TOK-185). CI 순서: 로컬에서 ci/local_ci 통과 → 결과서(ci/local-reports/<브랜치>.md)를 같이 커밋 → PR.
+  # PR 의 머리 커밋(머지 커밋이 아니다)을 받아, 결과서가 있고 · 코드 지문이 그 커밋과 같고 · 전체 결과가 통과이고 · 필수 단계가
+  # 모두 통과인지 본다. 틀리면 여기서 끝나고 아래 잡은 돌지 않는다(아래 잡은 needs: local-report, real-macos 는 macos-bundle 을 거쳐서).
+  # 검사 단계는 PR 에서만 돈다. PR 이 아닌 실행(push 등)에서는 그 단계만 건너뛰고 이 잡은 success 로 끝난다 — 잡째로 건너뛰면
+  # 안 된다: 릴리스 게이트(ci/release_ci.py)는 main push 실행의 모든 잡이 success 여야 통과시킨다(skipped 는 통과가 아니다).
+  # 포크의 PR 은 GitHub 러너에서 돈다(포크의 코드가 우리 PC 에서 돌지 않게 — security.yml 의 잡들과 같은 식).
+  # security.yml 에는 이 잡을 두지 않는다 — 그 워크플로의 잡 목록은 tests/test_security_workflow.py 가 고정한다. 결과서가 틀리면
+  # 보안 잡은 그대로 돌고, PR 은 이 워크플로에서 빨갛다.
+  local-report:
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"ubuntu-latest"' || vars.CI_RUNNER_MACOS || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: local CI report
+        if: github.event_name == 'pull_request'
+        env:
+          LOCAL_REPORT_HEAD_REF: ${{ github.head_ref }}
+          LOCAL_REPORT_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          LOCAL_REPORT_REPO: ${{ github.repository }}
+        run: python3 ci/check_local_report.py
+      # 작업 폴더에 파일을 남긴 잡은 러너의 훅이 실패시킨다(TOK-128, ci/SELF_HOSTED_RUNNERS.md). 늘 마지막 단계다.
+      - name: Remove what this job left behind
+        if: always()
+        run: git clean -ffdx
+
   macos:
+    needs: local-report
     name: macOS — full suite
     # 자체 러너(token-pet-mac-1)에서 돈다 — GitHub 호스트 macOS 는 러너를 배정받지 못해 취소되곤 했다(TOK-122).
     # 그래서 real-macos 와 같은 조건을 단다: 포크의 PR 에서는 돌지 않는다. 러너가 한 대라 macOS 잡 셋은 차례로 돈다.
@@ -101,6 +130,7 @@ jobs:
           git clean -ffdx
 
   windows:
+    needs: local-report
     name: Windows — gating contract
     runs-on: windows-latest
     steps:
@@ -236,6 +266,7 @@ jobs:
 
   # ── 배포하는 번들로 시험한다 ──────────────────────────────────────────────────────────
   macos-bundle:
+    needs: local-report
     name: macOS — built .app (unsigned)
     # macos 잡과 같은 까닭으로 자체 러너, 같은 조건(TOK-122).
     if: >-
@@ -280,6 +311,7 @@ jobs:
       - name: Pack the bundle for the real-machine job
         run: ditto -c -k --keepParent dist/ClaudePet.app "$RUNNER_TEMP/tp-built-app.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true # 올리기만 실패해도(저장 한도 등) 잡을 빨갛게 만들지 않는다 — 판정은 앞 단계가 한다(TOK-185)
         with:
           name: tp-built-app
           path: ${{runner.temp}}/tp-built-app.zip
@@ -298,6 +330,7 @@ jobs:
           git clean -ffdx
 
   windows-bundle:
+    needs: local-report
     name: Windows — built exe (unsigned)
     runs-on: windows-latest
     steps:
@@ -361,6 +394,7 @@ jobs:
         run: git clean -ffdx
 
   real-windows:
+    needs: local-report
     name: Real Windows — installed CLIs, real sign-in
     if: >-
       github.event_name == 'workflow_dispatch' ||
