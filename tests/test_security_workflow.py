@@ -172,9 +172,41 @@ class SelfTestsComeFirst(unittest.TestCase):
             self.assertLess(a[0], b[0], "%s 잡의 자가 시험이 판정 뒤에 있다" % job)
 
     def test_no_step_may_fail_quietly(self):
+        """판정 단계는 조용히 실패할 수 없다. continue-on-error 는 결과 파일을 올리는 단계(upload-artifact)에만 둘 수 있다
+        (TOK-185: 저장 한도가 차서 올리기만 실패해도 잡이 빨개 PR 을 만들 수 없었다). 그 단계는 run 이 없고, 판정은 앞 단계가
+        이미 했다 — 앞 단계가 실패했으면 잡은 그대로 빨갛다."""
         text = _code(_text())
-        self.assertNotIn("continue-on-error", text)
         self.assertNotRegex(text, r"\|\|\s*true\b")
+        self.assertEqual(self._quiet_steps(text), [])
+        quiet = sum(step.count("continue-on-error") for job in JOBS for _, step in _steps(job))
+        self.assertEqual(text.count("continue-on-error"), quiet, "단계 밖(잡 · 워크플로)에 continue-on-error 가 있다")
+
+    @staticmethod
+    def _quiet_steps(text):
+        """continue-on-error 가 있는데 올리기 단계가 아닌 단계들의 첫 줄."""
+        bad = []
+        for chunk in re.split(r"(?m)^      - ", text.split("\njobs:\n", 1)[1])[1:]:
+            first, _, rest = chunk.partition("\n")
+            step = first + "\n" + re.split(r"(?m)^ {0,5}\S", rest, maxsplit=1)[0]
+            if "continue-on-error" not in step:
+                continue
+            upload = re.search(r"(?m)^(?:        )?uses: actions/upload-artifact@[0-9a-f]{40}\b", step)
+            if not upload or re.search(r"(?m)^(?:        )?run:", step) or not re.search(r"(?m)^        continue-on-error: true\s*$", re.sub(r"\s+#.*", "", step)):
+                bad.append(step.splitlines()[0])
+        return bad
+
+    def test_the_quiet_step_reader_objects_to_a_judging_step(self):
+        """위 검사가 실패할 수 있는지: 판정 단계 · 다른 액션 · 식으로 준 값에 continue-on-error 를 심으면 걸려야 한다."""
+        text = _code(_text())
+        self.assertEqual(self._quiet_steps(text), [])
+        planted = {
+            "판정 단계": text.replace("        run: |\n", "        continue-on-error: true\n        run: |\n", 1),
+            "다른 액션": re.sub(r"uses: actions/upload-artifact@", "uses: actions/cache@", text),
+            "식": text.replace("continue-on-error: true", "continue-on-error: ${{ github.event_name == 'push' }}"),
+        }
+        for label, changed in planted.items():
+            self.assertNotEqual(changed, text, label)
+            self.assertNotEqual(self._quiet_steps(changed), [], label)
 
     def test_the_planted_event_text_is_not_an_expression_here(self):
         """견본 워크플로의 '$' 는 실행 때 붙인다. 이 파일에 그대로 있으면 GitHub 이 식으로 읽어 견본이 비어 버린다."""
