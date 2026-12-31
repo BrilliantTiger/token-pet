@@ -11,9 +11,12 @@ What is held:
 1. local-report refuses: no report, a report made before the code changed (fingerprint), a recorded
    failure, a required step skipped or missing.
 2. Two branches cut from the same base, each with its own report, merge one after the other without
-   a conflict, and the second one's head commit passes untouched. The check has to run on the pull
-   request's head commit: on the merged tree the same report is refused, so the workflows must
-   check out the head commit.
+   a conflict, and the second one's head commit passes untouched. A branch adds or rewrites its own
+   report file and touches no other: reports are nearly the same text, so deleting someone else's
+   and adding one's own reads to git as a rename, and two such branches collide (rename/rename) -
+   that is what the first round of these tests caught. The same holds for a second pull request
+   from a branch that already merged once. The check has to run on the pull request's head commit:
+   on the merged tree the same report is refused, so the workflows must check out the head commit.
 3. Someone else's report (copied, renamed, relabelled) and a failing report whose verdict line was
    edited to say it passed are refused.
 5. continue-on-error sits only on upload-artifact steps (plus steps named in KNOWN_QUIET_STEPS),
@@ -395,26 +398,36 @@ class TwoBranchesFromOneBase(_Repo):
         unmerged = self.git("diff", "--name-only", "--diff-filter=U").stdout.split()
         self.assertEqual((done.returncode, unmerged), (0, []), "merging %s (%s): %s%s" % (branch, style, done.stdout, done.stderr))
 
+    def only_its_own_report(self, branch, start="base"):
+        """Between where the branch was cut and its head, the report folder gained or changed this branch's file and
+        nothing else - no other report deleted, renamed or rewritten."""
+        changed = self.git("diff", "--no-renames", "--name-status", start + "..." + branch, "--", REPORTS).stdout.split("\n")
+        changed = [line.split("\t") for line in changed if line]
+        self.assertEqual([line[1] for line in changed], ["%s/%s.md" % (REPORTS, branch)], changed)
+        self.assertIn(changed[0][0], ("A", "M"))
+
     def run_style(self, style):
         first = self.branch_with_report("tok-1-first", "one.txt")
-        self.assertEqual(self.reports(), ["tok-1-first.md"], "ci/local_ci must leave only this branch's report")
+        self.assertEqual(self.reports(), ["tok-0-earlier.md", "tok-1-first.md"])
+        self.only_its_own_report("tok-1-first")
         second = self.branch_with_report("tok-2-second", "two.txt")
-        self.assertEqual(self.reports(), ["tok-2-second.md"])
+        self.assertEqual(self.reports(), ["tok-0-earlier.md", "tok-2-second.md"])
+        self.only_its_own_report("tok-2-second")
         self.merge("tok-1-first", style)
         self.merge("tok-2-second", style)
-        self.assertEqual(self.reports("base"), ["tok-1-first.md", "tok-2-second.md"])
+        self.assertEqual(self.reports("base"), ["tok-0-earlier.md", "tok-1-first.md", "tok-2-second.md"])
         self.assertEqual(self.git("rev-parse", "tok-2-second").stdout.strip(), second, "the second branch was touched")
         # The second pull request, after the first one merged: its head commit is what it was.
         self.git("checkout", "-q", "--detach", second)
         self.assert_passes("tok-2-second")
         self.git("checkout", "-q", "--detach", first)
         self.assert_passes("tok-1-first")
-        # The next branch off the new base: its run clears what piled up, and it merges cleanly too.
+        # The next branch off the new base merges cleanly too.
         self.branch_with_report("tok-3-third", "three.txt")
-        self.assertEqual(self.reports(), ["tok-3-third.md"])
+        self.only_its_own_report("tok-3-third")
         self.assert_passes("tok-3-third")
         self.merge("tok-3-third", style)
-        self.assertEqual(self.reports("base"), ["tok-3-third.md"])
+        self.assertEqual(self.reports("base"), ["tok-0-earlier.md", "tok-1-first.md", "tok-2-second.md", "tok-3-third.md"])
 
     def test_merge_commits(self):
         self.run_style("merge")
@@ -433,6 +446,47 @@ class TwoBranchesFromOneBase(_Repo):
         self.assert_passes("tok-2-before")
         self.git("checkout", "-q", "--detach", after)
         self.assert_passes("tok-3-after")
+
+    def test_a_second_pull_request_from_a_branch_that_already_merged(self):
+        """The branch name is used again: its report file is already in the base and gets rewritten, while another
+        pull request is open. Neither order of merging may conflict."""
+        for number, order in enumerate((("tok-1-again", "tok-2-other"), ("tok-2-other", "tok-1-again"))):
+            with self.subTest(order=order):
+                again, other, base = "tok-%d-again" % number, "tok-%d-other" % number, "base-%d" % number
+                self.git("checkout", "-q", "-b", base, "base")
+                self.branch_with_report(again, "again-%d.txt" % number, start=base)
+                self.git("checkout", "-q", base)
+                self.git("merge", "-q", "--no-ff", "-m", "first pull request of " + again, again)
+                other_head = self.branch_with_report(other, "other-%d.txt" % number, start=base)
+                self.git("checkout", "-q", again)
+                self.git("merge", "-q", base)
+                self.write("again-%d.txt" % number, "second round\n")
+                self.commit("second round on " + again)
+                code, out = self.local_ci()
+                self.assertEqual(code, 0, out)
+                again_head = self.commit_reports()
+                self.only_its_own_report(again, start=base)
+                names = {"tok-1-again": again, "tok-2-other": other}
+                for branch in (names[order[0]], names[order[1]]):
+                    self.git("checkout", "-q", base)
+                    done = self.git("merge", "-q", "--no-ff", "-m", "merge " + branch, branch, ok=False)
+                    self.assertEqual(done.returncode, 0, "merging %s: %s%s" % (branch, done.stdout, done.stderr))
+                self.git("checkout", "-q", "--detach", other_head)
+                self.assert_passes(other)
+                self.git("checkout", "-q", "--detach", again_head)
+                self.assert_passes(again)
+
+    def test_a_branch_name_that_is_not_ascii(self):
+        self.git("checkout", "-q", "-b", "기능/로그인", "base")
+        self.write("login.txt", "x\n")
+        self.commit("work")
+        code, out = self.local_ci()
+        self.assertEqual(code, 0, out)
+        self.commit_reports()
+        self.assertEqual(self.reports(), ["tok-0-earlier.md", "기능_로그인.md"])
+        self.assert_passes("기능/로그인")
+        self.git("checkout", "-q", "-b", "기능/다른것", "base")
+        self.assert_refused("기능/다른것", "결과서(ci/local-reports/기능_다른것.md)가 없어요")
 
     def test_the_same_report_is_refused_on_the_merged_tree(self):
         """Why local-report checks out the pull request's head commit: GitHub's default for a pull request is the
